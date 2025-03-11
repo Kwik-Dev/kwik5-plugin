@@ -91,6 +91,7 @@ function M:setActiveProp(layer, class)
       -- print("@@@@", UI.editor.currentClass)
         return true -- this makes the table hide
       end
+      return true
     else
       -- TBI show popup
     end

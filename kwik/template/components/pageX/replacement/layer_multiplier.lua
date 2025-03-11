@@ -15,6 +15,7 @@ local M = {
     fixedDistance  = {{fixedDistance}},
     fixedScaleMax   = {{fixedScaleMax}},
     fixedScaleMin   = {{fixedScaleMin}},
+    gravityX        = {{gravityX}},
     gravityY        = {{gravityY}},
     interval       = {{interval}},
     numOfCopies    = {{numOfCopies}},
