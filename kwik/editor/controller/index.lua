@@ -54,7 +54,7 @@ function M:useClassEditorProps()
   -- print(debug.traceback())
   -- print("editor.controller.useClassEditorProps", self.id)
   local props = { properties = {}}
-  if self.selectbox.selectedObj and self.selectbox.selectedText then
+  if self.selectbox and self.selectbox.selectedObj and self.selectbox.selectedText then
     props = {
       name = self.selectbox.selectedObj.text, -- UI.editor.currentLayer,
       class= self.selectbox.selectedText.text:lower(),

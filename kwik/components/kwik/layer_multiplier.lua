@@ -33,6 +33,8 @@ function M:didShow(UI)
     -- for k,v in pairs(layerProps) do print(k, v) end
     if props.enablePhsyics and props.enableWind then
       physics.setGravity(math.random(props.windSpeed * -1, props.windSpeed) / 10, props.gravityY)
+    else
+      physics.setGravity(props.gravityX, props.gravityY)
     end
     --
     if layerProps.shapedWith == "new_rectangle" then

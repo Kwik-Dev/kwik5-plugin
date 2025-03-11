@@ -13,6 +13,7 @@ local M = {
     fixedDistance  = false,
     fixedScaleMax   = false,
     fixedScaleMin   = false,
+    gravityX       = 0,
     gravityY       = 4,
     interval       = 5,
     numOfCopies    = 4,
