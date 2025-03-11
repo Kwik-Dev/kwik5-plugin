@@ -415,7 +415,7 @@ function M.new(Props)
 
     -- if M.editor == nil then
     --   M.editor = require(kwikGlobal.ROOT.."editor.index")
-    --   package.loaded["plugin.kwik.editor.index"] = M.editor
+    --   package.loaded[kwikGlobal.ROOT.."editor.index"] = M.editor
     -- end
 -- editor.lastSelection = { book="book", page=app.props.goPage}
 
@@ -429,10 +429,10 @@ function M.new(Props)
           M.editor:destroy(UI)
         end
         M.editor = nil
-        package.loaded["plugin.kwik.editor.index"]  = nil
+        package.loaded[kwikGlobal.ROOT.."editor.index"]  = nil
 
-        M.editor = require("plugin.kwik.editor.index")
-        -- package.loaded["plugin.kwik.editor.index"] = M.editor
+        M.editor = require(kwikGlobal.ROOT.."editor.index")
+        -- package.loaded["kwik.editor.index"] = M.editor
 
         --
         M.editor:init(UI)
