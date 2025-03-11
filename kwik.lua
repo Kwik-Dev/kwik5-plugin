@@ -1,19 +1,27 @@
 local Library = require "CoronaLibrary"
-
 -- Create library
-local lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
-
-local pluginPath = "plugin.kwik"
+local lib = {} -- Library:new {name = "kwik", publisherId = "com.kwiksher"}
+--
+local pluginPath = "plugin"
+--local pluginPath = ""
+local kwikPath
 ---
 -- Global
 kwikGlobal = {}
-kwikGlobal.PATH = "plugin/kwik/"
+if pluginPath == "" then
+  kwikGlobal.PATH = "kwik/"
+  kwikGlobal.ROOT = "kwik."
+  kwikPath = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory).."/"
+else
+  lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
+  kwikGlobal.PATH = pluginPath.."/kwik/"
+  kwikGlobal.ROOT = pluginPath..".kwik."
+  kwikPath = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory).."/"
+end
 -- kwikPath = "./plugin/kwik/"
 --kwikGlobal.ROOT = ""
-kwikGlobal.ROOT = "plugin.kwik."
 -- kwikGlobal.tmpltSuffix = "_"  -- for production
 
-local kwikPath = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory).."/"
 print(kwikPath)
 
 local folders = {
@@ -214,15 +222,15 @@ end
 lib.setCustomModule = function(pathMod, props)
 
   lib.lib={}
-  lib.lib.util = require("plugin.kwik.lib.util")
-  lib.pageCommond = require("plugin.kwik.components.bookstore.controller.pageCommand")
-  lib.model = require("plugin.kwik.components.bookstore.model.base")
+  lib.lib.util = require(kwikGlobal.ROOT.."lib.util")
+  lib.pageCommond = require(kwikGlobal.ROOT.."components.bookstore.controller.pageCommand")
+  lib.model = require(kwikGlobal.ROOT.."components.bookstore.model.base")
 -- -- lib.lib.util = require("lib.util")
   -- package.path = package.path .. ";" .. path .. "/?.lua;"
 
   lib.common = props
-  require("plugin.kwik.controller.commonComponentHandler").pathMod = pathMod .. ".components."
-  require("plugin.kwik.controller.ApplicationContext").pathMod = pathMod .. ".commands."
+  require(kwikGlobal.ROOT.."controller.commonComponentHandler").pathMod = pathMod .. ".components."
+  require(kwikGlobal.ROOT.."controller.ApplicationContext").pathMod = pathMod .. ".commands."
 
   for i, name in next, props.components do
     print(pathMod..".components."..name)
@@ -240,7 +248,7 @@ end
 
 lib.bootstrap = function(props)
   ---
-  local controller = require("plugin.kwik.controller.index")
+  local controller = require(kwikGlobal.ROOT.."controller.index")
   props.common = lib.common
   kwikGlobal.gotoLastBook = props.gotoLastBook
   kwikGlobal.unitTest = props.unitTest
@@ -250,7 +258,7 @@ lib.bootstrap = function(props)
   controller.bootstrap(props)
 end
 
--- lib.util = require("plugin.kwik.lib.util")
+-- lib.util = require(kwikGlobal.ROOT.."kwik.lib.util")
 -- Return library instance
 
 lib.original_require = require
