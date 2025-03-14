@@ -1,16 +1,16 @@
--- Code created by Kwik - Copyright: kwiksher.com {{year}}
--- Version: {{vers}}
--- Project: {{ProjName}}
---
-local _Command = {}
+local Command = {}
 local composer = require("composer")
+local App = require("controller.Application")
 -----------------------------
 -----------------------------
-function _Command:new()
+function Command:new()
 	local command = {}
 	--
 	function command:execute(params)
 		local event         = params.event
+    local app           = App.get()
+    local page1index = "App."..app.props.appName..".components."..app.props.scenes[1]..".index"
+    --
 		if event=="init" then
 			local function onSystemEvent(event)
 			    local quitOnDeviceOnly = true
@@ -19,12 +19,12 @@ function _Command:new()
 			          if (system.getInfo( "platform" ) == "Android")  then
 			              native.requestExit()
 			          else
-			              if nil~= composer.getScene("views.page01Scene") then
-                      print("=== suspend remove page01Scene === ")
-			                composer.removeScene("views.page01Scene", true)
+			              if nil~= composer.getScene(page1index) then
+                      --print("kwik", "=== suspend remove  === ")
+			               composer.removeScene(page1index, true)
 			              end
-			              print("==== suspend =====")
-    			          composer.gotoScene("views.page01Scene")
+			              --print("kwik","==== suspend =====")
+    			          composer.gotoScene(page1index)
 			          end
 			       end
 			    end
@@ -35,4 +35,4 @@ function _Command:new()
 	return command
 end
 --
-return _Command
+return Command
