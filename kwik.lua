@@ -1,14 +1,17 @@
 -- print("kwik", "hello")
 local Library = require "CoronaLibrary"
-
--- Create library
-local lib = {} -- Library:new {name = "kwik", publisherId = "com.kwiksher"}
-
-local pluginPath -- plugin
-local kwikPath
+--
+local pluginPath="plugin"
+--
+local lib = {}
+if pluginPath == "plugin" then
+  lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
+end
 ---
 -- Global
 kwikGlobal = {}
+--
+local kwikPath
 if pluginPath == nil then
   kwikGlobal.PATH = "kwik/"
   kwikGlobal.ROOT = "kwik."
@@ -20,12 +23,6 @@ else
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "").."/"
 end
 --
-if pluginPath == "plugin" then
-  lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
-end
--- kwikPath = "./plugin/kwik/"
---kwikGlobal.ROOT = ""
--- kwikGlobal.tmpltSuffix = "_"  -- for production
 -- print("kwik", "kwikGlobal.Path",kwikGlobal.PATH)
 -- print("kwik", "kwikGloabl.ROOT",kwikGlobal.ROOT)
 -- print("kwik", "kwikPath",kwikPath)
