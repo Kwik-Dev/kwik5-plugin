@@ -21,9 +21,15 @@ function M:setActiveProp(layer)
   if self.activeProp == "referencePoint" then
     local obj = self:getObj(name)
     obj.field.text = value
+    self.value = value
     return true
   end
 end
+
+-- function M:getValue()
+--   local ret = {}
+--   return ret
+-- end
 
 function M:create(UI)
   -- print("@@create", self.name)

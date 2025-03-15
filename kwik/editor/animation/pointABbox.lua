@@ -26,6 +26,9 @@ local halfH = display.contentCenterY
 
 local names = {"A", "B"}
 
+local pointA        = require(kwikGlobal.ROOT.."editor.animation.pointA")
+local pointB        = require(kwikGlobal.ROOT.."editor.animation.pointB")
+
 ---------------------------
 M.name = "settings"
 M.selectedText = {}
@@ -70,16 +73,33 @@ local function createTable(triangle, group)
   labelText:setFillColor( 1 )
   M.labelText = labelText
 
-  local obj = display.newText{
+  local objA = display.newText{
     parent = group,
-    text = "Point      From A     To B",
+    text = "Point      From A",
     x = triangle.x + 4,
     y = triangle.y,
     fontSize = 10,
   }
-  obj:setFillColor( 1 )
-  obj.anchorX = 0
-  M.selectedText = obj
+  objA:setFillColor( 1 )
+  objA.anchorX = 0
+  M.selectedText = objA
+  objA:addEventListener("tap", function()
+    pointA.group:toFront()
+  end)
+
+  local objB = display.newText{
+    parent = group,
+    text = "To B",
+    x = triangle.x + 90,
+    y = triangle.y,
+    fontSize = 10,
+  }
+  objB:setFillColor( 1 )
+  objB.anchorX = 0
+  objB:addEventListener("tap", function()
+    pointB.group:toFront()
+  end)
+
 
   --
   local scrollView = widget.newScrollView
@@ -208,7 +228,7 @@ function M:didShow(UI)
     for i=1, #self.objs[name] do
       local obj = self.objs[name][i]
       function obj:tap(e)
-        print(e.target.name)
+        -- print(e.target.name)
         M.selectedText.text = e.target.name
         return true
       end
