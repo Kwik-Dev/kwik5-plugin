@@ -502,7 +502,7 @@ function M:load(book, page, layer, class, isNew, asset, _type)
     model.properties.target = layer
     --
     self:setValue(model, nil, true)
-    print(json.encode(model))
+    -- print(json.encode(model))
     self:redraw()
   elseif layer then
     -- this comes from clicking layerTable.class

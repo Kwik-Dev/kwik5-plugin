@@ -32,6 +32,11 @@ local model = {
     {name = "time",value = 2000},
     {name = "width",value = 30},
     {name = "height",value = 3},
+  },
+  refrencePoint ={
+    {name = "referencePoint", value="Center"},
+    {name = "deltaX", value = 0},
+    {name = "deltaY", value = 0}
   }
 }
 return model

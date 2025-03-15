@@ -23,6 +23,8 @@ local classProps              = require(kwikGlobal.ROOT.."editor.parts.classProp
 
 local filterProps = require(parent.."filterProps")
 local breadcrumbsProps = require(parent.."breadCrumbProps")
+local referencePoint = require(parent.."referencePoint")
+--
 local pathProps= require(parent.."pathProps")
 --
 local pointABbox    = require(parent.."pointABbox")
@@ -55,7 +57,10 @@ function M:init(UI)
 
   breadcrumbsProps   : init(UI, self.x + self.width, self.y+248,  self.width, self.height)
   breadcrumbsProps.model = model.breadcrumbs
-  -- as same position as breadcrumbs
+  ---
+  referencePoint   : init(UI, self.x + self.width, self.y+264,  self.width, self.height)
+  referencePoint.model = model.referencePoint
+    -- as same position as breadcrumbs
   filterProps   : init(UI, self.x + self.width-12, self.y+240,  self.width+30, self.height)
   ---
   pathProps:init(UI, self.x + self.width, self.y+240,  self.width, self.height)
@@ -77,6 +82,7 @@ function M:init(UI)
     selectbox      = selectbox,
     classProps    = classProps,
     breadcrumbsProps = breadcrumbsProps,
+    referencePoint = referencePoint,
     pathProps = pathProps,
     filterProps = filterProps,
     pointA        = pointA,

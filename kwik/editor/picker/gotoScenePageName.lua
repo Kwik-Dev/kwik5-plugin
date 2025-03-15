@@ -1,5 +1,5 @@
-local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new{
-}
+local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new{}
+
 M.name = "Page Name Picker"
 
 -- Initialization: set position and dimensions
@@ -23,7 +23,7 @@ function M:init(UI)
 end
 
 -- Add inheritance from gotoSceneEffect for all methods except init
-local gotoSceneEffect = require(kwikGlobal.ROOT.."editor.picker.gotoSceneEffect")
-setmetatable(M, {__index = gotoSceneEffect})
+local baseSelector = require(kwikGlobal.ROOT.."editor.picker.baseSelector")
+setmetatable(M, {__index = baseSelector})
 
 return M
