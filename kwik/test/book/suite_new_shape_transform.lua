@@ -118,9 +118,9 @@ function M.xtest_new_text()
     local props = shape.drawText(UI, function(phase, v)
       if phase == "ended" then
         print(json.prettify( v ))
-      elseif phase == "editing" then
+      elseif phase == "editor" then
           local obj = v.field
-          obj:dispatchEvent{name="userInput", phase = "editing", target=obj, newCharacters="hello"}
+          obj:dispatchEvent{name="userInput", phase = "editor", target=obj, newCharacters="hello"}
           obj:dispatchEvent{name="userInput", phase = "ended", target=obj}
       end
     end)

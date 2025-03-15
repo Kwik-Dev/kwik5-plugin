@@ -59,7 +59,7 @@ local command = function (params)
   UI.editor.currentTool = propsTable
 
   UI.editor:setCurrnetSelection(params.layer, params.class)
-  print(UI.editor.currentLayer)
+  --print(UI.editor.currentLayer)
 
   local rootGroup = UI.editor.rootGroup
   if params.show~=nil and rootGroup.propsTable then

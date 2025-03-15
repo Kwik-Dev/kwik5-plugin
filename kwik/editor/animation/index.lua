@@ -62,8 +62,8 @@ function M:init(UI)
   --
   -- pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)
   pointABbox   : init(UI,  self.x + self.width/2 + 10,  display.contentHeight*0.78,  self.width, self.height)
-  pointA       : init(UI, -10, 0,  self.width, self.height)
-  pointB       : init(UI, 10, 0,  self.width, self.height)
+  pointA       : init(UI, 0, 0,  self.width, self.height)
+  pointB       : init(UI, 0, 0,  self.width, self.height)
   AtoBbutton   : init(UI, self.x + self.width * 9, self.y,  self.width, self.height)
   actionbox: init(UI, self.x + self.width, display.contentCenterY - 60, self.width, self.height)
   -- actionbox.props = {

@@ -17,12 +17,16 @@ local M = {
       end
     end
 
+    set("animation", "linear")
+    set("animation", "path_animation")
+
     set("interaction", "swipe")
     set("interaction", "spin")
     set("interaction", "shake")
     set("interaction", "pinch")
     set("interaction", "parallax")
-    set("animation", "path_animation")
+
+
     set("keyboard", "page1")
     set("lingualSample", "lingual_page2")
 

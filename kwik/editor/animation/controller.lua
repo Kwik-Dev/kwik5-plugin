@@ -272,33 +272,34 @@ function M:setValue(decoded, index, template)
   -- print(debug.traceback())
   if decoded == nil then print("## Error setValue ##") return end
   if not template then
+    local model = decoded[index]
     -- print(json.encode(decoded[index]))
     selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
-    classProps:setValue(decoded[index].properties)
-    breadcrumbsProps:setValue(decoded[index].breadcrumbs)
-    -- if decoded[index].composite then
-    --   filterProps:setValue(decoded[index].composite)
-    -- elseif decoded[index].filter then
-    --   filterProps:setValue(decoded[index].filter)
-    -- elseif decoded[index].generator then
-    --   filterProps:setValue(decoded[index].generator)
+    classProps:setValue(model.properties)
+    breadcrumbsProps:setValue(model.breadcrumbs)
+    -- if model.composite then
+    --   filterProps:setValue(model.composite)
+    -- elseif model.filter then
+    --   filterProps:setValue(model.filter)
+    -- elseif model.generator then
+    --   filterProps:setValue(model.generator)
     -- end
-    if decoded[index].filter then
+    if model.filter then
       filterProps:setValue{
-        effect = decoded[index].filter.effect,
-        type= decoded[index].filter.type,
-        to =   decoded[index].to,
-        from = decoded[index].from
+        effect = model.filter.effect,
+        type= model.filter.type,
+        to =   model.to,
+        from = model.from
       }
     end
-    if decoded[index].path then
-      pathProps:setValue(decoded[index].path)
+    if model.path then
+      pathProps:setValue(model.path)
     end
-    pointA:setValue(decoded[index].from)
-    pointB:setValue(decoded[index].to)
-    -- -- breadcrumbs:setValue(decoded[index].breadcrumbs)
-    pointABbox:setValue(decoded[index].from, decoded[index].to)
-    actionbox:setValue{{name = "onComplete", value=decoded[index].actions.onComplete}}
+    pointA:setValue(model.from, model.layerProps)
+    pointB:setValue(model.to, model.layerProps)
+    -- -- breadcrumbs:setValue(model.breadcrumbs)
+    pointABbox:setValue(model.from, model.to, model.layerProps)
+    actionbox:setValue{{name = "onComplete", value=model.actions.onComplete}}
   else
     if decoded.properties.target then
       decoded.properties.target = self.layer
@@ -317,8 +318,8 @@ function M:setValue(decoded, index, template)
     if decoded.path then
       pathProps:setValue(decoded.path)
     end
-    pointA:setValue(decoded.from)
-    pointB:setValue(decoded.to)
+    pointA:setValue(decoded.from, decoded.layerProps)
+    pointB:setValue(decoded.to, decoded.layerProps)
     -- -- breadcrumbs:setValue(decoded.breadcrumbs)
     pointABbox:setValue(decoded.from, decoded.to)
     actionbox:setValue{{name="onComplete", decoded.actions.onComplete}}

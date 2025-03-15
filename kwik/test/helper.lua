@@ -61,6 +61,8 @@ function exports.selectIcon(toolGroup, tool)
     local toolbar = require("editor.parts.toolbar")
     local obj = toolbar.layerToolMap[toolGroup]
     obj.callBack{target=obj}
+    print("=======", UI.editor.currentLayer)
+    local currentLayer = UI.editor.currentLayer
     if tool then
       timer.performWithDelay(500, function()
         if toolbar.toolMap == nil then
@@ -68,6 +70,9 @@ function exports.selectIcon(toolGroup, tool)
           deferred:resolve()
           return
         end
+        print("=======", currentLayer)
+        UI.editor.currentLayer = currentLayer
+        toolbar:setUI(UI)
         local obj = toolbar.toolMap[obj.id.."-"..tool]
         obj.callBack{target=obj}
         deferred:resolve()
@@ -190,7 +195,8 @@ function exports.selectLayer(name, class, isRightClick)
         else
           obj:touch({phase="ended"})
         end
-        return obj
+        print("=======", UI.editor.currentLayer)
+          return obj
       elseif obj.classEntries then
         for i, classObj in next, obj.classEntries do
           -- print("", "", classObj.class)
@@ -209,6 +215,7 @@ function exports.selectLayer(name, class, isRightClick)
       -- obj.classEntries[1]:touch({phase="ended"}) -- animation
     end
   end
+  print("=======", UI.editor.currentLayer)
 end
 
 function exports.selectLayerProps(name, class)

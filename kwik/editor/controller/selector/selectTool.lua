@@ -37,7 +37,7 @@ local lastTool
 --
 local command = function (params)
 	local UI    = params.UI
- 	print("selectTool", UI.editor:getClassModule(params.class), params.class, params.isNew )
+ 	print("selectTool", UI.editor.currentLayer, params.class, params.isNew )
   if params.asset then
     -- links is an array of layer names
     for k, v in pairs(params.asset) do print("", k, v) end
