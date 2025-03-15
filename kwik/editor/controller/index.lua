@@ -356,7 +356,7 @@ function M:saveIndex(book, page, layer, class, model)
 end
 
 
-function M:read(book, page, layer,class, isNew)
+function M:_read(book, page, layer,class, isNew)
   self.page = page
   self.layer = layer
   self.isNew = isNew
@@ -370,23 +370,35 @@ function M:read(book, page, layer,class, isNew)
     --   print("@", k, v)
     -- end
     decoded = {data}
-  elseif layer then
-    local layerName = layer or "index"
-    --local path      = page .."/"..layerName.."_"..self.tool..".json"
-    local path      = system.pathForFile( "App/"..book.."/models/"..page .."/"..layerName.."_"..self.tool..".json", system.ResourceDirectory)
-
-    decoded,  pos, msg = json.decodeFile( path )
-    if not decoded then
-        print( "Decode failed at "..tostring(pos)..": "..tostring(msg) )
-    else
-        print( "File successfully decoded!" )
-    end
-  else
-    -- for audios, groups, timers, variables
-    -- util.decode()
-
+  end
+  --
+  if layer then
+    --local layerName = layer or "index"
+    -- local path      = system.pathForFile( "App/"..book.."/models/"..page .."/"..layerName.."_"..self.tool..".json", system.ResourceDirectory)
+    -- decoded,  pos, msg = json.decodeFile( path )
+    -- if not decoded then
+    --     print( "Decode failed at "..tostring(pos)..": "..tostring(msg) )
+    -- else
+    --     print( "File successfully decoded!" )
+    -- end
+    decoded.layerProps = require("App."..book..".components."..page ..".layers."..layerName)
   end
   return decoded
+end
+
+local function getModule (book, page, layer, _type)
+  local pathMod = "App."..book..".components."..page ..".layers."..layer
+  if _type == "group" then
+    pathMod = "App."..book..".components."..page ..".groups."..layer
+  end
+  --
+  print(pathMod)
+  local mod = require(pathMod:gsub("/", "."))
+  if not mod then
+    print("Error", pattMod)
+    return
+  end
+  return mod
 end
 
 function M:loadLua(book, page, layer,class, isNew, _type)
@@ -411,8 +423,12 @@ function M:loadLua(book, page, layer,class, isNew, _type)
     local _path = path:gsub("/", ".")
     -- print(_path)
     package.loaded[_path] = nil
-    local mod = require(_path)
-    return {mod}
+    local mod_class = require(_path)
+    if Animations[class] then
+      local mod      = getModule(book, page, layer, _type)
+      mod_class.layerProps = mod.layerProps
+    end
+    return {mod_class}
   else
     -- for audios, groups, timers, variables
     -- util.decode()
@@ -444,7 +460,7 @@ function M:updateAsset(text, asset)
 end
 
 function M:load(book, page, layer, class, isNew, asset, _type)
-  --  print("#load", book, page, layer, class, isNew, asset, _type)
+  print("#load", book, page, layer, class, isNew, asset, _type)
   -- the values are used in useClassEdtiorProps()
   self.page = page
   self.layer = layer
@@ -453,7 +469,10 @@ function M:load(book, page, layer, class, isNew, asset, _type)
   self.classProps.isNew = isNew
 
   if isNew then
-    local decoded = self:read(book, page, layer, class, isNew)
+    -- local decoded = self:read(book, page, layer, class, isNew)
+    local path =kwikGlobal.ROOT.."template.components.pageX."..self.tool..".defaults."..class
+    local data = require(path)
+    local decoded = {data}
     self:reset()
     local model = decoded[1]
     --
@@ -461,28 +480,19 @@ function M:load(book, page, layer, class, isNew, asset, _type)
       model = self:mergeAsset(decoded[1], asset)
     end
     --
+    -- printKeys(model.properties)
     if class == "scroll" then
-      local pathMod = "App."..book..".components."..page ..".layers."..layer
-      if _type == "group" then
-        pathMod = "App."..book..".components."..page ..".groups."..layer
-      end
-      local _decoded = require(pathMod:gsub("/", "."))
-      if not _decoded then
-        print("Error")
-        return
-      end
-      -- printKeys(model.properties)
-      -- printKeys(_decoded.layerProps)
-      model.properties.width = _decoded.layerProps.width
-      model.properties.height = _decoded.layerProps.height
+      local mod = getModule(book, page, layer, _type)
+      -- printKeys(mod.layerProps)
+      model.properties.width = mod.layerProps.width
+      model.properties.height = mod.layerProps.height
     elseif class =="text" then -- replacemnt
-      local pathMod = "App."..book..".components."..page ..".layers."..layer
-      local _decoded = require(pathMod:gsub("/", "."))
-      if not _decoded then
-        print("Error")
-        return
-      end
-      model.properties.contents = _decoded.layerProps.contents
+      local mod = getModule(book, page, layer, _type)
+      model.properties.contents = mod.layerProps.contents
+    elseif Animations[class] then
+      local mod = getModule(book, page, layer, _type)
+      if mod == nil then print("Error layer not found", layer) end
+      model.layerProps = mod.layerProps or {}
     end
     --
     -- this is for group animation

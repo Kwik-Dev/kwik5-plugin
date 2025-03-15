@@ -154,15 +154,7 @@ end
 function M:didShow(UI)
   local sceneGroup = UI.sceneGroup
   if self.properties.autoPlay then
-    if self.animation.from then
-      --self.animation.from:toBeginning()
-      -- transition.to(obj, {x = obj.x + 100})
-      -- local obj = sceneGroup["cat_face1"]
-
-      self.animation.from:play()
-      -- self.animation.from:pause()
-
-    else
+    if self.animation.to then
       --self.animation.to:toBeginning()
       self.animation.to:play()
     end
@@ -170,10 +162,6 @@ function M:didShow(UI)
 end
 --
 function M:didHide(UI)
-  if self.animation.from then
-    self.animation.from:pause()
-    -- self.animation.from:toBeginning()
-   end
   if self.animation.to then
     self.animation.to:pause()
     -- self.animation.to:toBeginning()

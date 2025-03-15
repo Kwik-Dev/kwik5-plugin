@@ -2,13 +2,14 @@ local M = {}
 M.name = ...
 M.weight = 6
 local parent,  root = newModule(M.name)
+local App     = require(kwikGlobal.ROOT.."controller.Application")
 local dragger = require(kwikGlobal.ROOT.."extlib.com.gieson.dragger")
-local popup         = require(parent.."popup")
+local popup   = require(parent.."popup")
 
 M.x = display.contentCenterX
 M.y = display.contentCenterY
 -- M.ptAcolor = {255/255, 7/255, 17/255, 25/255}
-M.ptAcolor = {0/255, 178/255, 255/255, 255/255}
+M.ptAcolor = {0/255, 178/255, 200/255, 0.5}
 
 M.ptAtext = "A"
 
@@ -34,27 +35,28 @@ function M:setActiveEntry(objX, objY)
   popup.activeEntryY = objY
 end
 
-function M:setValueXY(x, y, name)
-  self.group.alpha = 1
+function M:setValueXY(x, y)
+  self.group.alpha = 0.8
   self.group.x = x
   self.group.y = y
   self.oriX = x
   self.oriX = y
 end
 ---
-function M:setValue(objA)
-  if objA == nil then
+function M:setValue(fromOrTo, layerProps)
+  local posX, posY = App.getPosition(layerProps.x, layerProps.y)
+  if fromOrTo == nil then
     self.group.alpha = 0
   else
-    -- local x,y = objA:localToContent(objA.x, objA.y)
-    local x,y = objA.x, objA.y
-    self.group.alpha = 1
-    self.group.x = x
-    self.group.y = y
-    self.oriX = x
-    self.oriX = y
-    self.x = x
-    self.y = y
+    -- local x,y = fromOrTo:localToContent(fromOrTo.x, fromOrTo.y)
+    local x,y = fromOrTo.x, fromOrTo.y
+    self.group.alpha = layerProps.alpha
+    self.group.x = posX + x
+    self.group.y = posY + y
+    self.oriX = posX
+    self.oriX = posY
+    -- self.x = posX + x
+    -- self.y = posY + y
     -- print(self.name, x, y)
   end
 end

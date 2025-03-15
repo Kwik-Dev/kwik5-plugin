@@ -10,7 +10,7 @@ local M = {
     rotation = 0
   },
   to = {
-    x = 200,
+    x = 0,
     y = 0,
     alpha = 1,
     xScale = 1.5,

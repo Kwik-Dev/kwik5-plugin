@@ -2,6 +2,16 @@ local M = require(kwikGlobal.ROOT.."extlib.com.gieson.PopUp")
 
 local transitionTime = 500
 local transitionKillerOff = nil
+-- Added mouse over support
+local lastButtonRect = nil
+local function mouseOver(event)
+  if lastButtonRect then
+    lastButtonRect.alpha = 0.5
+  end
+  event.target.alpha = 1
+  lastButtonRect = event.target
+  return false
+end
 
 local options = {
   text = "",
@@ -55,6 +65,8 @@ function M:createButton(params)
   self:insert(obj)
   rect:setFillColor(0, 0, 0.8)
   obj.rect = rect
+  -- Attach mouseOver effect
+  rect:addEventListener("mouse", mouseOver)
   -- rect.anchorX = 0
   return obj.rect
 end

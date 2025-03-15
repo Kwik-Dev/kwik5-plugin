@@ -5,7 +5,7 @@ M = {}
 
 local json = require("json")
 
-local transition = require(kwikGlobal.ROOT.."extlib.transition2")
+-- local transition = require(kwikGlobal.ROOT.."extlib.transition2")
 
 function M:init()
 end

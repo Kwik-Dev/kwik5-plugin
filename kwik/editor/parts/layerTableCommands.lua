@@ -291,6 +291,9 @@ function M.commandHandler(layerTable, target, event)
 
   if  UI.editor.selections_backup == nil then
     UI.editor.selections = layerTable.selections
+    -- print("@@@@@", "UI.editor.selections_backup == nil", target.layer)
+    UI.editor.currentClass = ""
+    UI.editor.currentLayer = target.layer
   else
     UI.editor.selections = {}
     for i, v in next, UI.editor.selections_backup do
@@ -298,7 +301,9 @@ function M.commandHandler(layerTable, target, event)
       -- layerTable.selections[i] = v
       UI.editor.selections[i] = v
     end
-end
+  end
+
+  -- print("$$$$$$$", UI.editor.currentLayer)
 
   return true
 end

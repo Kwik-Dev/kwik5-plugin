@@ -1,9 +1,9 @@
 local M = {}
 --
 local app = require "controller.Application"
-local util = require(kwikGlobal.ROOT.."lib.util")
-local gtween = require(kwikGlobal.ROOT.."extlib.gtween")
-local btween = require(kwikGlobal.ROOT.."extlib.btween")
+local util = require(kwikGlobal.ROOT .. "lib.util")
+local gtween = require(kwikGlobal.ROOT .. "extlib.gtween")
+local btween = require(kwikGlobal.ROOT .. "extlib.btween")
 
 ---
 local animationFactory = {}
@@ -187,7 +187,7 @@ end
 --
 
 local function createPropsTo(self, layer, _mX, _mY)
-  local value  = self.to
+  local value = self.to
   local mX, mY = _mX or value.x, _mY or value.y
   -- print("createProps", self.class, mX, mY, value.x, value.y)
   local props = {}
@@ -305,9 +305,8 @@ local function createAnimationFunc(self, UI, tool)
 
   --
   local options = createOptions(self, UI)
-  -- local props = createProps(self, layer, mX, mY)
   local propsTo = createPropsTo(self, layer)
-  local propsFrom = createPropsFrom(self, layer)
+  -- local propsFrom = createPropsFrom(self, layer)
   ---
   local onEndHandler = function()
     local layer = self.obj
@@ -328,7 +327,7 @@ local function createAnimationFunc(self, UI, tool)
         layer.currentFrame = 1
       end
     end
-   self.onEndHandler(UI)
+    self.onEndHandler(UI)
   end
   ---
   if tool == "gtween" then
@@ -340,7 +339,7 @@ local function createAnimationFunc(self, UI, tool)
       --   print(k, v)
       -- end
       if class == "bounce" then
-         propsTo.y = layer.y + propsTo.y
+        propsTo.y = layer.y + propsTo.y
       end
       --
       animObjTo = gtween.new(layer, self.properties.duration / 1000, propsTo, options)
@@ -350,19 +349,21 @@ local function createAnimationFunc(self, UI, tool)
       self.properties.duration = self.properties.duration or 1000
       --
       --
+      --[[
       if isFrom then
-      -- print("--- Linear propsFrom ---", propsFrom.x, propsFrom.y, self.properties.duration)
-      -- for k, v in pairs(propsFrom) do
-      --   print(k, v)
-      -- end
-      -- print("-------")
-      options.onComplete = function()
+        -- print("--- Linear propsFrom ---", propsFrom.x, propsFrom.y, self.properties.duration)
+        -- for k, v in pairs(propsFrom) do
+        --   print(k, v)
+        -- end
+        -- print("-------")
+        options.onComplete = function()
           -- print("Done From")
           animObjTo:play()
         end
         animObjFrom = gtween.new(layer, self.properties.duration / 1000, propsFrom, options)
         animObjFrom:pause()
       end
+      --]]
       --
       --
       if isTo then
@@ -376,7 +377,8 @@ local function createAnimationFunc(self, UI, tool)
         animObjTo:pause()
       end
       -- for k, v in pairs(animObj) do print(k, v) end
-      return {to = animObjTo, from = animObjFrom}
+      -- return {to = animObjTo, from = animObjFrom}
+      return {to = animObjTo}
     end
   elseif tool == "btween" then
     self.path.newAngle = tonumber(self.path.newAngle)
@@ -458,8 +460,8 @@ function M:initAnimation(UI, layer, _onEndHandler)
   self:_init(layer)
   --
   if not (self.class == "switch" or self.class == "path") then
-    self.buildAnim = animationFactory["gtween"]
     -- print("self.buildAnim", self.buildAnim)
+    self.buildAnim = animationFactory["gtween"]
   else
     -- print(self.class)
     if self.class == "path" then
@@ -484,7 +486,7 @@ function M:initAnimation(UI, layer, _onEndHandler)
           return
         end
         self.curve = self:setCurve(decoded, self.path.closed, self.path.pause)
-        -- print("@@@@", self.curve)
+      -- print("@@@@", self.curve)
       end
     end
     self.buildAnim = animationFactory[self.class]
@@ -503,9 +505,6 @@ function M:initAnimation(UI, layer, _onEndHandler)
     layer.anchorX = 0.5
     layer.anchorY = 0.5
     util.repositionAnchor(layer, 0.5, 0.5)
-
-
-
   end
   if referencePoint == "TopLeft" then
     layer.anchorX = 0
@@ -551,8 +550,8 @@ function M:initAnimation(UI, layer, _onEndHandler)
 end
 
 function M:setCurve(pathPoints, _closed, _pause)
-  local pause  = util.toBoolean(_pause)
-  local closed =util.toBoolean(_closed)
+  local pause = util.toBoolean(_pause)
+  local closed = util.toBoolean(_closed)
 
   local pathCurve = {}
 

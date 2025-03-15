@@ -147,7 +147,7 @@ function M.test_action_condition()
     -- then edit
     actionTable.editButton:tap()
 
-    -- For editing  an existing actionCommand
+    -- For editor  an existing actionCommand
     --   for examle, select variable.editVars in variableAction
     --
     -- local obj = actionCommandTable.objs[2]
