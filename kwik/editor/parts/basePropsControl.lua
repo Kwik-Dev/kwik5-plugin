@@ -309,6 +309,18 @@ local function tapListenerImage(event)
   imagePicker.show(pickerListener, value, book, obj.page)
 end
 
+local function tapListenerReferencePoint(event)
+  local referencePoint = require(kwikGlobal.ROOT.."editor.picker.referencePoint")
+  local obj = event.target
+  referencePoint:create(function(name)
+    -- print(name)
+    obj.field.text = name
+    referencePoint:destroy()
+  end)
+  referencePoint:show()
+end
+
+
 local function tapListenerEasing(event)
   local easing = require(kwikGlobal.ROOT.."editor.picker.easing")
   local obj = event.target
@@ -396,7 +408,8 @@ M.handler = {
   easing = tapListenerEasing,
   filters = tapListenerFilters,
   pageEffect = tapListenerGotoEffect, -- gotoPage in page action
-  pageName = tapListenerGotoName -- gotoPage in page action
+  pageName = tapListenerGotoName, -- gotoPage in page action
+  referencePoint = tapListenerReferencePoint
 
 }
 

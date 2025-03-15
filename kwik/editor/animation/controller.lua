@@ -9,6 +9,7 @@ local AtoBbutton
 local selectbox
 local classProps
 local breadcrumbsProps
+local referencePoint
 local pathProps
 local filterProps
 local pointABbox
@@ -27,6 +28,7 @@ function M:init(viewGroup)
   selectbox      = viewGroup.selectbox
   classProps    = viewGroup.classProps
   breadcrumbsProps = viewGroup.breadcrumbsProps
+  referencePoint = viewGroup.referencePoint
   filterProps      = viewGroup.filterProps
   pathProps    = viewGroup.pathProps
   pointABbox    = viewGroup.pointABbox
@@ -60,7 +62,9 @@ function M:onShow(UI)
   pointA:setActiveEntryObjs(pointABbox.objs.A[1],pointABbox.objs.A[2])
   pointB:setActiveEntryObjs(pointABbox.objs.B[1],pointABbox.objs.B[2])
   breadcrumbsProps.targetObject = nil
+  referencePoint.targetObject = nil
   classProps.targetObject = nil
+  --
   local basePropsControl = require(kwikGlobal.ROOT.."editor.parts.basePropsControl")
   basePropsControl.enableFillColor = false
 
@@ -163,7 +167,13 @@ function M:useClassEditorProps(UI)
       end
     end
   end
-
+  --
+  props.layerOptions = {
+    referencePoint = referencePoint.value,
+    deltaX = referencePoint.deltaX,
+    deltaY = referencePoint.deltaY
+  }
+  --
   local pathProperties = pathProps:getValue()
   if #pathProperties == 0 then
     props.path = nil
@@ -277,6 +287,7 @@ function M:setValue(decoded, index, template)
     selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     classProps:setValue(model.properties)
     breadcrumbsProps:setValue(model.breadcrumbs)
+    referencePoint:setValue(model.layerOptions)
     -- if model.composite then
     --   filterProps:setValue(model.composite)
     -- elseif model.filter then
@@ -307,6 +318,7 @@ function M:setValue(decoded, index, template)
     selectbox:setTemplate(decoded)  -- "linear 1", "rotation 1" ...
     classProps:setValue(decoded.properties)
     breadcrumbsProps:setValue(decoded.breadcrumbs)
+    referencePoint:setValue(decoded.layerOptions)
     ---
     if decoded.composite then
       filterProps:setValue(decoded.composite)
