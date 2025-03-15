@@ -168,11 +168,14 @@ function M:useClassEditorProps(UI)
     end
   end
   --
-  props.layerOptions = {
-    referencePoint = referencePoint.value,
-    deltaX = referencePoint.deltaX,
-    deltaY = referencePoint.deltaY
-  }
+  props.layerOptions = {}
+  local refProps = referencePoint:getValue()
+  for i=1, #refProps do
+    -- print("", properties[i].name, type(properties[i].value))
+    local name = refProps[i].name
+    local value = refProps[i].value
+    props.layerOptions[name] = value or 0
+   end
   --
   local pathProperties = pathProps:getValue()
   if #pathProperties == 0 then

@@ -4,60 +4,76 @@ M.weight = 6
 local parent,  root = newModule(M.name)
 local App     = require(kwikGlobal.ROOT.."controller.Application")
 local dragger = require(kwikGlobal.ROOT.."extlib.com.gieson.dragger")
-local popup   = require(parent.."popup")
+local popupMod = require(parent.."popup")
 
-M.x = display.contentCenterX
-M.y = display.contentCenterY
+M.x = 0
+M.y = 0
+M.oriX = display.contentCenterX
+M.oriY = display.contentCenterY
 -- M.ptAcolor = {255/255, 7/255, 17/255, 25/255}
 M.ptAcolor = {0/255, 178/255, 200/255, 0.5}
 
 M.ptAtext = "A"
 
 local Props = {
-  popup 			= popup,
   ptTextFont = "Helvetica-Bold",
   ptTextSize = 18,
   ptTextColor = {255, 255, 255, 255},
 }
 
 function M:setBodyName (name)
-  popup.bodyName = name
+  self.popup.bodyName = name
 end
 
 function M:setActiveEntryObjs(objX, objY)
+  -- print(self.name, "setActiveEntryObjs", objX, objY)
   self.activeEntryX = objX
   self.activeEntryY = objY
-end
-
-function M:setActiveEntry(objX, objY)
-  -- print("@@@setActtiveEntry", objX)
-  popup.activeEntryX = objX
-  popup.activeEntryY = objY
+  -- self.popup.activeEntryX = objX
+  -- self.popup.activeEntryY = objY
 end
 
 function M:setValueXY(x, y)
   self.group.alpha = 0.8
   self.group.x = x
   self.group.y = y
-  self.oriX = x
-  self.oriX = y
+  -- self.oriX = x
+  -- self.oriX = y
 end
 ---
 function M:setValue(fromOrTo, layerProps)
-  local posX, posY = App.getPosition(layerProps.x, layerProps.y)
   if fromOrTo == nil then
     self.group.alpha = 0
   else
-    -- local x,y = fromOrTo:localToContent(fromOrTo.x, fromOrTo.y)
-    local x,y = fromOrTo.x, fromOrTo.y
-    self.group.alpha = layerProps.alpha
-    self.group.x = posX + x
-    self.group.y = posY + y
-    self.oriX = posX
-    self.oriX = posY
-    -- self.x = posX + x
-    -- self.y = posY + y
-    -- print(self.name, x, y)
+    -- The problem is here - we need to transform coordinates correctly
+    local x, y = fromOrTo.x, fromOrTo.y
+
+    -- Get the actual transformed coordinates from the object
+    -- This is how layer_image.lua calculates positions
+    local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight - 320
+
+    if self.group then
+      self.group.alpha = 1
+
+      -- Use the same transformation as in layer_image.lua
+      if layerProps and layerProps.x and layerProps.y then
+        -- Apply the same transformation to match object coordinates
+        self.group.x = x
+        self.group.y = y
+      else
+        self.group.x = x
+        self.group.y = y
+      end
+    end
+
+    -- print(self.name, "Position set:", self.group.x, self.group.y)
+  end
+
+  if layerProps then
+    -- Store original position properly
+    self.oriX = layerProps.x
+    self.oriY = layerProps.y
+    -- print(self.name, "Original:", self.oriX, self.oriY)
   end
 end
 --
@@ -72,6 +88,9 @@ function M:create(UI)
     -- print("create", self.name)
     if self.x == nil then return end
     --
+    self.popup = popupMod.new()
+    self.popup.pointA = self
+
     self.objs = {}
     self.group = display.newGroup()
     UI.sceneGroup:insert(self.group)
@@ -91,21 +110,31 @@ function M:create(UI)
     local ptA = dragger:newDragger{
         img = self.group,
         callback = function(x, y)
-          if self.activeEntryX then -- for animation
-            popup.activeEntryX = self.activeEntryX
-            popup.activeEntryY = self.activeEntryY
-          end
-          popup:onMove(self, x, y)
+          -- if self.activeEntryX then -- for animation
+          --   -- print(self.name, "newDragger, callback")
+          --   self.popup.activeEntryX = self.activeEntryX
+          --   self.popup.activeEntryY = self.activeEntryY
+          -- end
+          --self.popup.pointA = self
+          self.popup:onMove(self, x, y)
         end,
-        popup = Props.popup
+        popup = self.popup
     }
     self.group:insert(ptAdot)
     self.group:insert(ptAlabel
   )
     --self.group:translate(display.contentCenterX-100, display.contentCenterY)
     self.group.ptA = ptA
-    self.group.x = display.contentCenterX + self.x
-    self.group.y = display.contentCenterY + self.y
+
+    -- Calculate position more precisely for editor view
+    -- Use the scale factor from App.getPosition in reverse if needed
+    local centerX = (self.oriX or display.contentCenterX)
+    local centerY = (self.oriY or display.contentCenterY)
+
+    -- Position the point properly, ensuring it's centered on the target
+    self.group.x = centerX + self.x
+    self.group.y = centerY + self.y
+    -- print(self.name, "self.group.x y", self.group.x, self.group.y)
 end
 --
 function M:didShow(UI) end

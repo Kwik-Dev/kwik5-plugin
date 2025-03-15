@@ -13,8 +13,8 @@ local M = {
     x = 0,
     y = 0,
     alpha = 1,
-    xScale = 1.5,
-    yScale = 1.5,
+    xScale = 1,
+    yScale = 1,
     rotation = 90
   },
   properties = {
