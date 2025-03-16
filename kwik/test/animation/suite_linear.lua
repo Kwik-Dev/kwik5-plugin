@@ -12,6 +12,10 @@ local json = require("json")
 local groupTable = require("editor.group.groupTable")
 local buttons = require("editor.group.buttons")
 
+local actionTable = require("editor.action.actionTable")
+local commandbox = require("editor.action.commandbox")
+local actionCommandPropsTable = require("editor.action.actionCommandPropsTable")
+
 function M.init(props)
   selectors = props.selectors
   UI        = props.UI
@@ -19,6 +23,7 @@ function M.init(props)
   pageTable = props.pageTable
   layerTable = props.layerTable
 
+  props.actionTbale = actionTable
   props.groupTable = groupTable
   props.buttons    = buttons
   helper.init(props)
@@ -155,6 +160,75 @@ function M.xtest_new_multi_animation()
 
 end
 
+function M.xtest_new_action()
+  UI.editor.actionEditor.iconHander()
+  actionTable.newButton:tap{target=UI.editor.newButton}
+end
+
+function M.xtest_select_action()
+
+  local editor = require("editor.action.index")
+
+  selectors.componentSelector:onClick(true,  "actionTable")
+  helper.actionTable = actionTable
+
+  actionTable.altDown = true
+  helper.clickAction("eventPlay")
+  actionTable.altDown = false
+
+  local muiName = "action.commandView-"
+-- local actionTable = require("editor.action.actionTable")
+  local controller = require("editor.action.controller.index")
+
+  -- Animation is muiIcon
+  controller.commandGroupHandler{target={muiOptions={name=muiName.."Animation"}}}
+  -- selectors.componentSelector:onClick(true,  "layerTable")
+
+  --select play
+  -- local commandEntry = commandbox.objs[2] -- should we change 'objs' to 'objs'?
+  -- commandEntry:dispatchEvent{name="tap", target=commandEntry}
+
+  -- -- select _target
+  -- local objEntry = actionCommandPropsTable.objs[1]
+  -- objEntry:dispatchEvent{name="tap", target=objEntry}
+
+  -- helper.selectLayer("cat", "linear")
+
+
+  -- select a layer's animation (one of animation class)
+
+  -- button is newText, please see model.lua for commandClass
+  --controller.commandHandler{model={commandClass = "button"}}
+
+  -- action name
+    -- local editor = require("editor.action.index")
+    -- editor.selectbox.selectedObj = editor.selectbox.objs[1]
+    -- editor.selectbox.selectedObj.field.text = "act01"
+    -- editor.selectbox:textListener(nil, {phase = "ended"})
+
+  --- select button command
+    -- UI.scene.app:dispatchEvent {
+    --   name = "editor.action.selectActionCommand",
+    --   UI = UI,
+    --   value = "button", -- obj.model.commandClass
+    --   isNew = true
+    -- }
+    --
+
+  --- select a layer
+    -- local propsTable = require("editor.action.actionCommandPropsTable")
+    -- local linkbox = propsTable.linkbox
+    -- local obj = linkbox.objs[2]
+    --   obj:tap({numTaps = 1})
+  --
+
+  --- save command props
+      -- UI.scene.app:dispatchEvent {
+      --   name = "editor.actionCommand.save",
+      --   UI = UI,
+      -- }
+    --
+end
 
 function M.xtest_action()
   UI.scene.app:dispatchEvent {

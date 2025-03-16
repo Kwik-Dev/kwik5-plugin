@@ -439,6 +439,9 @@ function M:show()
       self.objs[i].rect.isVisible = true
       self.objs[i].rect:toFront()
       self.objs[i]:toFront()
+      if self.objs[i].toggleButton then
+        self.objs[i].toggleButton.isVisible = true
+      end
     end
   end
   if self.iconObjs then
@@ -460,6 +463,9 @@ function M:hide()
       -- print(self.objs[i].text)
       self.objs[i].isVisible = false
       self.objs[i].rect.isVisible = false
+      if self.objs[i].toggleButton then
+        self.objs[i].toggleButton.isVisible = false
+      end
     end
   end
 
@@ -482,6 +488,9 @@ function M:destroy()
   end
   if self.objs then
     for i = 1, #self.objs do
+      if self.objs[i].toggleButton then
+        self.objs[i].toggleButton:removeSelf()
+      end
       if self.objs[i].rect  and self.objs[i].rect.removeSelf then
         self.objs[i].rect:removeSelf()
       end
