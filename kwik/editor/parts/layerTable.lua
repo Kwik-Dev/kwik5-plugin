@@ -75,6 +75,7 @@ function M:render(models, xIndex, yIndex, parentObj)
   for i = 1, #models do
     local model = models[i]
     local entry = {}
+    local count_for_class = 0
 
     count = count + 1
     entry.name, entry.class, entry.children = parse(model)
@@ -120,7 +121,7 @@ function M:render(models, xIndex, yIndex, parentObj)
       obj.classEntries = {}
       local last_x = 10
       local second_class_x = 0
-      local second_offset_x = 50
+      local second_offset_x = 60
       local vertical_offset = 1
       local toggleButton = nil -- Define toggleButton here
 
@@ -143,7 +144,7 @@ function M:render(models, xIndex, yIndex, parentObj)
           vertical_offset = vertical_offset + 1
         end
 
-        print(k, entry.name, option.text, option.x, option.y)
+        -- print(k, entry.name, option.text, option.x, option.y)
 
         option.width = nil
         local classObj = self.newText(option)
@@ -193,7 +194,7 @@ function M:render(models, xIndex, yIndex, parentObj)
       if #entry.class > 1 then
         self.group:insert(toggleButton)
         toggleButton.tap = function(event)
-          printKeys(event)
+          -- printKeys(event)
             toggleButton.isToggled = not toggleButton.isToggled
             if toggleButton.isToggled then
               toggleButton:setFillColor(0, 0, 1) -- Blue (On)
@@ -221,7 +222,7 @@ function M:render(models, xIndex, yIndex, parentObj)
       end
       -- Adjust count to account for vertical space used by classes after the second one
       if #entry.class > 2 then
-        count = count + (#entry.class - 2)
+        count_for_class = count_for_class + (#entry.class - 2)
       end
     end
 
