@@ -80,18 +80,15 @@ function M:render(models, xIndex, yIndex, parentObj)
     entry.name, entry.class, entry.children = parse(model)
 
     if xIndex > 0 then
-      option.text = "├ "..entry.name
+      option.text = "├ " .. entry.name
       if i == #models then
-        option.text = "└ "..entry.name
+        option.text = "└ " .. entry.name
       end
     else
       option.text = entry.name
     end
-    -- option.x = self.x + self.rootGroup.selectLayer.width/2 + xIndex *5
-    --option.y = self.rootGroup.selectLayer.contentBounds.yMax + 10 + option.height * count
-    option.x = posX --  + xIndex * 5
-    option.y = posY  + option.height * (count -1 + yIndex)
-    -- print("#", count, yIndex, entry.name)
+    option.x = posX
+    option.y = posY + option.height * (count - 1 + yIndex)
     option.width = 100
 
     local obj = self.newText(option)
@@ -102,82 +99,145 @@ function M:render(models, xIndex, yIndex, parentObj)
       obj.shapedWith = UI.sceneGroup[entry.name].shapedWith
     end
 
-    -- obj.touch = commandHandler
-    -- obj:addEventListener("touch", obj)
-
     obj.touch = function(eventObj, event)
-      -- print("touch")
       self:commandHandler(eventObj, event)
-      -- UI.editor.selections = self.selections
       return true
     end
     obj:addEventListener("touch", obj)
     obj:addEventListener("mouse", self.mouseHandler)
 
-    local rect = display.newRect(obj.x - xIndex*5, obj.y, self.rectWidth, option.height)
-    rect:setFillColor(0.8 + xIndex*0.05)
+    local rect = display.newRect(obj.x - xIndex * 5, obj.y, self.rectWidth, option.height)
+    rect:setFillColor(0.8 + xIndex * 0.05)
     rect.strokeWidth = 1
     self.group:insert(rect)
     self.group:insert(obj)
 
     obj.rect = rect
     objs[#objs + 1] = obj
+
     -- class
     if entry.class then
       obj.classEntries = {}
       local last_x = 10
+      local second_class_x = 0
+      local second_offset_x = 50
+      local vertical_offset = 1
+      local toggleButton = nil -- Define toggleButton here
+
       for k = 1, #entry.class do
-        -- print("#", entry.class[k])
         option.text = entry.class[k]
-        -- option.text = entry.class[k]:sub(1, 5)
-        -- option.x = posX + self.rootGroup.selectLayer.width/2 + last_x
-        -- option.y = self.rootGroup.selectLayer.contentBounds.yMax + 10 + option.height * (count-1)
-        option.x = posX + last_x
-        option.y = posY + option.height * (count - 1 + yIndex)
+
+        if k == 1 then
+          -- First class stays in the original position
+          option.x = posX + last_x
+          option.y = posY + option.height * (count - 1 + yIndex)
+        elseif k == 2 then
+          -- Second class goes to the right of the first class
+          option.x = posX + last_x + second_offset_x
+          option.y = posY + option.height * (count - 1 + yIndex)
+          second_class_x = option.x  -- Save this position for later classes
+        else
+          -- Third and subsequent classes stack vertically below the second class
+          option.x = second_class_x
+          option.y = posY + option.height * (count - 1 + yIndex + vertical_offset)
+          vertical_offset = vertical_offset + 1
+        end
+
+        print(k, entry.name, option.text, option.x, option.y)
+
         option.width = nil
         local classObj = self.newText(option)
-        --classObj.width = 50
         classObj.parentObj = parentObj
         classObj.layer = entry.name
-        --
+
         local class, suffix = util.getClassSuffix(entry.class[k])
         classObj.class = class
         classObj.suffix = suffix
         classObj.touch = function(eventObj, event)
-          self:commandHandlerClass(eventObj,event)
+          self:commandHandlerClass(eventObj, event)
           return true
         end
         classObj:addEventListener("touch", classObj)
         classObj:addEventListener("mouse", self.mouseHandler)
-
 
         local rect = display.newRect(classObj.x, classObj.y, classObj.width + 10, option.height)
         rect:setFillColor(0.8)
         self.group:insert(rect)
         self.group:insert(classObj)
 
-        last_x = classObj.width + 2 + last_x
+        if k <= 2 then
+          -- Update the horizontal position for the first two classes
+          last_x = classObj.width + 2 + last_x
+        end
+
         classObj.rect = rect
         objs[#objs + 1] = classObj
         obj.classEntries[k] = classObj
+
+        -- Create toggle button only for the first class
+        if k == 1 and  #entry.class > 1 then
+          local buttonSize = 16
+          local buttonX = rect.x + rect.width + 10
+          local buttonY = rect.y + rect.height / 2 - buttonSize/2
+
+          toggleButton = display.newRect(buttonX, buttonY, buttonSize, buttonSize)
+          toggleButton:setFillColor(0, 0, 1) -- Default: Blue (On)
+          toggleButton.isToggled = true
+        elseif k > 1 then
+          classObj.alpha = 0
+          classObj.rect.alpha = 0
+        end
+      end
+
+      if #entry.class > 1 then
+        self.group:insert(toggleButton)
+        toggleButton.tap = function(event)
+          printKeys(event)
+            toggleButton.isToggled = not toggleButton.isToggled
+            if toggleButton.isToggled then
+              toggleButton:setFillColor(0, 0, 1) -- Blue (On)
+              -- Add logic to turn ON subsequent classes
+              for i, v in next, obj.classEntries do
+                if i > 1 then
+                  v.alpha = 0
+                  v.rect.alpha = 0
+                end
+              end
+            else
+              toggleButton:setFillColor(1, 0, 0) -- Red (Off)
+              -- Add logic to turn OFF subsequent classes
+              for i, v in next, obj.classEntries do
+                if i > 1 then
+                  v.alpha = 1
+                  v.rect.alpha = 1
+                end
+              end
+            end
+          return true
+        end
+        toggleButton:addEventListener("tap", toggleButton)
+        toggleButton:toFront()
+      end
+      -- Adjust count to account for vertical space used by classes after the second one
+      if #entry.class > 2 then
+        count = count + (#entry.class - 2)
       end
     end
-    --
+
     -- children
-    if entry.children and  #entry.children > 0 then
-      -- print(#entry.children)
-      local childEntries, c = self:render(entry.children, xIndex + 1, count + yIndex, obj )
-      count = count  + c
-      obj.text =obj.layer
-      --
+    if entry.children and #entry.children > 0 then
+      local childEntries, c = self:render(entry.children, xIndex + 1, count + yIndex, obj)
+      count = count + c
+      obj.text = obj.layer
+
       for k, v in pairs(childEntries) do
         objs[#objs + 1] = v
       end
       obj.childEntries = childEntries
       obj.isIndex = true
     end
-    --
   end
+
   self.rootGroup:insert(self.group)
   self.rootGroup.layerTable = self.group
   return objs, count
