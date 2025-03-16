@@ -1,19 +1,13 @@
 local parent,root = newModule(...)
-
-local M = {
-  name = "{{layer}}",
-  --
-  class = "{{class}}",
-    -- "Dissolve"
-    -- "Path"
-    -- "Linear"
-    -- "Pulse"
-    -- "Rotation"
-    -- "Tremble"
-    -- "Bounce"
-    -- "Blink"
-  --
-}
+M.class = "{{class}}"
+-- "dissolve"
+-- "path"
+-- "linear"
+-- "pulse"
+-- "rotation"
+-- "tremble"
+-- "bounce"
+-- "blink"
 
 {{#layerOptions}}
 M.layerOptions = {
@@ -135,20 +129,20 @@ local function onEndHandler (UI)
 end
 --
 function M:create(UI)
+  local target = self.properties.target
   if UI.langClassDelegate and useLang then
-    local t = self.name:split("/")
-    self.name = t[1].."/".. UI.lang
+    local t = target:split("/")
+    target = t[1].."/".. UI.lang
   end
   --
   if self.properties.type == "group" then
     self.obj = require(parent..self.properties.target).group
   else
-    self.obj = UI.sceneGroup[self.name]
+    self.obj = UI.sceneGroup[target]
   end
   self:initAnimation(UI, self.obj, onEndHandler)
   self.animation = self:buildAnim(UI)
-  UI.animations[self.name.."_"..self.class] = self.animation
-
+  UI.animations[target.."_"..self.class..self.suffix] = self.animation
 end
 --
 function M:didShow(UI)
