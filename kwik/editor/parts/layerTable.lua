@@ -183,6 +183,7 @@ function M:render(models, xIndex, yIndex, parentObj)
           toggleButton = display.newRect(buttonX, buttonY, buttonSize, buttonSize)
           toggleButton:setFillColor(0, 0, 1) -- Default: Blue (On)
           toggleButton.isToggled = true
+          classObj.toggleButton = toggleButton
         elseif k > 1 then
           classObj.alpha = 0
           classObj.rect.alpha = 0
