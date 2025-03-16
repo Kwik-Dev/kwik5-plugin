@@ -38,6 +38,11 @@ local instance =
       class = UI.editor.currentClass
     end
 
+    local suffix = params.suffix
+    if suffix == nill then
+      suffix = UI.editor.currentClassSuffix
+    end
+
     local mod = UI.editor:getClassModule(class or "properties") or {controller = require(kwikGlobal.ROOT.."editor.controller.index")}
     local controller = mod.controller -- each tool.contoller can overide render/save. So page tools of audio, group, timer should use own render/save
     if props.shapedWith then
@@ -57,6 +62,7 @@ local instance =
         updatedModel = updatedModel,
         layer = layer,
         class = props.shapedWith or class, -- rectangle,text, image, ellipse
+        suffix = suffix,
         props = props},
         controller)
     else
@@ -82,6 +88,7 @@ local instance =
           book= props.book, page=props.page,
           layer = layer,
           class = class,
+          suffix = suffix,
           props = props}, controller, params.decoded or {})
       end
 

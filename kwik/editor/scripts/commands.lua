@@ -639,6 +639,7 @@ function M.publish(UI, args, controller, decoded)
   local updatedModel = args.updatedModel
   local layer = args.layer or UI.editor.currentLayer
   local class = args.class -- timer
+  local suffx = args.suffix
   --local actionbox = args.actionbox
   -- local name = args.name -- args.selected.timer
   --
@@ -652,7 +653,7 @@ function M.publish(UI, args, controller, decoded)
   ---
   -- local _dump = util.copyTable(model)
   -- print(json.encode(_dump))
-  print(json.prettify(model))
+  -- print(json.prettify(model))
 
   local files = {}
   --
@@ -683,16 +684,16 @@ function M.publish(UI, args, controller, decoded)
     -- print(classFolder)
     -- save lua
     -- print("@@@", model.name)
-    files[#files + 1] = controller:render(book, page, layer, classFolder, class, model)
+    files[#files + 1] = controller:render(book, page, layer, classFolder, class, model, suffix)
     -- save json
-    files[#files + 1] = controller:save(book, page, layer, classFolder, decoded or model) -- decoded will be nil
+    files[#files + 1] = controller:save(book, page, layer, classFolder, decoded or model, suffix) -- decoded will be nil
     -- save asset
     if classWithAssets[class] then
       files[#files + 1] = controller:renderAssets(book, page, layer, classFolder, class, model)
     end
   end
     -- save the lastSelection
-  saveSelection(book, page, {{name = layer, class = class}})
+  saveSelection(book, page, {{name = layer, class = class, suffix=suffix}})
   -- publish
   backupFiles(files)
   --
@@ -716,12 +717,13 @@ function M.publishForSelections(UI, args, controller, decoded)
   local files = {}
   local class = (args.class or "layer"):lower()
   local classFolder = UI.editor:getClassFolderName(class)
+  local suffix = args.suffix or ""
   -------------
   local book = args.book or UI.editor.currentBook
   local page = args.page or UI.page
   local layer = args.layer or UI.editor.currentLayer or args.props.properties.target
 
-  print("publishForSelections", book, page, layer, class)
+  print("publishForSelections", book, page, layer, class, suffix)
   -- print("", "classFolder="..classFolder)
 
   -- print(json.encode(args))
@@ -756,7 +758,7 @@ function M.publishForSelections(UI, args, controller, decoded)
        native.showAlert( "alert", "Please select a layer or _target for creating a component")
       return false
     else
-      selections =  {{text=target, class =UI.editor.currentClass, layer=target }}
+      selections =  {{text=target, class =UI.editor.currentClass, layer=target, suffix = UI.editor.currentSuffix }}
     end
   else
     -- selections = {{text=UI.editor.currentLayer, class =UI.editor.currentClass, layer=UI.editor.currentLayer }}
@@ -791,9 +793,9 @@ function M.publishForSelections(UI, args, controller, decoded)
     --
     -- print(json.prettify(model))
     -- save lua
-    files[#files + 1] = controller:render(book, page, model.layer, classFolder, class, model)
+    files[#files + 1] = controller:render(book, page, model.layer, classFolder, class, model, suffix)
     -- save json
-    files[#files + 1] = controller:save(book, page, model.layer, classFolder, decoded)
+    files[#files + 1] = controller:save(book, page, model.layer, classFolder, decoded, suffix)
     -- save asset
     if classWithAssets[class] then
       files[#files + 1] = controller:renderAssets(book, page, model.layer, classFolder, class, model)

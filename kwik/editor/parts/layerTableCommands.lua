@@ -114,6 +114,7 @@ local function singleSelection(layerTable, target, isNotLayer)
       if target.name and target.variable == nil then
         -- print("### currentClass ##")
         UI.editor.currentClass = target.name
+        UI.editor.currentClassSuffix = target.suffix
       end
     end
     return true
@@ -193,7 +194,7 @@ function M.commandHandler(layerTable, target, event)
   local path = util.getParent(target)
   --
 
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
   -- print("fromActive", fromActive.layer, fromActive.class)
 
   if UI.editor.selections then
@@ -249,11 +250,12 @@ function M.commandHandler(layerTable, target, event)
       end
 
 
-      if actionCommandPropsTable:setActiveProp(layer, target.class) then
+      if actionCommandPropsTable:setActiveProp(layer, target.class, target.suffix) then
         -- print("@@@ fromActive.class")
         layerTable:hide()
         UI.editor.currentClass = fromActive.class
         UI.editor.currentLayer = fromActive.layer
+        UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
         layerTable.group.x = layerTable.group.oriX
         layerTable.group.y = layerTable.group.oriY
@@ -269,6 +271,7 @@ function M.commandHandler(layerTable, target, event)
         -- print("@@@ fromActive.class", fromActive.class)
         UI.editor.currentClass = fromActive.class
         UI.editor.currentLayer = fromActive.layer
+        UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
         layerTable.group.x = layerTable.group.oriX
         layerTable.group.y = layerTable.group.oriY
@@ -326,6 +329,7 @@ local function showClassProps(layerTable, target)
       name = "editor.selector.selectTool",
       UI = UI,
       class = target.class,
+      suffix = target.suffix,
       isNew = false,
       layer = layerName,
       toogle = true -- <========
@@ -359,6 +363,7 @@ local function showClassProps(layerTable, target)
       name = "editor.selector.selectTool",
       UI = UI,
       class = target.class,
+      suffix = target.suffix,
       isNew = false,
       layer = layerName,
     }
@@ -390,7 +395,7 @@ function M.commandHandlerClass(layerTable, target, event)
     return
   end
 
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
 
   --
   clearSelections(layerTable, "class")
@@ -416,9 +421,10 @@ function M.commandHandlerClass(layerTable, target, event)
         layer = util.getLayerPath(target)
       end
 
-      if actionCommandPropsTable:setActiveProp(layer, target.class) then
+      if actionCommandPropsTable:setActiveProp(layer, target.class, target.suffix) then
         layerTable:hide()
         UI.editor.currentClass = fromActive.class
+        UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
         layerTable.group.x = layerTable.group.oriX
@@ -426,10 +432,11 @@ function M.commandHandlerClass(layerTable, target, event)
         return -- notice!
       end
 
-      if classProps:setActiveProp(layer, target.class) then
+      if classProps:setActiveProp(layer, target.class, target.suffix) then
         layerTable:hide()
         print("@@@ fromActive.class", fromActive.class)
         UI.editor.currentClass = fromActive.class
+        UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
         layerTable.group.x = layerTable.group.oriX

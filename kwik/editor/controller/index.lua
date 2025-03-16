@@ -246,7 +246,7 @@ local Animations = table:mySet{"linear", "blink", "bounce", "pulse", "rotation",
 
 M.Shapes = Shapes
 
-function M:render(book, page, layer, classFolder, class, model)
+function M:render(book, page, layer, classFolder, class, model, suffix)
   print("render()", book, page, layer, classFolder, class, model.name)
 
   local tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
@@ -269,17 +269,24 @@ function M:render(book, page, layer, classFolder, class, model)
     if model.type =="group" then
       if class:len() > 0 then
         dst =  "App/"..book.."/components/"..page.."/groups/"..layer.."_"..class ..".lua"
+        if suffix then
+          dst =  "App/"..book.."/components/"..page.."/groups/"..layer.."_"..class ..suffix..".lua"
+        end
       else
         tmplt =  kwikGlobal.PATH.."template/components/pageX/group/group.lua"
         dst =  "App/"..book.."/components/"..page.."/groups/"..layer..".lua"
       end
     else
       dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
+      if suffix then
+        dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..suffix..".lua"
+      end
     end
   elseif (model.name and model.name:len()>0) and class then
-    print("## Warning: model.name is used in render")
-    if model.name ~= "nil" then
-      dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..(model.name) ..".lua"
+    print("## Warning: model.name is used in render, it is for class suffix like linear4copy ", model.name, class, suffix)
+    if model.name ~= "nil" and suffix then
+      dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..suffix..".lua"
+      -- dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..(model.name) ..".lua"
     end
   else
     dst = "App/"..book .."/components/"..page.."/layers/"..layer..".lua"
@@ -401,7 +408,7 @@ local function getModule (book, page, layer, _type)
   return mod
 end
 
-function M:loadLua(book, page, layer,class, isNew, _type)
+function M:loadLua(book, page, layer,class, isNew, _type, suffix)
   self.page = page
   self.layer = layer
   self.isNew = isNew
@@ -417,6 +424,10 @@ function M:loadLua(book, page, layer,class, isNew, _type)
     local layerName = layer or "index"
     --local path      = page .."/"..layerName.."_"..self.tool..".json"
     local path      =  "App."..book..".components."..page ..".layers."..layerName.."_"..class
+    if suffix then
+      path      =  "App."..book..".components."..page ..".layers."..layerName.."_"..class..suffix
+    end
+    --
     if _type == "group" then
       path =  "App."..book..".components."..page ..".groups."..layerName.."_"..class
     end
@@ -424,7 +435,7 @@ function M:loadLua(book, page, layer,class, isNew, _type)
     -- print(_path)
     package.loaded[_path] = nil
     local mod_class = require(_path)
-    if Animations[class] then
+    if Animations[class] then -- get layer.lua for layerProps
       local mod      = getModule(book, page, layer, _type)
       mod_class.layerProps = mod.layerProps
     end
@@ -459,13 +470,14 @@ function M:updateAsset(text, asset)
   end
 end
 
-function M:load(book, page, layer, class, isNew, asset, _type)
-  print("#load", book, page, layer, class, isNew, asset, _type)
+function M:load(book, page, layer, class, isNew, asset, _type, suffix)
+  print("#load", book, page, layer, class, isNew, asset, _type, suffix)
   -- the values are used in useClassEdtiorProps()
   self.page = page
   self.layer = layer
   self.isNew = isNew
   self.class = class
+  self.suffix = suffix
   self.classProps.isNew = isNew
 
   if isNew then
@@ -510,13 +522,17 @@ function M:load(book, page, layer, class, isNew, asset, _type)
     --local path      = page .."/"..layerName.."_"..self.tool..".json"
     -- print( "App/"..book.."/components/"..page .."/layers/"..layerName.."_"..self.class..".lua")
     local path      = system.pathForFile( "App/"..book.."/components/"..page .."/layers/"..layerName.."_"..self.class..".lua", system.ResourceDirectory)
+    if suffix then
+      path      = system.pathForFile( "App/"..book.."/components/"..page .."/layers/"..layerName.."_"..self.class..self.suffix..".lua", system.ResourceDirectory)
+    end
+
     if _type == "group" then
       path      = system.pathForFile( "App/"..book.."/components/"..page .."/groups/"..layerName.."_"..self.class..".lua", system.ResourceDirectory)
     end
     -- print("", path)
     if self.lastSelection ~= path then
       self.lastSelection   = path
-      local decoded = self:loadLua(book, page, layer, class, isNew, _type)
+      local decoded = self:loadLua(book, page, layer, class, isNew, _type, suffix)
       self:reset()
       self:setValue(decoded, 1)
       self:redraw()

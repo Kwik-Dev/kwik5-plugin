@@ -372,7 +372,7 @@ local function createAnimationFunc(self, UI, tool)
         --   print(k, v)
         -- end
         options.onComplete = onEndHandler
-        options.delay = 0 -- notice
+        --options.delay = 0.5 -- notice
         animObjTo = gtween.new(layer, self.properties.duration / 1000, propsTo, options)
         animObjTo:pause()
       end

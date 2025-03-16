@@ -8,7 +8,7 @@ M.onTapLayerSet = table:mySet {"_target", "over", "mask", "dropArea", "_filename
 M.onTapActionSet = table:mySet {"onComplete"}
 M.onTapPosXYSet = table:mySet {"x", "y"}
 --
-function M:setActiveProp(layer, class)
+function M:setActiveProp(layer, class, suffix)
   print("activeProp", self.class, class, self.activeProp, layer)
   local name = self.activeProp
   local value = layer
@@ -16,6 +16,9 @@ function M:setActiveProp(layer, class)
 
   if class and class ~= "variable" then
     value = layer .. "_" .. class
+    if suffix then
+      value = layer .. "_" .. class..suffix
+    end
   end
   --
   if self.activeProp == "sheetInfo" then

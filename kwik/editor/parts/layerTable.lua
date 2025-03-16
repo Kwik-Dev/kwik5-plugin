@@ -9,6 +9,7 @@ local Props = {
 
 local M = require(parent .."baseTable").new(Props)
 local commands = require(parent.."layerTableCommands")
+local util = require(kwikGlobal.ROOT.."editor.util")
 
 local function parse(model)
   local name = nil
@@ -138,7 +139,10 @@ function M:render(models, xIndex, yIndex, parentObj)
         --classObj.width = 50
         classObj.parentObj = parentObj
         classObj.layer = entry.name
-        classObj.class = entry.class[k]
+        --
+        local class, suffix = util.getClassSuffix(entry.class[k])
+        classObj.class = class
+        classObj.suffix = suffix
         classObj.touch = function(eventObj, event)
           self:commandHandlerClass(eventObj,event)
           return true

@@ -283,12 +283,13 @@ function M:init(UI)
   -- end
 end
 --
-function M:setCurrnetSelection(layer, class, _type)
+function M:setCurrnetSelection(layer, class, _type, suffix)
   -- print("##### setCurrentSelection", class)
   -- print(debug.traceback())
   self.currentLayer = layer or ""
   self.currentClass = class or ""
   self.currentType = _type
+  self.currentClassSuffix = suffix or ""
 end
 --
 function M:create(UI)

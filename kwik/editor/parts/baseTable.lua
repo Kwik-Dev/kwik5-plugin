@@ -137,7 +137,7 @@ function M:commandHandler(eventObj, event)
   if event.phase == "began" or event.phase == "moved" then
     return
   end
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.edtior.currentClassSuffix}
   -- print("fromActive", fromActive.layer, fromActive.class)
 
   if UI.editor.selections then
@@ -200,6 +200,7 @@ function M:commandHandler(eventObj, event)
             self:hide()
             UI.editor.currentClass = fromActive.class
             UI.editor.currentLayer = fromActive.layer
+            UI.editor.currentLayerSuffix = fromActive.suffix
             UI.editor.selections = fromActive.selections
             -- print("@@@@", UI.editor.currentLayer, UI.editor.currentClass)
           end
@@ -209,6 +210,7 @@ function M:commandHandler(eventObj, event)
             self:hide()
             UI.editor.currentClass = fromActive.class
             UI.editor.currentLayer = fromActive.layer
+            UI.editor.currentLayerSuffix = fromActive.suffix
             UI.editor.selections = fromActive.selections
             -- print("@@@@", UI.editor.currentLayer, UI.editor.currentClass)
           end
@@ -217,6 +219,7 @@ function M:commandHandler(eventObj, event)
         if target.name then
           -- print("### currentClass ##")
           UI.editor.currentClass = target.name
+          UI.editor.currentClassSuffix = target.suffix
         end
       end
       -- printKeys(target)

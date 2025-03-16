@@ -51,7 +51,7 @@ function M:commandHandler(eventObj, event)
   end
   local UI = self.UI
 
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
   print("fromActive", fromActive.layer, fromActive.class)
   if UI.editor.selections then
     for i, v in next, UI.editor.selections do
@@ -161,8 +161,8 @@ function M:commandHandlerClass(target, event)
   else
     if layerTableCommands.singleSelection(self, target, true) then -- isNotLayer
       -- print("", "singleSelection")
-      actionCommandPropsTable:setActiveProp(target.layer, target.class)
-      classProps:setActiveProp(target.layer, target.class)
+      actionCommandPropsTable:setActiveProp(target.layer, target.class, target.suffix)
+      classProps:setActiveProp(target.layer, target.class, target.suffix)
       -- print("@@@@@@", target.layer, target.class)
       classPropsPhysics:setActiveProp(target.layer, target.class)
     end

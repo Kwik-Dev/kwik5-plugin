@@ -60,7 +60,7 @@ end
 function M:show(skip)
   -- print("show", self.name)
   if self.objs == nil or #self.objs == 0 then
-    header.isVisible = false
+    header.isVisible = true
     return
   end
   for i=1, #self.objs do
@@ -80,7 +80,7 @@ function M:show(skip)
   header.isVisible = true
 
   if skip == nil then
-    self:hide(true)
+    -- self:hide(true)
   end
 
 end
