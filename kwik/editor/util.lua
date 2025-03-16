@@ -988,6 +988,11 @@ function M:createNamesMap(entries)
   end
 end
 
+function M.getClassSuffix(classText)
+  local className, suffix = string.match(classText, "([^%d]+)(%d.*)") -- Split at first digit
+  return className or classText,  suffix or "" -- Empty string if no suffix
+end
+
 --
 -- merge
 local exports = require(kwikGlobal.ROOT.."lib.util")

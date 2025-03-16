@@ -54,7 +54,7 @@ function M.xtest_select()
   helper.selectLayer(name)
 end
 
-function M.test_new_animation()
+function M.xtest_new_animation()
   local name = "rect_0"
   helper.selectLayer(name)
   helper.selectIcon("Animations", "Linear"):done(

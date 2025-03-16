@@ -99,7 +99,7 @@ local function createTable(triangle, group)
   objB:addEventListener("tap", function()
     pointB.group:toFront()
   end)
-
+  M.objB = objB
 
   --
   local scrollView = widget.newScrollView
@@ -264,6 +264,7 @@ function  M:destroy(UI)
     self.triangle:removeSelf()
     self.labelText:removeSelf()
     self.selectedText:removeSelf()
+    self.objB:removeSelf()
     for i=1, #self.objs.groups do
       self.objs.groups[i]:removeSelf()
     end
@@ -276,6 +277,7 @@ function M:toggle()
   self.triangle.isVisible = self.scrollView.isVisible
   self.labelText.isVisible = self.scrollView.isVisible
   self.selectedText.isVisible  = self.scrollView.isVisible
+  self.objB = self.scrollView.isVisible
 end
 
 function M:show()
@@ -292,6 +294,7 @@ function M:show()
   self.triangle.isVisible = true
   self.labelText.isVisible = true
   self.selectedText.isVisible  = true
+  self.objB.isVisible = true
 end
 
 function M:hide()
@@ -308,6 +311,7 @@ function M:hide()
   self.triangle.isVisible = false
   self.labelText.isVisible = false
   self.selectedText.isVisible  = false
+  self.objB.isVisible = false
 end
 --
 return M

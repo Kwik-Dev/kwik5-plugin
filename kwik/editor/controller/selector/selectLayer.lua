@@ -58,7 +58,7 @@ local command = function (params)
 
   UI.editor.currentTool = propsTable
 
-  UI.editor:setCurrnetSelection(params.layer, params.class)
+  UI.editor:setCurrnetSelection(params.layer, params.class, nil, params.suffix)
   --print(UI.editor.currentLayer)
 
   local rootGroup = UI.editor.rootGroup

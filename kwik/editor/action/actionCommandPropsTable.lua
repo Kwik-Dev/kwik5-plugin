@@ -222,11 +222,14 @@ local Layer     = table:mySet{"image", "layer", "audio", "variable", "physics"}
 local Layer_Class = table:mySet{ "button", "countdown", "filter", "multiplier", "particles", "sprite", "readme", "video", "web"}
 
 --
-function M:setActiveProp(layer, class)
+function M:setActiveProp(layer, class, suffix)
   -- print("setActiveProp", self.activeProp, layer, class)
   local value = layer
   if class and class:len() > 0  then
     value = layer.."_"..class
+    if suffix then
+      value = layer.."_"..class..suffix
+    end
   end
   --
   -- check
