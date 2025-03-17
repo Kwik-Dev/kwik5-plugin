@@ -121,7 +121,6 @@ function M:touchHandler(target, event)
       -- TBI
       -- dispatchEvent to the class editor
       if target.class then
-        -- print("target.class", target.class)
         -- print(getClassModule(target.class))
         self.UI.scene.app:dispatchEvent {
           name = "editor.selector."..getClassModule(target.class),
@@ -156,7 +155,7 @@ function M:storeListener(foo, fooValue, render)
      if self.lastClass and self.classProps==nil then
       local tool = self.UI.editor:getClassModule(self.lastClass)
        if tool then
-          print("### lastTool", tool.id)
+          -- print("### lastTool", tool.id)
           tool.controller:hide()
        end
      end

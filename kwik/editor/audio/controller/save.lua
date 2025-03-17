@@ -48,7 +48,7 @@ local instance = require("commands.kwik.baseCommand").new(
         end
         props.subclass =  t
         name = "type"
-      elseif name== "_file" then
+      elseif name== "_file" or name == "file" then
         name = "filename"
       end
       props.properties[name] = properties[i].value
@@ -96,9 +96,9 @@ local instance = require("commands.kwik.baseCommand").new(
     files[#files+1] = util.renderIndex(book, page,updatedModel)
     files[#files+1] = util.saveIndex(book, page, props.layer,props.class, updatedModel)
     -- save lua
-    files[#files+1] = controller:render(book, page, props.subclass, props.name, props.properties)
+    files[#files+1] = controller:render(book, page, props.subclass, props.name, props)
     -- save json
-    files[#files+1] = controller:save(book, page, props.subclass, props.name, props.properties)
+    files[#files+1] = controller:save(book, page, props.subclass, props.name, props)
     -- publish
     scripts.backupFiles(files)
     scripts.executeCopyFiles(files)

@@ -40,7 +40,7 @@ function lib.bootstrap(Props)
         timerStash  = {},
         allAudios   = {kAutoPlay = 5},
         kBidi       = false,
-        goPage      = Props.goPage, -- sceneIndex,
+        gotoPage      = Props.gotoPage, -- sceneIndex,
         scenes       = require("App."..Props.name..".index"),
         kAutoPlay   = 0,
         lang        = Props.language or getLang(Props.name) or "",
@@ -101,15 +101,15 @@ Runtime:addEventListener("changeThisMug", function(event)
   print("---------- changeThisMug -------------")
   local App = require(kwikGlobal.ROOT.."controller.Application")
   local app = App.get()
-  print (event.appName, event.goPage, app.props.appName, app.currentViewName)
-  --local goPage = "components." .. app.props.scenes[self.props.goPage]..".index"
-  if event.appName == app.props.appName and event.goPage == app.props.goPage then
+  print (event.appName, event.gotoPage, app.props.appName, app.currentViewName)
+  --local gotoPage = "components." .. app.props.scenes[self.props.gotoPage]..".index"
+  if event.appName == app.props.appName and event.gotoPage == app.props.gotoPage then
     print("not changeThisMug")
   else
     -- composer.gotoScene("components.bookstore.view.page_cutscene")
     -- composer.removeHidden(false)
     resetPacakges()
-    lib.bootstrap({name=event.appName, goPage=event.goPage, editor = event.editor, position = {x=0, y=0}, common=common}) -- scenes.index
+    lib.bootstrap({name=event.appName, gotoPage=event.gotoPage, editor = event.editor, position = {x=0, y=0}, common=common}) -- scenes.index
   end
 end)
 

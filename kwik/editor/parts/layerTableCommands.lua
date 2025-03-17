@@ -103,9 +103,15 @@ local function singleSelection(layerTable, target, isNotLayer)
     ---
     if not isNotLayer then
       UI.editor:setCurrnetSelection()
+      -- printKeys(target)
       if target.layer and target.layer:len() then
         local name = util.getLayerPath(target)
         UI.editor.currentLayer = name
+      elseif target.class == "audio" then
+        local name = util.getLayerPath(target)
+        UI.editor.currentLayer = name
+        UI.editor.currentClass = "audio"
+        print(name)
       else
         print("Warning target.layer is not found")
         --print(debug.traceback())

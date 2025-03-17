@@ -12,4 +12,6 @@ local M = {
   }
 }
 
+M.actions = { onComplete = "" }
+
 return M

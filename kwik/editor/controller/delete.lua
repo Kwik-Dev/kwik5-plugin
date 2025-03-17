@@ -11,8 +11,8 @@ local instance =
   function(params)
     local UI = params.UI
     local props = params.props or {}
-    print(name)
-    if params.props and params.props.book then
+    -- print(name)
+    if params.props and params.props.book thenmty
       print("delete book")
     else
       if UI.editor.selections then
@@ -21,6 +21,8 @@ local instance =
             print("", obj.page)
           elseif obj.layer then
             print("", obj.layer, obj.class)
+          elseif obj.audio then
+            print("", obj.aduio, obj.class, obj.subclass)
           end
         end
       end
@@ -29,7 +31,7 @@ local instance =
       local page = UI.page
 
       local selections = UI.editor.selections or {UI.editor.currentLayer}
-      print(json.prettify(selections))
+      -- print(json.prettify(selections))
       --
       local files, targets = {}, {}
       local indexModel = util.createIndexModel(UI.scene.model) -- noRecursive
@@ -41,13 +43,13 @@ local instance =
       util.namesMap = {}
 
       --local classFolder = UI.editor:getClassFolderName(data.class)
-      print(UI.editor.currentType, params.class, props.class)
+      -- print(UI.editor.currentType, params.class, props.class, params.subclass)
       local book, page = UI.book, UI.page
       local class = params.class or props.class
       local entries
       if class == "audio" then
-        entries = indexModel.components.audios
-        util:createNamesMapByLayer(entries)
+        entries = indexModel.components.audios[params.subclass]
+        util:createNamesMap(entries)
       elseif UI.editor.currentType == "group" then
         entries = indexModel.components.groups
         util:createNamesMapByLayer(entries)
@@ -68,7 +70,7 @@ local instance =
       end
 
       --
-      print(json.prettify(entries))
+      -- print(json.prettify(entries))
       -- print(json.prettify(M.namesMap))
 
       for i, obj in next, selections do
@@ -76,7 +78,8 @@ local instance =
         local name, path, shapedWith
         if class == "audio" then
           path = "App/" .. book .. "/components/" .. page .. "/audios/" .. obj.subclass .. "/" .. obj.audio
-          name = obj.subclass .. "." .. obj.audio
+          -- name = obj.subclass .. "." .. obj.audio
+          name = obj.audio
         elseif UI.editor.currentType == "group" then
           if class == "group" then
             path = "App/" .. book .. "/components/" .. page .. "/groups/" .. obj.layer -- because groupTable is __index=layerTable
@@ -107,13 +110,13 @@ local instance =
           shapedWith = UI.sceneGroup[name].shapedWith
         end
 
-        print(name)
+        -- print(name)
         local entry = util.namesMap[name]
         --
         if entry then
           targets[#targets + 1] = {index = entry[1], layer=entry[2], path = path ..".lua", class = class, shapedWith = shapedWith}
         end
-        print(json.encode(targets))
+        -- print(json.encode(targets))
       end
       --
       table.sort(
@@ -173,8 +176,8 @@ local instance =
       --
       scripts.saveSelection(book, page, {{name = "deleted", class = class}})
       --
-      print(json.prettify(indexModel))
-      print(json.prettify(targetsDelete))
+      -- print(json.prettify(indexModel))
+      -- print(json.prettify(targetsDelete))
       --
       local indexFile = util.renderIndex(book, page, indexModel)
       files[#files + 1] = indexFile

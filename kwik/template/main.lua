@@ -29,7 +29,7 @@ kwik.setCustomModule(
 kwik.bootstrap {
   name = "{{book}}",
   editor = true,
-  goPage = "{{page}}",
+  gotoPage = "{{page}}",
   language = "{{lang}}", -- empty string "" is for a single language project
   position = {x = 0, y = 0},
   gotoLastBook = false,
@@ -40,4 +40,4 @@ kwik.bootstrap {
 
 
 -- for product release
--- require("controller.index").bootstrap({name="{{book}}", edting = false, goPage = "{{page}}", position = {x=0, y=0}, common = common}) -- scenes.index
+-- require("controller.index").bootstrap({name="{{book}}", edting = false, gotoPage = "{{page}}", position = {x=0, y=0}, common = common}) -- scenes.index

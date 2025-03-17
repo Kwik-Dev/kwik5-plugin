@@ -61,6 +61,7 @@ local command = function (params)
     newAction.controller = controller
     UI.editor.currentActionForSave = function() return newAction.name, newAction.actions, newAction.controller end
     local partsButtons       = require(kwikGlobal.ROOT.."editor.parts.buttons")
+    local audioButtons       = require(kwikGlobal.ROOT.."editor.audio.buttons")
     local classProps         = require(kwikGlobal.ROOT.."editor.parts.classProps")
     local classPropsPhysics  = require(kwikGlobal.ROOT.."editor.physics.classProps")
     local actionEditor  = require(kwikGlobal.ROOT.."editor.action.index")
@@ -78,6 +79,8 @@ local command = function (params)
       for i, v in next, actionEditor.otherButtons do
         v:show()
       end
+    elseif UI.editor.currentClass == "audio" then
+      audioButtons:show()
     else
       partsButtons:show()
     end

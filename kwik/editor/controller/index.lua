@@ -8,6 +8,7 @@ local json = require("json")
 local lustache = require "extlib.lustache"
 local toolbar = require(root.."parts.toolbar")
 local yaml = require("server.yaml")
+local selectors = require(root .. "parts.selectors")
 
 
 function M:init(viewGroup)
@@ -563,6 +564,7 @@ function M:command()
       return
     end
     ---
+    -- print(params.icon)
     local asset = params.asset
     if params.isUpdatingAsset then
       -- print("@@@@@", asset.path, asset.name, #asset.links)
@@ -576,6 +578,10 @@ function M:command()
       end
     elseif params.isDelete then
       print("isDelete")
+    elseif params.isNew and params.icon == "addAudio-icon" then
+      selectors.componentSelector.iconHander()
+      selectors.assetsSelector:iconHander()
+      selectors.assetsSelector:onClick(true, "audios")
     elseif params.isNew and params.class == "joint" then
       -- print("new Joint")
       native.showAlert( "alert", "you can create a joint from physic tool")
@@ -607,6 +613,12 @@ function M:command()
       --
       -- action
       if self.actionbox then
+        print(json.prettify(decoded.actions))
+        local actions = decoded.actions or {}
+        self.actionbox:destroy(UI)
+        self.actionbox:setValue{{name = "onComplete", value= actions.onComplete}}
+        -- self.actionbox:setValue(decoded.actions)
+        self.actionbox:create(UI)
         self.actionbox:show()
       end
       --
@@ -629,9 +641,11 @@ function M:command()
           self.picker:create()
           self.picker.obj.field.text = decoded.name
         else
-            print("Error picker not found")
+            print("Error picker not found for", params.class )
         end
       end
+      --
+      UI.editor.currentClass = params.class
       --
       -- button
       self.buttons:show()
