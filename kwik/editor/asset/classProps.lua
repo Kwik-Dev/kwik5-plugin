@@ -37,7 +37,8 @@ function M:createTable(props)
     --
     self.group:insert(obj.rect)
     --
-    if prop.name == '_file' then
+    if prop.name == '_file' or props.name == 'file' then
+      obj.text = "_filename"
       local class = "audio"..(prop.type or "short") -- audioshort or audiolong
       assetbox:load(self.UI, class, obj.x + obj.width*2.75 -6, obj.y - obj.height/4, prop.value)
       obj.assetbox = assetbox

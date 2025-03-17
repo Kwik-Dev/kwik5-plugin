@@ -10,6 +10,8 @@ local selectors = require(root.."parts.selectors")
 
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local contextButtons = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local json = require("json")
+local AudioSet = table:mySet{"short","long"}
 
 local props = require(root.."model").assetTool
 props.anchorName = "selectAction"
@@ -99,6 +101,7 @@ function M:create(UI)
   --
   local function render(models, class)
     self:setPosition()
+    --print(json.prettify(models))
     -- print("group.x", self.group.x)
     self.linkGroup = display.newGroup()
 
@@ -108,7 +111,7 @@ function M:create(UI)
     option.y = self.y
     for i = 1, #models do
       local asset = models[i]
-      if asset.path:len() > 0 then
+      if asset.path:len() > 0 and AudioSet[asset.path] then
         option.text =  asset.path .."/"..asset.name
       else
         option.text =  asset.name

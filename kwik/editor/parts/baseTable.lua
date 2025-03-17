@@ -96,7 +96,7 @@ function M:tick(e)
       rect:setFillColor(1, 0.5, 0)
     end
   else
-    print("not active")
+    -- print("not active")
     rect:setFillColor(0.8)
   end
 end
@@ -265,6 +265,11 @@ function M:createIcons (_marginX, _marginY)
         --   class = self.UI.editor.currentClass or self.id
         -- end
 
+        local subclass = ""
+        if self.selections and self.selections[1] then
+          subclass = self.selections[1].subclass
+        end
+
         if self.anchorName then
           if name == "trash-icon" then
             -- print("@@@@", class)
@@ -272,6 +277,7 @@ function M:createIcons (_marginX, _marginY)
               name = "editor.classEditor.delete",
               UI = self.UI,
               class = class,
+              subclass = subclass,
               icon = name,
               isNew = (name ~= "trash-icon" and name ~="Properties-icon"),
               isDelete = (name == "trash-icon")
@@ -281,6 +287,7 @@ function M:createIcons (_marginX, _marginY)
               name = "editor.selector."..self.anchorName,
               UI = self.UI,
               class = class,
+              subclass = subclass,
               icon = name,
               isNew = (name ~= "trash-icon" and name ~="Properties-icon"),
               isDelete = (name == "trash-icon")
@@ -293,6 +300,7 @@ function M:createIcons (_marginX, _marginY)
             name = "editor.selector."..eventName,
             UI = self.UI,
             class = class,
+            subclass = subclass,
             icon = name,
             isNew = (name ~= "trash-icon" and name ~="Properties-icon"),
             isDelete = (name == "trash-icon")

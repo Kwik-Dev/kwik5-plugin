@@ -372,8 +372,11 @@ function M.new(Props)
         self.context:init(app.props.scenes, app.props)
 
         if #self.props.scenes > 0 then
-          -- self.startSceneName = "components." .. self.props.scenes[self.props.goPage]..".index"
-          self.startSceneName = "components." .. self.props.goPage..".index"
+          if type(self.props.gotoPage) == "number" then
+            self.startSceneName = "components." .. self.props.scenes[self.props.gotoPage]..".index"
+          else
+            self.startSceneName = "components." .. self.props.gotoPage..".index"
+          end
           --
           self:dispatchEvent({name = "app.statsuBar", event = "init"})
           self:dispatchEvent({name = "app.droidHWKey", event = "init"})
@@ -405,7 +408,7 @@ function M.new(Props)
     --   M.editor = require(kwikGlobal.ROOT.."editor.index")
     --   package.loaded[kwikGlobal.ROOT.."editor.index"] = M.editor
     -- end
--- editor.lastSelection = { book="book", page=app.props.goPage}
+-- editor.lastSelection = { book="book", page=app.props.gotoPage}
 
     app:addEventListener("onRobotlegsViewDidShow", function(event)
       -- printKeys(event.target)

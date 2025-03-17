@@ -11,7 +11,7 @@ local util = require(kwikGlobal.ROOT.."lib.util")
 local yaml = require(kwikGlobal.ROOT.."server.yaml")
 -- local actionbox  = require(parent.."actionbox")
 
-local hyphenOrder = {"target", "type","bodyA","bodyB" ,"height", "width", "filename" }
+local hyphenOrder = {"target", "type","bodyA","bodyB" ,"height", "width", "filename", }
 local Prefix_Layers = table:mySet(hyphenOrder)
 --
 local hyphenIndices = {}
@@ -256,7 +256,7 @@ function M:createTable(props)
   for i=1, #props do
     local prop = props[i] or {}
     option.text = prop.name or ""
-    --print("@@ parts.baseProps",i, prop.name, prop.value)
+    print("@@ parts.baseProps",i, prop.name, prop.value)
     option.x = self.x
     option.y = i*(self.height or option.height) + self.y
     -- print(self.group, option.x, option.y, option.width, option.height)
@@ -414,6 +414,7 @@ function M:create(UI)
     buttonContext:create(UI)
   --
   if self.props then
+    -- print(json.prettify(self.props))
     self:createTable(self.props)
   else
     -- print("no props")

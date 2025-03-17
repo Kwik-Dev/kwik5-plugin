@@ -20,6 +20,12 @@ local M = {
     set("animation", "linear")
     set("animation", "path_animation")
 
+    set("asset", "audio")
+    set("asset", "particles")
+    set("asset", "sync")
+    set("asset", "video")
+
+
     set("interaction", "swipe")
     set("interaction", "spin")
     set("interaction", "shake")

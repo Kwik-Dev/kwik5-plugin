@@ -96,6 +96,7 @@ end
 
 local buttons            = require(kwikGlobal.ROOT.."editor.action.buttons")
 local partsButtons       = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local audioButtons       = require(kwikGlobal.ROOT.."editor.audio.buttons")
 local classProps         = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local classPropsPhysics  = require(kwikGlobal.ROOT.."editor.physics.classProps")
 local actionTable = require(kwikGlobal.ROOT.."editor.action.actionTable")
@@ -127,6 +128,8 @@ function M:showActionTable(actionbox, isNew)
       for i, v in next, self.otherButtons do
         v:hide()
       end
+    elseif self.UI.editor.currentClass == "audio" then
+      audioButtons:hide()
     else
       partsButtons:hide()
     end
