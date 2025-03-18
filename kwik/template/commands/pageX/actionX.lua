@@ -98,6 +98,47 @@ function ActionCommand:new()
       AC.Animation:play(obj) --  {{index}}
     {{/play}}
   {{/animation}}
+  {{#audio}}
+    {{#record}}
+      obj = UI.audios["{{target}}"]
+      AC.Audio:record(UI, {{duration}}, {{filename}}, {{alpha}}, {{autoPlay}}, {{volume}}, {{listener}})
+    {{/record}}
+   {{#play}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:play(UI, obj, {{channel}}, {{delay}}, {{loops}}, {{fadein}}, {{volume}}, {{listener}})
+   {{/play}}
+    {{#muteUnmute}}
+      AC.Audio:muteUnmute( {{videos}} )
+    {{/muteUnmute}}
+    {{#rewind}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:rewind(obj)
+    {{/rewind}}
+    {{#pause}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:pause(obj)
+    {{/pause}}
+    {{#stop}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:stop(obj)
+    {{/stop}}
+    {{#resume}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:rewind(obj)
+    {{/resume}}
+    {{#setVolume}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:setVolume(obj, {{volume}})
+    {{/setVolume}}
+    {{#fade}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:fade(obj, {{duration}, {{volume}}})
+    {{/fade}}
+    {{#fadeOut}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:fadeOut(obj, {{duration}})
+    {{/fadeOut}}
+  {{/audio}}
   {{#button}}
     obj = UI.sceneGroup["{{target}}"]
     {{#onOff}}

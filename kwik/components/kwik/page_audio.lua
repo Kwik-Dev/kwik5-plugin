@@ -11,6 +11,7 @@ function M:create(UI)
   -- print("create page audio", self.properties.filename)
   local props = self.properties
   local filename
+  self.UI = UI
   --
   --
   if self.audioHandle == nil then
@@ -50,7 +51,11 @@ function M:play()
   --local options = {channel = props.channel}
   audio.setVolume(props.volume or 8, self.audioHandle)
   --
-  optios = {channel = props.channel, loops = props.loops, fadein = props.fadein, onComplete = self.actions.onComplete}
+  optios = {channel = props.channel, loops = props.loops, fadein = props.fadein, onComplete =
+   function()
+    self.UI.scene:dispatchEvent({name=self.actions.onComplete, audio=self.name })
+   end
+ }
   self.audioChannel = audio.play(self.audioHandle, options)
 end
 
