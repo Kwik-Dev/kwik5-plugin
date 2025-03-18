@@ -33,8 +33,8 @@ function M:createButton(UI)
       local path1 =  UI.props.imgDir ..UI.page.."/"..self.layerProps.name.."."..self.layerProps.type
       local path2 =  UI.props.imgDir ..UI.page.."/"..props.over..".png"
 
-      print(path1)
-      print(path2)
+      -- print(path1)
+      -- print(path2)
 
       if path1 and path2 then
         -- print("------- widget.newButton")
@@ -119,14 +119,14 @@ function M:addEventListener(UI)
 
     -- Tap
     if props.eventType  == "tap" and props.btaps and sceneGroup[layerName] then
-      print("addEventListener forbtaps", layerName, props.btaps)
+      -- print("addEventListener forbtaps", layerName, props.btaps)
         --
         local obj = sceneGroup[layerName]
         local eventName = actions.onTap
         -- print(layerName, obj)
         if obj.tap == nil then
           function obj:tap(event)
-            print("tap")
+            -- print("tap")
             event.UI = UI
             if props.enabled or props.enabled == nil then
               if props.btaps and event.numTaps then
