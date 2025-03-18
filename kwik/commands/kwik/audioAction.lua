@@ -1,7 +1,7 @@
 local M = {}
 local audioMod = require("components.kwik.page_audio")
 --
-function M:recordAudio(UI, duration, filename, alpha, autoPlay)
+function M:record(UI, duration, filename, alpha, autoPlay)
   local recordedInstance = {name = filename, type="recorded",
     properties = {
       autoPlay = autoPlay,
@@ -57,14 +57,17 @@ function M:muteUnmute(videos)
   end
 end
 --
-function M:playAudio(target, _channel, _delay, _loops, _fadein, _volume, _listener)
+function M:play(UI, target, _channel, _delay, _loops, _fadein, _volume, _listener)
   local porps= target.properties
   local channel = _channel or props.channel
   local delay = _delay or props.delay
   local loops = _loops or props.loops
   local fadein = _fadein or props.fadein
   local volume = _volume or props.volume
-  local listener = _listener or props.listener
+  local listener = function()
+      local eventName = _listener or self.actions.onComplete
+      UI.scene:dispatchEvent({name=eventName, audio=self.name })
+  end
   -- local listener = listener
   local myClosure = function()
     local options
@@ -85,7 +88,7 @@ function M:playAudio(target, _channel, _delay, _loops, _fadein, _volume, _listen
   end
 end
 --
-function M:rewindAudio( target, channel)
+function M:rewind( target)
   if target.folder == "long" then
     audio.rewind( target.audioHandle )
   else
@@ -93,11 +96,11 @@ function M:rewindAudio( target, channel)
   end
 end
 --
-function M:pauseAudio(target, channel)
+function M:pause(target)
   audio.pause( target.audioChannel )
 end
 --
-function M:stopAudio(target, channel)
+function M:stop(target)
   local audioHandle = target.audioHandle
   if target.folder == "long" then
     audio.rewind( target.audioHandle )
@@ -107,11 +110,11 @@ function M:stopAudio(target, channel)
   audio.stop( target.audioChannel )
 end
 --
-function M:resumeAudio(target, channel)
+function M:resume(target)
   audio.resume( target.audioChannel )
 end
 --
-function M:setVolume(target, volume, channel)
+function M:setVolume(target, volume)
   audio.setVolume(volume, target.audioChannel)
 end
 
