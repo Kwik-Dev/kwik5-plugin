@@ -128,6 +128,9 @@ M.commands = {
       _target = "",
       volume = "",
     },
+    setMasterVolume = {
+      volume = "",
+    },
     fade = {
       _target = "",
       duration = "",

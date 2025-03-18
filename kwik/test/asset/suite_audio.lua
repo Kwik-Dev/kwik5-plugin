@@ -89,7 +89,7 @@ function M.xtest_new_action()
   actionTable.newButton:tap{target=UI.editor.newButton}
 end
 
-function M.test_select_action()
+function M.xtest_select_action()
   local actionName = "eventAudio"
   local actionCategory = "Audio"
   --

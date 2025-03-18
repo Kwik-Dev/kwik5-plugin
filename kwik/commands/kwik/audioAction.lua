@@ -58,7 +58,7 @@ function M:muteUnmute(videos)
 end
 --
 function M:play(UI, target, _channel, _delay, _loops, _fadein, _volume, _listener)
-  local porps= target.properties
+  local props= target.properties
   local channel = _channel or props.channel
   local delay = _delay or props.delay
   local loops = _loops or props.loops
@@ -82,7 +82,6 @@ function M:play(UI, target, _channel, _delay, _loops, _fadein, _volume, _listene
   if delay == 0 then
     myClosure()
   else
-    printKeys(audioHandle)
     target.timerStash = timer.performWithDelay(delay,
       myClosure, 1)
   end
@@ -117,6 +116,11 @@ end
 function M:setVolume(target, volume)
   audio.setVolume(volume, target.audioChannel)
 end
+
+function M:setMasterVolume(volume)
+  audio.setVolume(volume)
+end
+
 
 function M:fade(target, duration, volume)
   audio.fade{channel = target.audioChannel, time=duration ,volume = volume}

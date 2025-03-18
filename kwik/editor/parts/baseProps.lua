@@ -256,7 +256,7 @@ function M:createTable(props)
   for i=1, #props do
     local prop = props[i] or {}
     option.text = prop.name or ""
-    print("@@ parts.baseProps",i, prop.name, prop.value)
+    -- print("@@ parts.baseProps",i, prop.name, prop.value)
     option.x = self.x
     option.y = i*(self.height or option.height) + self.y
     -- print(self.group, option.x, option.y, option.width, option.height)

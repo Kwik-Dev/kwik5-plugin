@@ -130,6 +130,10 @@ function ActionCommand:new()
     obj = UI.audios["{{target}}"]
     AC.Audio:setVolume(obj, {{volume}})
     {{/setVolume}}
+    {{#setMasterVolume}}
+    obj = UI.audios["{{target}}"]
+    AC.Audio:setMasterVolume({{volume}})
+    {{/setMasterVolume}}
     {{#fade}}
     obj = UI.audios["{{target}}"]
     AC.Audio:fade(obj, {{duration}, {{volume}}})
