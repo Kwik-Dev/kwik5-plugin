@@ -147,8 +147,8 @@ function M:create(UI)
 
   --
   -- print(path)
-  self.audioObj =  audio.loadStream(path , App.getProps().systemDir)
-  if self.audioObj == nil then
+  self.audioHandler =  audio.loadStream(path , App.getProps().systemDir)
+  if self.audioHandler == nil then
     print("Error autio not found", path)
     return
   end
@@ -195,7 +195,7 @@ function M:create(UI)
       x            = x,
       y            = y,
       padding      = self.textProps.padding,
-      sentence     = self.audioObj,
+      sentence     = self.audioHandler,
       volume       = self.audioProps.volume,
       line         = self.value,
       button       = self.speakerObj or button,
@@ -222,7 +222,7 @@ end
 
 function M:play()
   syncSound.saySentence{
-    sentence= self.audioObj,
+    sentence= self.audioHandler,
     line=self.value,
     button=self.talkButton }
 end
@@ -235,7 +235,7 @@ function M:didShow(UI)
       self.timerStash = timer.performWithDelay( delay,
         function()
           syncSound.saySentence{
-          sentence= self.audioObj,
+          sentence= self.audioHandler,
           line=self.value,
           button=self.talkButton }
       end)

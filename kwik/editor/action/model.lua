@@ -106,41 +106,36 @@ M.commands = {
       _target = "",
       type = "",
       channel = "",
-      repeatable = "",
       delay = "",
-      loop = "",
-      fade = "",
+      loops = "",
+      fadein = "",
       volume = "",
-      tm = "", -- timer id
-      _trigger = "",
+      -- timerName = "", -- timer id
     },
     rewind = {
       _target = "",
-      type = "",
-      channel = "",
-      repeatable = "",
     },
     pause = {
       _target = "",
-      type = "",
-      channel = "",
-      repeatable = "",
     },
     stop = {
       _target = "",
-      type = "",
-      channel = "",
-      repeatable = "",
     },
     resume = {
       _target = "",
-      type = "",
-      channel = "",
-      repeatable = "",
     },
     setVolume = {
+      _target = "",
       volume = "",
-      channel = "",
+    },
+    fade = {
+      _target = "",
+      duration = "",
+      volume = ""
+    },
+    fadeOut = {
+      _target = "",
+      duration = "",
     },
   },
   button = {

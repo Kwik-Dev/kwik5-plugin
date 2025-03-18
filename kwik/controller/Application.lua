@@ -274,6 +274,7 @@ function M.new(Props)
     app.name = Props.appName
     --
     app.variables = {}
+    app.audios    = {}
     --
     M.apps[#M.apps+1] = app
 
