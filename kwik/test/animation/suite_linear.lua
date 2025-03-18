@@ -166,14 +166,13 @@ function M.xtest_new_action()
 end
 
 function M.xtest_select_action()
-
+  local actionName = "eventPlay"
+  --
   local editor = require("editor.action.index")
-
   selectors.componentSelector:onClick(true,  "actionTable")
   helper.actionTable = actionTable
-
   actionTable.altDown = true
-  helper.clickAction("eventPlay")
+  helper.clickAction(actionName)
   actionTable.altDown = false
 
   local muiName = "action.commandView-"

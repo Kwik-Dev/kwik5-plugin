@@ -1,37 +1,46 @@
--- Code created by Kwik - Copyright: kwiksher.com {{year}}
--- Version: {{vers}}
--- Project: {{ProjName}}
+local M = {}
+local audioMod = require("components.kwik.page_audio")
 --
-local _M = {}
-_M.x9 = {}
---
-local _K = require(kwikGlobal.ROOT.."controller.Application")
---
-local allAudios = {}
-
-function _M:recordAudio(duration, mmFile, malfa, sceneGroup, allAudios)
-  allAudios.playback  = nil
-  local filePath = system.pathForFile(mmFile, _K.DocumentsDir )
-  local r = media.newRecording(filePath)
-  sceneGroup.alpha = malfa
-  r:startRecording( )
-  local audioClosure = function(event )
-    r:stopRecording()
-    sceneGroup.alpha = 1
+function M:recordAudio(UI, duration, filename, alpha, autoPlay)
+  local recordedInstance = {name = filename, type="recorded",
+    properties = {
+      autoPlay = autoPlay,
+      channel = 31,
+      delay = 0,
+      filename = filename,
+      folder = "long",
+      fadein = 0,
+      loops = 0
+    }}
+  audioMod.set(recordedInstance)
+  --
+  local filePath = system.pathForFile(filename, system.ApplicationSupportDirectory )
+  local recorder = media.newRecording(filePath)
+  UI.sceneGroup.alpha = alpha
+  recorder:startRecording( )
+  local recordingClosure = function(event )
+    recorder:stopRecording()
+    UI.sceneGroup.alpha = 1
     local file = io.open(filePath, "r")
     if file then
        io.close(file)
-       allAudios.playback = audio.loadStream( mmFile, _K.DocumentsDir )
-       audio.play(allAudios.playback, {channel=31})
+       UI.audios[filename] = recordedInstance
+       recordedInstance.audioHandle = audio.loadStream( filename, system.ApplicationSupportDirectory )
+    end
+    if recordedInstance.properties.autoPlay then
+      recordedInstance.audioChannel = audio.play(recordedInstance.audioHandle)
     end
    end
-   _K.timerStash.recTimer = timer.performWithDelay(duration, audioClosure )
+   if UI.timers["recTimer"] then
+    timer.cancel(UI.timers["recTimer"])
+   end
+   UI.timers["recTimer"] = timer.performWithDelay(duration, recordingClosure )
    -- audio.stop(31)
    -- audio.dispose(allAudios.playback)
    -- allAudios.playback = nil
 end
 --
-function _M:muteUnmute(videos)
+function M:muteUnmute(videos)
   if (audio.getVolume() == 0.0) then
      audio.setVolume(1.0)
   else
@@ -48,94 +57,70 @@ function _M:muteUnmute(videos)
   end
 end
 --
-function _M:playAudio(vaudio, vchan, vrepeat, vdelay, vloop, toFade, vvol, tm, trigger, params)
-  local listener = nil
-  if trigger and string.len(trigger) > 0 then
-    listener = function()
-      Runtime:dispatchEvent({name=trigger, event=params.event, UI=params.UI})
-    end
-  end
-
+function M:playAudio(target, _channel, _delay, _loops, _fadein, _volume, _listener)
+  local porps= target.properties
+  local channel = _channel or props.channel
+  local delay = _delay or props.delay
+  local loops = _loops or props.loops
+  local fadein = _fadein or props.fadein
+  local volume = _volume or props.volume
+  local listener = _listener or props.listener
+  -- local listener = listener
   local myClosure = function()
-    if not vrepeat then
-      audio.setVolume(vvol, {channel=vchan} )
-      if toFade > 0 then
-        audio.play( vaudio, {channel=vchan, loops = vloop, fadein = toFade, onComplete = listener } )
-      else
-        audio.play( vaudio, {channel=vchan, loops = vloop,  onComplete = listener } )
-      end
+    local options
+    if fadein > 0 then
+      options = {channel=channel, loops = loops, fadein = fadein, onComplete = listener }
     else
-      if toFade  > 0 then
-        _M.x9[vaudio] = audio.play( vaudio, {channel=vchan, loops = vloop, fadein = toFade, onComplete = listener } )
-      else
-        _M.x9[vaudio] = audio.play( vaudio, {channel=vchan, loops = vloop, onComplete = listener } )
-      end
-      audio.setVolume(vvol, {channel=_M.x9[vaudio]} )
+      options = {channel=channel, loops = loops,  onComplete = listener }
     end
+    audio.setVolume(volume, {channel=channel} )
+    target.audioChannel = audio.play(target.audioHandle, options)
   end
-  if vdelay == 0 then
+  if delay == 0 then
     myClosure()
   else
-    _K.timerStash[tm] = timer.performWithDelay(vdelay,
+    printKeys(audioHandle)
+    target.timerStash = timer.performWithDelay(delay,
       myClosure, 1)
   end
 end
 --
-function _M:rewindAudio( vaudio, vchan, vrepeat)
-  if not vrepeat then
-    audio.rewind( vchan )
+function M:rewindAudio( target, channel)
+  if target.folder == "long" then
+    audio.rewind( target.audioHandle )
   else
-    if _M.x9[vaudio] then
-      audio.rewind( _M.x9[vaudio] )
-    else
-      audio.rewind( vchan )
-    end
+    audio.rewind( target.audioChannel )
   end
 end
 --
-function _M:pauseAudio(vaduio, vchan, vrepeat)
-  timer.performWithDelay(0, function()
-    if not vrepeat then
-      audio.pause( vchan )
-    else
-      if _M.x9[vaudio] then
-        audio.pause( _M.x9[vaudio] )
-      else
-        audio.pause( vchan )
-      end
-    end
-  end )
+function M:pauseAudio(target, channel)
+  audio.pause( target.audioChannel )
 end
 --
-function _M:stopAudio(vaduio, vchan, vrepeat)
-  if not vrepeat then
-    audio.rewind( vchan )
-    audio.stop( vchan )
+function M:stopAudio(target, channel)
+  local audioHandle = target.audioHandle
+  if target.folder == "long" then
+    audio.rewind( target.audioHandle )
   else
-    if _M.x9[vaudio] then
-      audio.rewind( _M.x9[vaudio])
-      audio.stop( _M.x9[vaudio] )
-    else
-      audio.rewind( vchan )
-      audio.stop( vchan )
-    end
+    audio.rewind( target.audioChannel )
   end
+  audio.stop( target.audioChannel )
 end
 --
-function _M:resumeAudio(vaduio, vchan, vrepeat)
-  if not vrepeat then
-    audio.resume( vchan )
-  else
-    if _M.x9[vaudio] then
-      audio.resume( _M.x9[vaudio] )
-    else
-      audio.resume( vchan )
-    end
-  end
+function M:resumeAudio(target, channel)
+  audio.resume( target.audioChannel )
 end
 --
-function _M:setVolume(vvol, vchan)
-  audio.setVolume(vvol, {channel=vchan} )
+function M:setVolume(target, volume, channel)
+  audio.setVolume(volume, target.audioChannel)
+end
+
+function M:fade(target, duration, volume)
+  audio.fade{channel = target.audioChannel, time=duration ,volume = volume}
+end
+
+function M:fadeOut(target, duration)
+  audio.fadeOut{channel = target.audioChannel, time=duration }
 end
 --
-return _M
+return M

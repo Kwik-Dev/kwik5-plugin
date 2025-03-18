@@ -1,6 +1,6 @@
 local M = {
   name     = "{{name}}",
-  type     = "{{type}}",
+  type     = "{{type}}", -- "global", "recorded"
   properties = {
     {{#properties}}
     autoPlay = {{autoPlay}},
@@ -8,7 +8,9 @@ local M = {
     delay    = {{delay}},
     filename = "{{filename}}",
     folder   = "{{folder}}",
+    fadein   = {{fadein}},
     loops    = {{loops}}, -- 1 + 3 = 4 times
+    volume   = {{volume}}
     {{/properties}}
   }
 }
@@ -18,7 +20,6 @@ local M = {
   -- language    = nil  -- or {"en", "jp"},
   -- filename    = "{{fileName}}",
   -- folder      = nil
-  -- allowRepeat = false,
   -- autoPlay    = {{aplay}},
   -- deplay      = {{adelay}},
   -- volume      = {{avol}},

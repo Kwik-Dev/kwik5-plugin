@@ -12,7 +12,7 @@ local instance =
     local UI = params.UI
     local props = params.props or {}
     -- print(name)
-    if params.props and params.props.book thenmty
+    if params.props and params.props.book then
       print("delete book")
     else
       if UI.editor.selections then
