@@ -101,11 +101,11 @@ function ActionCommand:new()
   {{#audio}}
     {{#record}}
       obj = UI.audios["{{target}}"]
-      AC.Audio:record(UI, {{duration}}, {{filename}}, {{alpha}}, {{autoPlay}}, {{volume}}, {{listener}})
+      AC.Audio:record(UI, {{duration}}, "{{filename}}", {{alpha}}, {{autoPlay}}, {{volume}}, "{{listener}}")
     {{/record}}
    {{#play}}
     obj = UI.audios["{{target}}"]
-    AC.Audio:play(UI, obj, {{channel}}, {{delay}}, {{loops}}, {{fadein}}, {{volume}}, {{listener}})
+    AC.Audio:play(UI, obj, {{channel}}, {{delay}}, {{loops}}, {{fadein}}, {{volume}}, "{{listener}}")
    {{/play}}
     {{#muteUnmute}}
       AC.Audio:muteUnmute( {{videos}} )
