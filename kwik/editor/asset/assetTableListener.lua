@@ -42,7 +42,7 @@ function M:iconsHandler(event, class, tool)
     -- for k, v in pairs(event.target.muiOptions) do print(k, v) end
     local name = event.target.muiOptions.name
     --
-    printTable(self.selection)
+    -- printTable(self.selection)
     --
     if self.selection then
       if lastTool then

@@ -283,10 +283,10 @@ function M.new(Props)
         -- print(debug.traceback())
         -- print("-------------- showView ------------------", self.props.appName.."."..viewName, ", currentViewName:", self.currentViewName)
         if self.scene and self.scene.UI.editor then
-            for i, v in next, self.scene.UI.timers do
+            for k, v in pairs(self.scene.UI.timers) do
               timer.cancel(v)
             end
-            for i, v in next, self.scene.UI.animations do
+            for k, v in pairs(self.scene.UI.animations) do
               if v.to then v.to:pause() end
               if v.from then v.from:pause() end
             end

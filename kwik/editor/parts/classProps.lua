@@ -9,7 +9,7 @@ M.onTapActionSet = table:mySet {"onComplete"}
 M.onTapPosXYSet = table:mySet {"x", "y"}
 --
 function M:setActiveProp(layer, class, suffix)
-  print("activeProp", self.class, class, self.activeProp, layer)
+  -- print("activeProp", self.class, class, self.activeProp, layer)
   local name = self.activeProp
   local value = layer
   local UI = self.UI

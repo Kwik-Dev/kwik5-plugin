@@ -502,7 +502,7 @@ end
 default_hooks = {
    begin = false,
    begin_suite = function(s_env, tests)
-                    iow(fmt("\n-- Starting suite %q, %d test(s)\n  ",
+                    iow(fmt("-- Starting suite %q, %d test(s)\n  ",
                             s_env.name, count(tests)))
                  end,
    end_suite = false,

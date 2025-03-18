@@ -13,6 +13,7 @@ function M:create(UI)
 
   sceneGroup:insert(self.group)
   sceneGroup[layerName] = self.group
+  UI.videos[layerName] = self.group
 end
 --
 function M:didShow(UI)

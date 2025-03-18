@@ -112,7 +112,7 @@ end
 --
 function M:create(UI)
   self.UI = UI
-  print("--------------------- commandbox ------------")
+  -- print("--------------------- commandbox ------------")
   -- singleton. destroy with composer is delayed, it causes to free created objects
   -- if  viewStore.commandbox then return end
   --

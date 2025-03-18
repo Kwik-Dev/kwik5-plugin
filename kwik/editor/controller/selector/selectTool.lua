@@ -37,10 +37,10 @@ local lastTool
 --
 local command = function (params)
 	local UI    = params.UI
- 	print("selectTool", UI.editor.currentLayer, params.class, params.isNew )
+ 	-- print("selectTool", UI.editor.currentLayer, params.class, params.isNew )
   if params.asset then
     -- links is an array of layer names
-    for k, v in pairs(params.asset) do print("", k, v) end
+    -- for k, v in pairs(params.asset) do print("", k, v) end
   end
 
   -- print(debug.traceback())
@@ -50,7 +50,7 @@ local command = function (params)
     local command = require(kwikGlobal.ROOT.."editor.scripts.commands")
     command.openEditorByPath("App/uiHandler.lua")
    elseif tool then
-    print("### tool", params.class, tool.id)
+    -- print("### tool", params.class, tool.id)
     if lastTool then
       -- print("### lastTool", lastTool.name)
       lastTool.controller:hide()
@@ -87,7 +87,7 @@ local command = function (params)
       -- should we use name of UI.editor.editor.currentClass?
       -- timer.performWithDelay( 1000, function()
       if params.isUpdatingAsset then
-        print("isUpdatingAsset")
+        -- print("isUpdatingAsset")
         tool.controller:updateAsset(params.classField, params.asset)
       else
         -- params.asset is merged in this load()

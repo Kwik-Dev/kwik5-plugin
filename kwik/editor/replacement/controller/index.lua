@@ -104,7 +104,7 @@ local numParams = table:mySet{"_height", "_width", "numFrames", "sheetContentWid
 -- local Prefix_Layers = require(kwikGlobal.ROOT.."editor.parts.baseProps").Prefix_Layers
 --
 function M:useClassEditorProps(UI)
-  print("useClassEditorProps")
+  -- print("useClassEditorProps")
   local props = {
     book  = UI.book,
     index = self.selectbox.selectedIndex,
@@ -116,10 +116,10 @@ function M:useClassEditorProps(UI)
   local properties = self.classProps:getValue()
   local sheetType = "uniform-sized"
   for i=1, #properties do
-    print("", properties[i].name, type(properties[i].value))
+    -- print("", properties[i].name, type(properties[i].value))
     -- props.properties[properties[i].name] = properties[i].value
     local name, value = properties[i].name, properties[i].value
-    print(name, value)
+    -- print(name, value)
     if numParams[name] and value == "" then
       value = 0
     end
@@ -243,11 +243,11 @@ function M:setValue(decoded, index, template)
 end
 
 function M:mergeAsset(model, asset)
-  print("mergreAsset", asset.path, asset.name, #asset.links)
+  -- print("mergreAsset", asset.path, asset.name, #asset.links)
   if model.class == "sprite" then
     model.properties.filename = "sprites/"..asset.name
   end
-  for k, v in pairs(model.properties) do print("", k,v) end
+  -- for k, v in pairs(model.properties) do print("", k,v) end
   return model
 end
 

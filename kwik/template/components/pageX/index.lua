@@ -24,7 +24,7 @@ local model = {
     page = { {{#page}}"{{.}}", {{/page}} }
   },
   commands = { {{#events}}  "{{.}}", {{/events}} },
-  onInit = function(scene) print("onInit") end
+  onInit = function(scene)  end
 }
 
 local scene = require('controller.scene').new(sceneName, model)

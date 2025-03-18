@@ -9,10 +9,11 @@ end
 --
 function M:didShow(UI)
   self.timerObj = timer.performWithDelay( self.properties.delay, function()
-      if self.actionName then
-        UI.scene:dispatchEvent({name = self.actionName })
+      if self.actions and self.actions.onComplete then
+        UI.scene:dispatchEvent({name = self.actions.onComplete })
       end
-    end, self.iterations)
+    end, self.properties.iterations)
+    UI.timers[self.name] = self.timerObj
 end
 --
 function M:destroy(UI)
