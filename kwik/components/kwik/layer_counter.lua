@@ -96,7 +96,7 @@ function M:didShow(UI)
     print("@@@@ Pause")
     timer.pause( self.timer )
   end
-  UI.timers[#UI.timers + 1]  = self.timer
+  UI.timers[prop.target.."_counter"]  = self.timer
 end
 
 M.set = function(instance)

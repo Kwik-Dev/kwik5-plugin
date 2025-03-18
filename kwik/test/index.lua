@@ -4,7 +4,7 @@ require "extlib.lunatest"
 local M = {
   --
   run = function (props)
-    print("============ lunatest =============")
+    --print("============ lunatest =============")
     lunatest.reset_suites()
     --
     local UI = props.UI
@@ -12,7 +12,7 @@ local M = {
     local function set (book, page)
       local pagePart = page:match("([^_]+)")
       if book == UI.book and pagePart == UI.page then
-        print("  ", "test."..book..".suite_"..page)
+        -- print("  ", "test."..book..".suite_"..page)
         lunatest.suite("test."..book..".suite_"..page, props)
       end
     end
@@ -89,7 +89,7 @@ local M = {
     -- lunatest.suite("test.book.suite_misc", props)
 
     lunatest.run()
-    print("============   end    =============")
+    -- print("============   end    =============")
   end
 }
 

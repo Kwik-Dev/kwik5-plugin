@@ -76,7 +76,7 @@ function M:gotoPage(pageName, effect, delay, duration)
   if delay > 0 then
     -- print("#### gotoPage performWithDelay")
     local t = timer.performWithDelay(delay, myClosure_switch, 1)
-    table.insert(app.scene.UI.timers, t)
+    app.scene.UI.timers["pageActionTimer"] = t
   else
     -- print("#### gotoPage ")
     myClosure_switch()

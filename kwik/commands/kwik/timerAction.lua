@@ -1,32 +1,28 @@
--- Code created by Kwik - Copyright: kwiksher.com {{year}}
--- Version: {{vers}}
--- Project: {{ProjName}}
+local M = {}
 --
-local _M = {}
 --
-local _K            = require "controller.Application"
---
-function _M:startTimer(tname, delay, trigger, loop)
-	_K.timerStash[tname] = timer.performWithDelay(delay*1000, trigger, loop )
-end
---
-function _M:pauseTimer(tname)
-	timer.pause( _K.timerStash[tname])
-end
---
-function _M:resumeTimer(tname)
-	timer.resume( _K.timerStash[tname])
-end
---
-function _M:createTimer(tname, delay, trigger, loop, params)
-	_K.timerStash[tname] = timer.performWithDelay(delay*1000,
+function M:create(UI, name, delay, loop, autoPlay, onComplete)
+  local _UI = UI
+	local timerObj = timer.performWithDelay(delay*1000,
 		function()
-    Runtime:dispatchEvent({name=trigger, event=params.event, UI=params.UI})
+      UI.scene:dispatchEvent{name = onComplete }
 		end , loop )
+  UI.timers[name] = timerObj
+  if not autoPlay then
+    timer.pause(timerObj)
+  end
 end
 --
-function _M:cancelTimer(tname)
-	timer.cancel( _K.timerStash[tname])
+function M:pause(obj)
+	timer.pause(obj)
 end
 --
-return _M
+function M:resume(obj)
+	timer.resume(obj)
+end
+--
+function M:cancel(obj)
+	timer.cancel(obj)
+end
+--
+return M

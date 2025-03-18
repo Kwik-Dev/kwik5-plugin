@@ -5,7 +5,9 @@ local M = require(kwikGlobal.ROOT.."editor.parts.baseProps").new()
 ---------------------------
 M.name = "onComplete"
 M.selectedTextLabel = ""
-M.onTapActionSet = table:mySet{"onTap", "onComplete", "onMoved", "onDropped", "onReleased", "onCollision"}
+M.onTapActionSet = table:mySet{"onTap", "onComplete", "onMoved", "onDropped", "onReleased", "onCollision",
+  "onEnded", "onCounterClockwise", "onClockwise",
+  "onUp", "onDown", "onLeft", "onRight"}
 M.props = {
   -- {name="onComplete", value=""}
 }

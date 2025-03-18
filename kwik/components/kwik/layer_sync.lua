@@ -147,8 +147,8 @@ function M:create(UI)
 
   --
   -- print(path)
-  self.audioHandler =  audio.loadStream(path , App.getProps().systemDir)
-  if self.audioHandler == nil then
+  self.audioHandle =  audio.loadStream(path , App.getProps().systemDir)
+  if self.audioHandle == nil then
     print("Error autio not found", path)
     return
   end
@@ -195,7 +195,7 @@ function M:create(UI)
       x            = x,
       y            = y,
       padding      = self.textProps.padding,
-      sentence     = self.audioHandler,
+      sentence     = self.audioHandle,
       volume       = self.audioProps.volume,
       line         = self.value,
       button       = self.speakerObj or button,
@@ -222,9 +222,10 @@ end
 
 function M:play()
   syncSound.saySentence{
-    sentence= self.audioHandler,
+    sentence= self.audioHandle,
     line=self.value,
-    button=self.talkButton }
+    button=self.talkButton,
+    filename = self.audioProps.filename }
 end
 --
 function M:didShow(UI)
@@ -235,7 +236,7 @@ function M:didShow(UI)
       self.timerStash = timer.performWithDelay( delay,
         function()
           syncSound.saySentence{
-          sentence= self.audioHandler,
+          sentence= self.audioHandle,
           line=self.value,
           button=self.talkButton }
       end)
@@ -264,6 +265,42 @@ end
 --
 function M:destroy()
 end
+
+function M:rewind()
+  audio.rewind(self.audioHandle)
+end
+--
+function M:pause()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.pause(audioChannel)
+end
+--
+function M:stop()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.rewind(self.audioHandle)
+  audio.stop(audioChannel)
+end
+--
+function M:resume()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.resume(audioChannel)
+end
+--
+function M:setVolume(vvol)
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.setVolume(vvol, audioChannel)
+end
+
+function M:muteUnmute()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  local props = self.properties
+  if (audio.getVolume() == 0.0) then
+    audio.setVolume(props.volume, audioChannel)
+  else
+    audio.setVolume(0.0, audioChannel)
+  end
+end
+
 
 M.set = function(instance)
 	return setmetatable(instance, {__index=M})

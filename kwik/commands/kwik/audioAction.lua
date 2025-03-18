@@ -40,20 +40,11 @@ function M:record(UI, duration, filename, alpha, autoPlay)
    -- allAudios.playback = nil
 end
 --
-function M:muteUnmute(videos)
+function M:muteUnmute()
   if (audio.getVolume() == 0.0) then
      audio.setVolume(1.0)
   else
      audio.setVolume(0.0)
-  end
-  if videos then
-      for i=1, #videos do
-        if videos[i].isMuted then
-          videos[i].isMuted = false
-        else
-          videos[i].isMuted = true
-        end
-      end
   end
 end
 --

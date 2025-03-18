@@ -146,6 +146,7 @@ function resumeRead2Me()
 end
 --
 local talkButton_oriAlpha
+M.audioChannels = {}
 --
 function M.saySentence(params)
   activeRead2me = {buttons = {}, texts = {}, syncSoundTrigger = {}}
@@ -170,11 +171,14 @@ function M.saySentence(params)
   local sentence, line, delay1, delay2, trans1, trans2 = params.sentence, params.line, 0, 0, fadeInDur, fadeOutDur
   --print("saySentence channel",channel)
   local soundLength = 0
+  local filename = params.filename or "unknown"
   --
   local syncClosure = function()
     audio.rewind(sentence)
     audio.setVolume(_volume, {channel = channel})
-    audio.play(sentence, {channel = channel})
+    local ret = audio.play(sentence, {channel = channel})
+    M.audioChannels[filename] = ret
+
     -- fade button so it's not touchable
     table.insert(activeRead2me.buttons, transition.to(button, {time = trans2, delay = 0, alpha = .01}))
     table.insert(

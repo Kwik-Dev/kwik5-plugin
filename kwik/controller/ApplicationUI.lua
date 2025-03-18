@@ -262,7 +262,7 @@ function M.create(scene, model)
     function UI:init()
         -- print("ApplicationUI:init", self.lang, self)
         --for k, v in pairs( model.components) do print(k, v) end
-        print ("---------------")
+        -- print ("---------------")
         callComponentsLayersHandler(model.components.layers, self.sceneHandler, "_init")
         callComponentsHandler(model.components, self.componentLocalHandler, "_init")
         if self.scene.UI.props.common then

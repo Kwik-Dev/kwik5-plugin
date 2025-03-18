@@ -138,7 +138,7 @@ function M:didShow(UI)
   if props.autoPlay then
     -- print("@@@@@@@@@", props.interval*1000,  props.numOfCopies)
     self.timer0 = timer.performWithDelay(props.interval*1000, copyHandler, props.numOfCopies)
-    UI.timers[#UI.timers + 1] = self.timer0
+    UI.timers[props.target.."_multiplier"] = self.timer0
   end
   --
   self.objs = objs
