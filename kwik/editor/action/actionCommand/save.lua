@@ -32,6 +32,8 @@ local command = function (params)
       action.params[entry.name] = entry.value
     elseif entry.value:len() > 0 then
       action.params[entry.name] = entry.value:gsub('"',  "'")
+    else
+      action.params[entry.name] = 'nil'
     end
   end
   --

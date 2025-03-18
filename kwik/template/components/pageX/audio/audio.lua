@@ -6,9 +6,9 @@ local M = {
     autoPlay = {{autoPlay}},
     channel  = {{channel}},
     delay    = {{delay}},
+    fadein   = {{fadein}},
     filename = "{{filename}}",
     folder   = "{{folder}}",
-    fadein   = {{fadein}},
     loops    = {{loops}}, -- 1 + 3 = 4 times
     volume   = {{volume}}
     {{/properties}}

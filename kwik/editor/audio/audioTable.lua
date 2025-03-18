@@ -73,8 +73,12 @@ function M:commandHandler(target, event)
       UI.editor.currentClass = target.name
       --
       -- should we enable one of them?
-      actionCommandPropsTable:setActiveProp(target.audio)
-      classProps:setActiveProp(target.audio)
+      if actionCommandPropsTable:setActiveProp(target.audio) then
+        self:hide()
+      end
+      if classProps:setActiveProp(target.audio) then
+        self:hide()
+      end
     end
   end
   return true
@@ -181,7 +185,7 @@ function M:create(UI)
       self:show()
       if fooValue and fooValue.isActiveProp then
         self.group.x = display.contentCenterX+120
-        self.group.y = display.contentCenterY-120
+        self.group.y = display.contentCenterY-100
       end
     end
   )

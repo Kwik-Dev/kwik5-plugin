@@ -46,7 +46,9 @@ local command = function (params)
   local actions = actionCommandTable.actions
   local readonly = actionCommandTable.readonly
 
-  --for i=1, #actions do print(i, actions[i].command) end
+  for i=1, #actions do
+    print(actions[i].command)
+  end
 
   -- print(nameText)
 
