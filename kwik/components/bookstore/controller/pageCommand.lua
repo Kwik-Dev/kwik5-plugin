@@ -1,15 +1,17 @@
 local M = {}
 --
 package.loaded["statemap"] = require(kwikGlobal.ROOT.."components.bookstore.smc.statemap")
-
 local composer        = require("composer")
 local IAP             = require(kwikGlobal.ROOT.."components.bookstore.controller.IAP")
 local downloadManager = require(kwikGlobal.ROOT.."components.bookstore.controller.downloadManager")
-local App             = require(kwikGlobal.ROOT.."controller.Application")
 local json            = require("json")
 --
+local App             = nil
 local model           = nil
 local fsm             = nil
+
+---[[
+
 --
 -- local type = {pages = 0, embedded = 1, tmplt=2}
 ---------------------------------------------------
@@ -49,21 +51,6 @@ end
 --
 M.readPageJson = readPageJson
 --
-App.getModel = function(layerName, imagePath, dummy, dX, dY)
-    local _dX = dX or 0
-    local _dY = dY or 0
-    local targetPage = dummy or M.currentPage
-    local page = currentBookModel[targetPage]
-    local layer = page[layerName]
-    if layer == nil then layer = {x=0, y=0, width=0, height=0} end
-    local _x, _y = App.ultimatePosition(layer.x + _dX, layer.y + _dY)
-    local path = nil
-    if imagePath then
-        local i = string.find(imagePath, "/")
-       path = "p"..targetPage..string.sub(imagePath, i)
-   end
-    return _x, _y, layer.width/4, layer.height/4, path
-end
 --
 ----------------------------------
 local setSystemDir = {}
@@ -75,6 +62,7 @@ M.init =function(_model)
     print(debug.traceback())
   end
   fsm = require(kwikGlobal.ROOT.."components.bookstore.smc.bookstoreFSM").getInstance(_model)
+  App = require(kwikGlobal.ROOT.."controller.Application")
   M.app = App.get()
   if M.app then
     print("pageCommand init appName", M.app.name)
@@ -248,5 +236,6 @@ M.newBookstore = function (_model)
   end
   return instance
 end
+--]]
 
 return M

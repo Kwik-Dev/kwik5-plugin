@@ -95,7 +95,7 @@ end
 
 --
 function M:init(UI)
-  print(self.audioProps.filename, UI.lang)
+  -- print(self.audioProps.filename, UI.lang)
   if UI.langClassDelegate then
     --
     -- print(self.properties.target)
@@ -114,8 +114,8 @@ function M:init(UI)
     -- print(self.textProps.sentenceDir)
     ---
     local path = "App/" .. UI.book.."/assets/audios/"..filename
-    print("@@@", path)
-    print("@@@", sentenceDirPath)
+    -- print("@@@", path)
+    -- print("@@@", sentenceDirPath)
     self.line = libUtil.readSyncText(path,sentenceDirPath )
   end
 

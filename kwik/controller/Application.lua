@@ -138,12 +138,9 @@ end
 --
 function M.getPosition(x, y)
   local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight -320
-    -- local mX = x and (x * 0.25 - 480 * 0.5) or 0
-    -- local mY = y and (y * 0.25 - 320 * 0.5) or 0
-   local mX = x and (x * 0.25 + editorWidth * 0.5) or 0
-   local mY = y and (y * 0.25 + editorHeight * 0.5 ) or 0
-
-    return mX, mY
+  local mX = x and (x * 0.25 + editorWidth * 0.5) or 0
+  local mY = y and (y * 0.25 + editorHeight * 0.5 ) or 0
+  return mX, mY
 end
 
 function M.getCenter(x, y)
@@ -266,191 +263,206 @@ function M.getImageSuffix()
 end
 
 function M.new(Props)
-    local app = display.newGroup()
-    app.classType = "App."..Props.appName..".index"
-    app.currentView = nil
-    app.currentViewName = nil
-    app.props = Props
-    app.name = Props.appName
-    --
-    app.variables = {}
-    app.audios    = {}
-    --
-    M.apps[#M.apps+1] = app
+  local app = display.newGroup()
+  app.classType = "App."..Props.appName..".index"
+  app.currentView = nil
+  app.currentViewName = nil
+  app.props = Props
+  app.name = Props.appName
+  --
+  app.variables = {}
+  app.audios    = {}
+  --
+  M.apps[#M.apps+1] = app
 
-    function app:getView(viewName)
-      return self.context.Router[viewName]
-    end
-
-    end
-   -- viewName == "components"..page...".index"
-    function app:showView(viewName, _options)
-        -- print(debug.traceback())
-        -- print("-------------- showView ------------------", self.props.appName.."."..viewName, ", currentViewName:", self.currentViewName)
-        if self.scene and self.scene.UI.editor then
-            for k, v in pairs(self.scene.UI.timers) do
-              timer.cancel(v)
-            end
-            for k, v in pairs(self.scene.UI.animations) do
-              if v.to then v.to:pause() end
-              if v.from then v.from:pause() end
-            end
-            self.scene.UI.editor:destroy()
-        end
-
-        self.currentViewName = viewName
-        local scene = self.context.Router[viewName]
-        if scene == ni then
-          print("ERROR showView ", viewName )
-          for k, v in pairs(self.context.Router) do print("", k) end
-          return
-        end
-        self.scene = scene
-        --
-        -- why dispathEvent is called twice? we prevent it by isActive as false
-        --
-        self.scene.isActive = false
-        --
-        --
-        -- scene.app.currentViewName = viewName
-        local options = _options or {}
-        options.params = options.params or {time=0}
-        scene.UI.page = scene.model.page
-        scene.UI.book = app.name
-        options.params.sceneProps = {app =scene.app, classType = scene.classType, UI = scene.UI, model=scene.model, getCommands = scene.getCommands}
-        composer.gotoScene("App."..self.props.appName.."."..viewName, options)
-    end
-    --
-    function app:autoPlay(delay, _options)
-      local scene
-      for i, v in next, app.props.scenes do
-        if v == self.scene.UI.page then
-           if i == #app.props.scenes then
-            scene = app.props.scenes[1]
-           else
-            scene = app.props.scenes[i+1]
-           end
-           break
-        end
+  function app:getView(viewName)
+    return self.context.Router[viewName]
+  end
+  -- viewName == "components"..page...".index"
+  function app:showView(viewName, _options)
+      -- print(debug.traceback())
+      -- print("-------------- showView ------------------", self.props.appName.."."..viewName, ", currentViewName:", self.currentViewName)
+      if self.scene and self.scene.UI.editor then
+          for k, v in pairs(self.scene.UI.timers) do
+            timer.cancel(v)
+          end
+          for k, v in pairs(self.scene.UI.animations) do
+            if v.to then v.to:pause() end
+            if v.from then v.from:pause() end
+          end
+          self.scene.UI.editor:destroy()
       end
-      app.autoPlayTimer = timer.performWithDelay(delay*1000, function()
-          app:showView("components."..scene..".index", _options)
-      end, -1)
-    end
-    --
-    function app:autoPlayCancel()
-      timer.cancel(app.autoPlayTimer)
-    end
 
-    --
-    function app:showOverlay(viewName, _options)
-      print("showView", viewName, ", currentViewName:", self.currentViewName)
       self.currentViewName = viewName
       local scene = self.context.Router[viewName]
+      if scene == ni then
+        print("ERROR showView ", viewName )
+        for k, v in pairs(self.context.Router) do print("", k) end
+        return
+      end
+      self.scene = scene
+      --
+      -- why dispathEvent is called twice? we prevent it by isActive as false
+      --
+      self.scene.isActive = false
+      --
+      --
+      -- scene.app.currentViewName = viewName
       local options = _options or {}
-      options.params = options.params or {}
+      options.params = options.params or {time=0}
+      scene.UI.page = scene.model.page
+      scene.UI.book = app.name
       options.params.sceneProps = {app =scene.app, classType = scene.classType, UI = scene.UI, model=scene.model, getCommands = scene.getCommands}
-      composer.showOverlay("App."..self.props.appName.."."..viewName, options)
+      composer.gotoScene("App."..self.props.appName.."."..viewName, options)
   end
-    --
-    function app:trigger(viewName, params)
-        if viewName == self.currentViewName then
-            print("same scene")
-            return true
-        end
-        self.currentViewName = viewName
-        print("trigger", viewName)
-        local scene = self.context.Router[viewName]
-        scene.UI.page = scene.model.page
-        -- if scene.view == nil then
-          scene:dispatchEvent({name="init"})
-          scene:dispatchEvent({name="create"})
-        -- end
-        scene:dispatchEvent({name="show", phase = "will"})
-        scene:dispatchEvent({name="show", phase = "did"})
-        scene:dispatchEvent({name="transition", params = self.props.position})
-    end
-
-    function app:init()
-        -- app:addEventListener("onRobotlegsViewCreated", function(e) print("test") end)
-      if self.context == nil then
-        self.context = AppContext.new(self)
-        self.context:init(app.props.scenes, app.props)
-
-        if #self.props.scenes > 0 then
-          if type(self.props.gotoPage) == "number" then
-            self.startSceneName = "components." .. self.props.scenes[self.props.gotoPage]..".index"
+  --
+  function app:autoPlay(delay, _options)
+    local scene
+    for i, v in next, app.props.scenes do
+      if v == self.scene.UI.page then
+          if i == #app.props.scenes then
+          scene = app.props.scenes[1]
           else
-            self.startSceneName = "components." .. self.props.gotoPage..".index"
+          scene = app.props.scenes[i+1]
           end
-          --
-          self:dispatchEvent({name = "app.statsuBar", event = "init"})
-          self:dispatchEvent({name = "app.droidHWKey", event = "init"})
-          self:dispatchEvent({name = "app.memoryCheck", event = "init"})
-          self:dispatchEvent({name = "app.statusBar", event = "init"})
-          self:dispatchEvent({name = "app.suspend", event = "init"})
-          --
-          -- ApplicationMediator.onRegister shows the top page
-          --
-          self.useTrigger = false -- true app:trigger, false:app:showView (composer.gotoScene)
-          self:dispatchEvent({name = "onRobotlegsViewCreated", target = self}) -- self == app, this sets mediator's viewInstance as app
-        end
-      elseif self.useTrigger then
-        self:trigger(self.startSceneName, {})
-      else
-        self:showView(self.startSceneName, {})
+          break
       end
     end
+    app.autoPlayTimer = timer.performWithDelay(delay*1000, function()
+        app:showView("components."..scene..".index", _options)
+    end, -1)
+  end
+  --
+  function app:autoPlayCancel()
+    timer.cancel(app.autoPlayTimer)
+  end
 
-    function app:getVariable(name)
-      return self.variables[name]
+  --
+  function app:showOverlay(viewName, _options)
+    print("showView", viewName, ", currentViewName:", self.currentViewName)
+    self.currentViewName = viewName
+    local scene = self.context.Router[viewName]
+    local options = _options or {}
+    options.params = options.params or {}
+    options.params.sceneProps = {app =scene.app, classType = scene.classType, UI = scene.UI, model=scene.model, getCommands = scene.getCommands}
+    composer.showOverlay("App."..self.props.appName.."."..viewName, options)
+  end
+  --
+  function app:trigger(viewName, params)
+      if viewName == self.currentViewName then
+          print("same scene")
+          return true
+      end
+      self.currentViewName = viewName
+      print("trigger", viewName)
+      local scene = self.context.Router[viewName]
+      scene.UI.page = scene.model.page
+      -- if scene.view == nil then
+        scene:dispatchEvent({name="init"})
+        scene:dispatchEvent({name="create"})
+      -- end
+      scene:dispatchEvent({name="show", phase = "will"})
+      scene:dispatchEvent({name="show", phase = "did"})
+      scene:dispatchEvent({name="transition", params = self.props.position})
+  end
+
+  function app:init()
+      -- app:addEventListener("onRobotlegsViewCreated", function(e) print("test") end)
+    if self.context == nil then
+      self.context = AppContext.new(self)
+      self.context:init(app.props.scenes, app.props)
+
+      if #self.props.scenes > 0 then
+        if type(self.props.gotoPage) == "number" then
+          self.startSceneName = "components." .. self.props.scenes[self.props.gotoPage]..".index"
+        else
+          self.startSceneName = "components." .. self.props.gotoPage..".index"
+        end
+        --
+        self:dispatchEvent({name = "app.statsuBar", event = "init"})
+        self:dispatchEvent({name = "app.droidHWKey", event = "init"})
+        self:dispatchEvent({name = "app.memoryCheck", event = "init"})
+        self:dispatchEvent({name = "app.statusBar", event = "init"})
+        self:dispatchEvent({name = "app.suspend", event = "init"})
+        --
+        -- ApplicationMediator.onRegister shows the top page
+        --
+        self.useTrigger = false -- true app:trigger, false:app:showView (composer.gotoScene)
+        self:dispatchEvent({name = "onRobotlegsViewCreated", target = self}) -- self == app, this sets mediator's viewInstance as app
+      end
+    elseif self.useTrigger then
+      self:trigger(self.startSceneName, {})
+    else
+      self:showView(self.startSceneName, {})
     end
+  end
 
-    function app:setVariable(name, value)
-      self.variables[name] = value
-    end
+  function app:getVariable(name)
+    return self.variables[name]
+  end
 
-    -- if M.editor == nil then
-    --   M.editor = require(kwikGlobal.ROOT.."editor.index")
-    --   package.loaded[kwikGlobal.ROOT.."editor.index"] = M.editor
-    -- end
+  function app:setVariable(name, value)
+    self.variables[name] = value
+  end
+
+  -- if M.editor == nil then
+  --   M.editor = require(kwikGlobal.ROOT.."editor.index")
+  --   package.loaded[kwikGlobal.ROOT.."editor.index"] = M.editor
+  -- end
 -- editor.lastSelection = { book="book", page=app.props.gotoPage}
 
-    app:addEventListener("onRobotlegsViewDidShow", function(event)
-      -- printKeys(event.target)
+  app:addEventListener("onRobotlegsViewDidShow", function(event)
+    -- printKeys(event.target)
 
-      local UI = event.UI
-      if UI and UI.props.editor then
-        if M.editor then
-          M.editor:didHide(UI)
-          M.editor:destroy(UI)
-        end
-        M.editor = nil
-        package.loaded[kwikGlobal.ROOT.."editor.index"]  = nil
-
-        M.editor = require(kwikGlobal.ROOT.."editor.index")
-        -- package.loaded["kwik.editor.index"] = M.editor
-
-        --
-        M.editor:init(UI)
-        M.editor:create(UI)
-        M.editor:didShow(UI)
-        if app.fromEditor then
-          M.editor:showPageView()
-          app.fromEditor = false
-        end
-        -- print("-----loadPage------")
-        M.loadPage(UI)
+    local UI = event.UI
+    if UI and UI.props.editor then
+      if M.editor then
+        M.editor:didHide(UI)
+        M.editor:destroy(UI)
       end
+      M.editor = nil
+      package.loaded[kwikGlobal.ROOT.."editor.index"]  = nil
 
-    end)
+      M.editor = require(kwikGlobal.ROOT.."editor.index")
+      -- package.loaded["kwik.editor.index"] = M.editor
 
-    app:addEventListener("onRobotlegsViewDestroyed", function(event)
-      print("----- destroyed------")
-      -- this comes from scene:destroy, so maybe not called because the caller is solar2d composer.
-    end)
+      --
+      M.editor:init(UI)
+      M.editor:create(UI)
+      M.editor:didShow(UI)
+      if app.fromEditor then
+        M.editor:showPageView()
+        app.fromEditor = false
+      end
+      -- print("-----loadPage------")
+      M.loadPage(UI)
+    end
 
-    return app
+  end)
+
+  app:addEventListener("onRobotlegsViewDestroyed", function(event)
+    print("----- destroyed------")
+    -- this comes from scene:destroy, so maybe not called because the caller is solar2d composer.
+  end)
+
+  return app
 end
+
+M.getModel = function(layerName, imagePath, currentPage, dX, dY)
+  local _dX = dX or 0
+  local _dY = dY or 0
+  local targetPage = currentPage
+  local page = currentBookModel[targetPage]
+  local layer = page[layerName]
+  if layer == nil then layer = {x=0, y=0, width=0, height=0} end
+  local _x, _y = App.ultimatePosition(layer.x + _dX, layer.y + _dY)
+  local path = nil
+  if imagePath then
+      local i = string.find(imagePath, "/")
+     path = "p"..targetPage..string.sub(imagePath, i)
+  end
+  return _x, _y, layer.width/4, layer.height/4, path
+end
+
 --
 return M

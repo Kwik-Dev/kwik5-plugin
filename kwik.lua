@@ -2,6 +2,8 @@
 local Library = require "CoronaLibrary"
 --
 local pluginPath="plugin"
+--local pluginPath="plugin.kwik"
+
 --
 local lib = {}
 if pluginPath == "plugin" then
@@ -19,7 +21,8 @@ if pluginPath == nil then
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "kwik").."/"
 else
   kwikGlobal.PATH = pluginPath.."/kwik/"
-  kwikGlobal.ROOT = pluginPath..".kwik."
+ kwikGlobal.ROOT = pluginPath..".kwik."
+  -- kwikGlobal.ROOT = "kwik."
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "").."/"
 end
 --

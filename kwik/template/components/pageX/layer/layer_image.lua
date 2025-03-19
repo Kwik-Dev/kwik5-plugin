@@ -13,6 +13,8 @@ local layerProps = {
   type      = "png",
   x         = {{bounds.right}} + ({{bounds.left}} -{{bounds.right}})/2,
   y         = {{bounds.top}} + ({{bounds.bottom}} - {{bounds.top}})/2,
+  -- x         = bounds.right + bounds.left - bounds.right)/2,
+  -- y         = bounds.top + bounds.bottom - bounds.top)/2,
   alpha     = {{opacity}}/100,
   infinity = {
     {{#infinity}}
