@@ -131,6 +131,7 @@ function M:didShow(UI)
         end
         self.timer1 = timer.performWithDelay(props.interval*1000, copyHandler, props.numOfCopies)
         self.maxCopies = count + props.numOfCopies
+        UI.timers[props.target.."_multiplier1"] = self.timer0
       end
     end
   end
@@ -138,7 +139,7 @@ function M:didShow(UI)
   if props.autoPlay then
     -- print("@@@@@@@@@", props.interval*1000,  props.numOfCopies)
     self.timer0 = timer.performWithDelay(props.interval*1000, copyHandler, props.numOfCopies)
-    UI.timers[props.target.."_multiplier"] = self.timer0
+    UI.timers[props.target.."_multiplier0"] = self.timer0
   end
   --
   self.objs = objs

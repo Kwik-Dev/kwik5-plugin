@@ -45,7 +45,7 @@ function _M:showHide(obj, show, toggles, time, delay)
   return timer
 end
 --
-function _M:frontBack(obj, front, target)
+function _M:frontBack(obj, front)
   if front then
     obj:toFront()
   else

@@ -181,11 +181,13 @@ M.commands = {
   },
 
   countdown = {
-    play = {_target = "", time = 5, uptime=""}
+    play = {_target =""},
+    stop = { _target = ""},
+    reset = { _target = ""}
   },
 
   externalcode = {
-    code = {_trigger = ""}
+    code = {line = ""}
   },
 
   filter = {
@@ -198,19 +200,21 @@ M.commands = {
   image = {
     edit = {
       _target = "",
-       x = 0,
-       y = 0,
-       width = 0,
-       height = 0,
-       xScale = 0,
-       yScale = 0,
-       rotation = 0
+       x = "",
+       y = "",
+       width = "",
+       height = "",
+       xScale = "",
+       yScale = "",
+       rotation = ""
     }
   },
 
   language = {
-    name = "",
-    reload = true
+    set = {
+      lang = "",
+      reload = true
+    }
   },
 
   layer = {
@@ -222,7 +226,6 @@ M.commands = {
       delay = 0
     },
     frontBack = {
-      _target = "",
       front = true
     }
   },
@@ -261,8 +264,8 @@ M.commands = {
 
   physics = {
     applyForce = {_target = "", xForce = 0, yForce = 0},
-    bodyType = {_target = "", type = ""},
-    gravity = {_target = "", xGravity =0, yGravity = 0 }
+    setBodyType = {_target = "", type = ""},
+    gravity = {_target = "", xg =0, yg = 0 }
   },
 
   purchase = {
