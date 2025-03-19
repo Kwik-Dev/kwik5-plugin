@@ -22,18 +22,16 @@ function ActionCommand:new()
     {{#action}}
       {{#play}}
       -- Action: play
+      AC.Action:play(UI, "{{target}}", "{{params}}")
       {{/play}}
-
-      {{#playAll}}
-      -- Action: playAll
-      {{/playAll}}
+      {{#playRandom}}
+      AC.Action:playRandom(UI, {{playOnce}}, "{{filter}}")
+      {{/playRandom}}
+      {{#playSequential}}
+      AC.Action:playSequential(UI, {{playOnce}}, "{{filter}}")
+      {{/playSequential}}
     {{/action}}
-
     {{#animation}}
-      --
-      -- target layer :sceneGroup[layerName]
-      -- target animation : layer.animations[index]
-      --
       {{#pause}}
         obj = UI.animations["{{target}}"]
         AC.Animation:pause(obj)
@@ -46,9 +44,12 @@ function ActionCommand:new()
         obj = UI.animations["{{target}}"]
         AC.Animation:play(obj) --  {{index}}
       {{/play}}
-      {{#playAll}}
-      -- Animation: playAll
-      {{/playAll}}
+      {{#playRandom}}
+      AC.Animation:playRandom(UI, {{playOnce}}, "{{filter}}")
+      {{/playRandom}}
+      {{#playSequential}}
+      AC.Animation:playSequential(UI, {{playOnce}}, "{{filter}}")
+      {{/playSequential}}
     {{/animation}}
 
     {{#audio}}
@@ -373,9 +374,9 @@ function ActionCommand:new()
       {{/create}}
 
       {{#cancel}}
+      -- Timer: cancel
       obj = UI.timers["{{target}}"]
       AC.Timer:cancel(obj)
-      -- Timer: cancel
       {{/cancel}}
 
       {{#pause}}

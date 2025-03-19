@@ -143,7 +143,7 @@ M.new = function(sceneName, model)
             end
         end
         -- for layers
-        iterator(self.model.components.layers)
+        -- iterator(self.model.components.layers)
         for i=1, #self.model.commands do
             table.insert(commands, self.model.commands[i])
         end

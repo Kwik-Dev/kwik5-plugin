@@ -82,17 +82,18 @@ M.menu = {
 
 M.commands = {
   action = {
-    play = {_trigger = ""},
-    playAll = {actions = {}, random = true},
+    play = {name = "", params = ""},
+    playRandom = {filter = "", playOnce = true},
+    playSequential = {filter = "", playOnce = true}
   },
 
   animation = {
     pause = {_target = ""},
     resume = {_target = ""},
     play = {_target = ""},
-    playAll = { animations = {}}
+    playRandom = {filter = "", playOnce = true},
+    playSequential = {filter = "", playOnce = true}
   },
-
   audio = {
     record = {
       duration = 0,
