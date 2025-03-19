@@ -278,6 +278,11 @@ function M.new(Props)
     --
     M.apps[#M.apps+1] = app
 
+    function app:getView(viewName)
+      return self.context.Router[viewName]
+    end
+
+    end
    -- viewName == "components"..page...".index"
     function app:showView(viewName, _options)
         -- print(debug.traceback())

@@ -1,19 +1,15 @@
--- Code created by Kwik - Copyright: kwiksher.com {{year}}
--- Version: {{vers}}
--- Project: {{ProjName}}
+local M = {}
 --
-local _M = {}
---
-function _M:applyForce(obj, xfor, yfor)
-   obj:applyForce(xfor, yfor, obj.x, obj.y)
+function M:applyForce(obj, xForce, yForce)
+   obj:applyForce(xForce, yForce, obj.x, obj.y)
 end
 --
-function _M:bodyType(obj, btype)
-    obj.bodyType = btype
+function M:setBodyType(obj, type)
+    obj.bodyType = type
 end
 --
-function _M:invertGravity(obj, xgra)
-   obj.gravityScale = xgra
+function M:gravity(gx, gy)
+  physics.setGravity( gx, gy )
 end
 --
-return _M
+return M

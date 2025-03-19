@@ -152,49 +152,69 @@ function ActionCommand:new()
     {{/condition}}
 
     {{#countdown}}
+      {{#reset}}
+      -- Countdown: play
+      AC.Countdown:reset("{{target}}")
+      {{/reset}}
       {{#play}}
       -- Countdown: play
+      obj = UI.timers["{{target}}__counter"]
+      AC.Countdown:play(obj)
       {{/play}}
+      {{#stop}}
+      -- Countdown: play
+      obj = UI.timers["{{target}}__counter"]
+      AC.Countdown:pause(obj)
+      {{/stop}}
     {{/countdown}}
 
     {{#externalcode}}
       {{#code}}
       -- ExternalCode: code
+      {{line}}
       {{/code}}
     {{/externalcode}}
 
     {{#filter}}
       {{#pause}}
       -- Filter: pause
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Filter:pause(obj)
       {{/pause}}
 
       {{#resume}}
       -- Filter: resume
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Filter:resume(obj)
       {{/resume}}
 
       {{#play}}
       -- Filter: play
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Filter:play(obj)
       {{/play}}
 
       {{#cancel}}
       -- Filter: cancel
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Filter:cancle(obj)
       {{/cancel}}
     {{/filter}}
 
     {{#image}}
       {{#edit}}
       -- Image: edit
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Image:edit(obj, {{x}}, {{y}}, {{width}}, {{height}}, {{xScale}}, {{yScale}}, {{rotation}})
       {{/edit}}
     {{/image}}
 
     {{#language}}
-      {{#name}}
+      {{#set}}
       -- Language: name
-      {{/name}}
+      AC.Language:set(UI, "{{lang}}", {{reload}})
+      {{/set}}
 
-      {{#reload}}
-      -- Language: reload
-      {{/reload}}
     {{/language}}
 
     {{#layer}}
@@ -238,10 +258,18 @@ function ActionCommand:new()
     {{#multiplier}}
       {{#play}}
       -- Multiplier: play
+      obj = UI.timers["{{target}}__multiplier0"]
+      AC.Multiplier:play(obj)
+      obj = UI.timers["{{target}}__multiplier1"]
+      AC.Multiplier:play(obj)
       {{/play}}
 
       {{#stop}}
       -- Multiplier: stop
+      obj = UI.timers["{{target}}__multiplier0""]
+      AC.Multiplier:stop(obj)
+      obj = UI.timers["{{target}}__multiplier1""]
+      AC.Multiplier:stop(obj)
       {{/stop}}
     {{/multiplier}}
 
@@ -266,20 +294,28 @@ function ActionCommand:new()
     {{#particles}}
       {{#play}}
       -- Particles: play
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Partciles:play(obj)
       {{/play}}
 
       {{#stop}}
       -- Particles: stop
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Partciles:stop(obj)
       {{/stop}}
     {{/particles}}
 
     {{#physics}}
       {{#applyForce}}
       -- Physics: applyForce
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Physics:applyForce(obj, {{xForce}}, {{yForce}})
       {{/applyForce}}
 
       {{#bodyType}}
       -- Physics: bodyType
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Physics:setBodyType(obj, {{type}})
       {{/bodyType}}
 
       {{#gravity}}
@@ -290,10 +326,12 @@ function ActionCommand:new()
     {{#purchase}}
       {{#buy}}
       -- Purchase: buy
+      AC.Purchase:buy("{{product}}")
       {{/buy}}
 
       {{#restore}}
       -- Purchase: restore
+      AC.Purchase:restore()
       {{/restore}}
     {{/purchase}}
 
@@ -310,17 +348,21 @@ function ActionCommand:new()
     {{#sprite}}
       {{#play}}
       -- Sprite: play
+      obj = UI.sceneGroup["{{target}}_sprite"]
+      AC.Sprite:play(obj, "{{sequence}}")
       {{/play}}
 
       {{#pause}}
       -- Sprite: pause
+      obj = UI.sceneGroup["{{target}}_sprite"]
+      AC.Sprite:pause(obj)
       {{/pause}}
     {{/sprite}}
 
     {{#syncAudioText}}
       {{#play}}
       -- SyncAudioText: play
-      AC.SyncAudioText:play(obj, "{{language}}", "{{type}}", channel)
+      AC.SyncAudioText:play(obj)
       {{/play}}
     {{/syncAudioText}}
 
