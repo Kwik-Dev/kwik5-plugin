@@ -6,9 +6,11 @@ local util = require "lib.util"
 function M:setProps(layerProps)
   self.imageWidth  = layerProps.width/4
   self.imageHeight = layerProps.height/4
-  -- self.mX, self.mY   = app.getPosition(layerProps.x, layerProps.y, self.align)
   local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight -320
   self.mX, self.mY   = layerProps.x*0.25 + editorWidth/2 , layerProps.y*0.25 + editorHeight/2
+
+  -- Use app.getPosition for consistent positioning
+  -- self.mX, self.mY = app.getPosition(layerProps.x, layerProps.y)
 
   layerProps.mX, layerProps.mY = self.mX, self.mY
   --
@@ -82,6 +84,7 @@ function M:createImage(UI)
   obj.type        = self.layerProps.type
   obj.kind        = self.layerProps.kind
 
+  -- print("Image positioned: " .. self.name .. " at " .. obj.x .. ", " .. obj.y)
   --
   if self.randXStart and self.randXStart > 0 then
      obj.x = math.random( self.randXStart, self.randXEnd)

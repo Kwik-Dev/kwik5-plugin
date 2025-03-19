@@ -66,7 +66,7 @@ local function groupPos(self, layer, _endX, _endY, isSceneGroup)
 end
 --
 local function linearPos(self, layer, _endX, _endY, isSceneGroup)
-  local endX, endY = app.getPosition(_endX, _endY)
+  local endX, endY = app.getPosition(_endX, _endY, true)
   -- print("linearPos", endX, endY)
   local mX, mY
   local width, height = layer.width * layer.xScale, layer.height * layer.yScale
@@ -298,7 +298,7 @@ local function createAnimationFunc(self, UI, tool)
   self.to = self.to or {}
   local class = self.class:lower()
   --
-  local mX, mY = getPos(self, layer, self.to.x, self.to.y, self.isSceneGroup)
+  -- local mX, mY = getPos(self, layer, self.to.x, self.to.y, self.isSceneGroup)
   -- print("@@@@@", layer.x, layer.y)
   -- print("@@@@@", self.to.x, self.to.y, mX, mY)
   -- print("@@@@@", self.from.x, self.from.y)
@@ -454,8 +454,28 @@ function M:_init(layer)
   end
 end
 
+local function convertPosition(t)
+  local editorWidth, editorHeight = (960 - display.contentWidth)/2, (590-display.contentHeight)/2
+  local mX, mY
+  if t.x then
+    mX = t.x -editorWidth
+  end
+  if t.y then
+    mY= t.y -editorHeight
+  end
+  return mX, mY
+end
 --
 function M:initAnimation(UI, layer, _onEndHandler)
+  if UI.editor == nil then -- this means config is letterbox
+    if self.from then
+      self.from.x, self.from.y = convertPosition(self.from)
+    end
+    if self.to then
+      self.to.x, self.to.y = convertPosition(self.to)
+    end
+  end
+  --
   self.onEndHandler = _onEndHandler
   self:_init(layer)
   --

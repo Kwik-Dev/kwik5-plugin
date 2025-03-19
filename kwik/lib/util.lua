@@ -202,7 +202,7 @@ end
 
 function exports.swapLangPrefix(name, lang)
   local t = name:split("/")
-  print(name, t[1], t[2])
+  -- print(name, t[1], t[2])
   return "sync/"..lang.."/".. t[3]
 end
 
@@ -244,13 +244,13 @@ function exports.readSyncText(path, sentenceDirPath)
         action = "",
         newline = newline
       })
-      print("Parsed: " .. startTime .. " - " .. endTime .. " - " .. text)
+      -- print("Parsed: " .. startTime .. " - " .. endTime .. " - " .. text)
     else
       print("Invalid line format: '" .. line .. "'")
     end
   end
 
-  print("Total parsed entries: " .. #data)
+  -- print("Total parsed entries: " .. #data)
   for i, v in ipairs(data) do
     if system.pathForFile(sentenceDirPath.."/"..v.file, system.ResourceDirectory) == nil then
       print("checking each mp3 for each word. You may ignore Warning above for", sentenceDirPath.."/"..v.file)

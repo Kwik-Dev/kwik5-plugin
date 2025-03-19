@@ -18,7 +18,6 @@ Easing functions adapted from Robert Penner's AS3 tweening equations.
 -- version 2.5 08/22/13 - xSwipe parameter
 -- version 2.6 03/31/14 - Breadcrumb color for Graphics 2.0
 -- version 2.7 06/23/14 - 3.3 Flip X and Y
--- version 2.8 03/16/25 - fix for delay 0 and duration is short by AI
 
 module(..., package.seeall)
 
@@ -55,18 +54,15 @@ local function updateTweens(event)
   local t = savedTime
   savedTime = event.time / 1000
   if pauseAll then
+    print("pauseAll")
     return
   end
   local offset = savedTime - t
   local savedTweensCopy = copyTable(savedTweens)
   for i = 1, #savedTweensCopy do
     local tween = savedTweensCopy[i]
-    if tween.position ~= nil and offset ~= nil then
-      local newPosition = tween.position + offset
-      if newPosition > tween.duration then
-        newPosition = tween.duration -- Clamp to duration
-      end
-      tween:setPosition(newPosition)
+    if (tween.position ~= nil and offset ~= nil) then
+      tween:setPosition(tween.position + offset)
     end
   end
 end
@@ -346,7 +342,6 @@ function new(target, duration, values, props)
   --print(tween.breadAnchor)
 
   function tween:play()
-    -- print("@@@@@@@ play")
     if self.isPlaying then
       return
     end
@@ -355,7 +350,7 @@ function new(target, duration, values, props)
       -- crumbs[i].alpha = 1
     end
     if self.position == nil or self.repeatCount ~= 0 and self.position >= self.repeatCount * self.duration then
-      -- print("reached the end, reset.")
+      print("reached the end, reset.")
       self.inited = false
       self.positionOld = 0
       self.calculatedPosition = 0
@@ -406,50 +401,53 @@ function new(target, duration, values, props)
     end
   end
 
+  local useShortDuration = false
   function tween:setPosition(value)
-    -- Calculate the percentage complete (0-1) and ensure at least 10 steps
-    local percent = value / self.duration
-    local stepSize = 1/10  -- Ensure at least 10 visible steps
+    if useShortDuration then
+      -- Calculate the percentage complete (0-1) and ensure at least 10 steps
+      local percent = value / self.duration
+      local stepSize = 1/10  -- Ensure at least 10 visible steps
 
-    -- If the jump is too large, break it into smaller steps
-    if (percent - self.lastPercent > stepSize) and percent < 3 then
-        -- Use intermediate steps
-        value = self.lastPercent * self.duration + stepSize * self.duration
-        self.lastPercent = self.lastPercent + stepSize
-    else
-        self.lastPercent = percent
-    end
+      -- If the jump is too large, break it into smaller steps
+      if (percent - self.lastPercent > stepSize) and percent < 3 then
+          -- Use intermediate steps
+          value = self.lastPercent * self.duration + stepSize * self.duration
+          self.lastPercent = self.lastPercent + stepSize
+      else
+          self.lastPercent = percent
+      end
 
-    -- Continue with existing code...
-    if self.duration == 0 then
-        self.ratio = 1
-        self.calculatedPosition = self.duration
-        if not self.inited then
-            init(self)
-        end
-        for key, v in pairs(self.values) do
-            local initVal = self.initValues[key]
-            local rangeVal = self.rangeValues[key]
-            if initVal ~= nil and rangeVal ~= nil then
-                local val = initVal + rangeVal * self.ratio
-                self.target[key] = val
-            end
-        end
-        if not self.suppressEvents then
-            if self.onChange then
-                self.onChange(self)
-            end
-        end
-        self:pause()
-        if self.onComplete then
-            self.onComplete(self)
-        end
-        return
-    end
+      -- Continue with existing code...
+      if self.duration == 0 then
+          self.ratio = 1
+          self.calculatedPosition = self.duration
+          if not self.inited then
+              init(self)
+          end
+          for key, v in pairs(self.values) do
+              local initVal = self.initValues[key]
+              local rangeVal = self.rangeValues[key]
+              if initVal ~= nil and rangeVal ~= nil then
+                  local val = initVal + rangeVal * self.ratio
+                  self.target[key] = val
+              end
+          end
+          if not self.suppressEvents then
+              if self.onChange then
+                  self.onChange(self)
+              end
+          end
+          self:pause()
+          if self.onComplete then
+              self.onComplete(self)
+          end
+          return
+      end
 
-    -- Handle very short durations
-    if value >= self.duration then
-        value = self.duration
+      -- Handle very short durations
+      if value >= self.duration then
+          value = self.duration
+      end
     end
 
     self.positionOld = self.position
@@ -458,60 +456,123 @@ function new(target, duration, values, props)
 
     local maxPosition = self.repeatCount * self.duration
     if self.reflect then
-        maxPosition = maxPosition * 2
+      maxPosition = maxPosition * 2
     end
+    -- print(type(value), type(maxPosition), self.repeatCount)
     local hasEnded = value >= maxPosition and self.repeatCount > 0
     if hasEnded then
-        self.position = maxPosition
-        if self.reflect and (self.repeatCount % 2 == 0) then
-            self.calculatedPosition = 0
-        else
-            self.calculatedPosition = self.duration
+      -- print("hasEnded", value,maxPosition, self.repeatCount )
+      if self.calculatedPositionOld == maxPosition then
+      -- print("self.calculatedPositionOld == maxPosition")
+      end
+      self.position = maxPosition
+      if self.reflect and (self.repeatCount % 2 == 0) then
+        print("self.reflect and self.repeatCount % 2 == 0")
+        self.calculatedPosition = 0
+      else
+        self.calculatedPosition = self.duration
+      end
+
+      self:pause()
+
+      if self.nextTween then
+        self.nextTween:play()
+      else
+        -- print("no nextTween")
+      end
+      if not self.suppressEvents then
+        if self.onComplete ~= nil then
+          self.onComplete(self)
         end
-        self:pause()
-        if self.nextTween then
-            self.nextTween:play()
-        end
-        if not self.suppressEvents and self.onComplete then
-            self.onComplete(self)
-        end
+      end
     else
-        self.position = value
-        if self.position < 0 then
-            self.calculatedPosition = 0
-        else
-            self.calculatedPosition = self.position % self.duration
+      self.position = value
+      if self.position < 0 then
+        self.calculatedPosition = 0
+      else
+        self.calculatedPosition = self.position % self.duration
+      end
+
+      if self.reflect and math.floor(self.position / self.duration) % 2 ~= 0 then
+        -- print("not ended, self.reflect and self.repeatCount % 2 == 0")
+        self.calculatedPosition = self.duration - self.calculatedPosition
+      end
+
+      -- Flip
+      local _scaleX = self.values.xScale or 1.0
+      local _scaleY = self.values.YScale or 1.0
+      if not self.pathAnim then
+        if self.reflect and self.xSwipe and math.floor(self.position / self.duration) % 2 ~= 0 then
+          self:forceValue("xScale", -_scaleX)
+        elseif self.reflect and self.xSwipe then
+          self:forceValue("xScale", _scaleX)
         end
-        if self.reflect and math.floor(self.position / self.duration) % 2 ~= 0 then
-            self.calculatedPosition = self.duration - self.calculatedPosition
+        if self.reflect and self.ySwipe and math.floor(self.position / self.duration) % 2 ~= 0 then
+          self:forceValue("yScale", -_scaleY)
+        elseif self.reflect and self.ySwipe then
+          self:forceValue("yScale", _scaleY)
         end
-        if self.duration == 0 then
-            self.ratio = 1
-        else
-            if self.ease then
-                self.ratio = self.ease(self.calculatedPosition / self.duration, 0, 1, 1)
-            elseif self.transitionEase then
-                self.ratio = self.transitionEase(self.calculatedPosition, self.duration, 0, 1)
+      else
+        if
+          self.reflect and self.xSwipe and math.floor(self.position / self.duration) % 2 ~= 0 and
+            self.values.rotation == 0
+         then
+          self:forceValue("xScale", -_scaleX)
+        elseif self.reflect and self.xSwipe then
+          self:forceValue("xScale", _scaleX)
+        end
+        if
+          self.reflect and self.ySwipe and math.floor(self.position / self.duration) % 2 ~= 0 and
+            self.values.rotation == 0
+         then
+          self:forceValue("yScale", -_scaleY)
+        elseif self.reflect and self.ySwipe then
+          self:forceValue("yScale", _scaleY)
+        end
+      end
+      --
+      -- Ratio
+      if self.duration == 0 and self.position >= 0 then
+        self.ratio = 1
+      else
+        if self.ease ~= nil then
+          self.ratio = self.ease(self.calculatedPosition / self.duration, 0, 1, 1)
+        elseif self.transitionEase ~= nil then
+          self.ratio = self.transitionEase(self.calculatedPosition, self.duration, 0, 1)
+        end
+      end
+
+      if  self.target and (self.position >= 0 or self.positionOld >= 0) and self.calculatedPosition ~= self.calculatedPositionOld then
+        if not self.inited then
+          init(self)
+        end
+
+        for key, v in pairs(values) do
+          local initVal = self.initValues[key]
+          local rangeVal = self.rangeValues[key]
+          if (initVal ~= nil and rangeVal ~= nil and self.ratio ~= nil) then
+            local val = initVal + rangeVal * self.ratio
+            self.target[key] = val
+            -- print(self.target.name, key, val)
+            --
+            -- 2.3 breadcrumbs
+            if self.breadcrumb and value > 0 and value < maxPosition - 1 then
+              numCrumbs = numCrumbs + 1
+              self:playBreadCrumbs(target, value, maxPosition, numCrumbs)
             end
+          --self.target[i] = val
+          --target:toFront()
+          end
         end
-        if self.target and (self.position >= 0 or self.positionOld >= 0) and self.calculatedPosition ~= self.calculatedPositionOld then
-            if not self.inited then
-                init(self)
-            end
-            for key, v in pairs(self.values) do
-                local initVal = self.initValues[key]
-                local rangeVal = self.rangeValues[key]
-                if initVal ~= nil and rangeVal ~= nil and self.ratio ~= nil then
-                    local val = initVal + rangeVal * self.ratio
-                    self.target[key] = val
-                end
-            end
+      end
+
+      if not self.suppressEvents then
+        if self.onChange ~= nil then
+          self.onChange(self)
         end
-        if not self.suppressEvents and self.onChange then
-            self.onChange(self)
-        end
+      end
     end
-end
+  end -- end of setPosition()
 
   function tween:playBreadCrumbs(target, value, maxPosition, numCrumbs)
     local xPos, yPos
@@ -643,13 +704,9 @@ end
   --
   resetValues(tween, values)
   --
-  if tween.autoPlay then
-    tween:play()
+  if tween.duration == 0 and tween.delay == 0 and tween.autoPlay then
+    tween:setPosition(0)
   end
-
-  -- if tween.duration == 0 and tween.delay == 0 and tween.autoPlay then
-  --   tween:setPosition(0)
-  -- end
   --
   return tween
 end

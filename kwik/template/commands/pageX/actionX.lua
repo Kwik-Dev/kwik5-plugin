@@ -42,7 +42,7 @@ function ActionCommand:new()
       {{/resume}}
       {{#play}}
         obj = UI.animations["{{target}}"]
-        AC.Animation:play(obj) --  {{index}}
+        AC.Animation:play(obj)
       {{/play}}
       {{#playRandom}}
       AC.Animation:playRandom(UI, {{playOnce}}, "{{filter}}")
