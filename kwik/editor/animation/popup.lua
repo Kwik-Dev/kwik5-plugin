@@ -1,6 +1,8 @@
 local M = {}
 local group = require(kwikGlobal.ROOT.."extlib.com.gieson.PopUp") -- this is display.newGroup()
 
+local editorWidth, editorHeight = (960 - 480)/2, (590 - 320)/2
+
 local transitionTime = 500
 --local transitionKillerOff = nil
 -- Added mouse over support
@@ -38,9 +40,17 @@ function M:tap(event, target)
         self.pointA.activeEntryX.field.text = self.bodyName..".x" .. getValue(self.pointA.newX)
         self.pointA.activeEntryY.field.text = self.bodyName ..".y" ..getValue(self.pointA.newY)
       else
-        -- print(self.pointA.newX, self.pointA.newY)
-        self.pointA.activeEntryX.text = self.pointA.oriX
-        self.pointA.activeEntryY.text = self.pointA.oriY
+        -- print( self.pointA.oriX,  self.pointA.oriX, self.pointA.newX, self.pointA.newY)
+        if self.pointA.newX == nil then
+          self.pointA.activeEntryX.text = self.pointA.oriX - editorWidth
+        else
+          self.pointA.activeEntryX.text = self.pointA.newX - editorWidth
+        end
+        if self.pointA.newY == nil then
+          self.pointA.activeEntryY.text = self.pointA.oriY - editorHeight
+        else
+          self.pointA.activeEntryY.text = self.pointA.newY - editorHeight
+        end
       end
     end
   else -- cancel
@@ -82,15 +92,15 @@ local function createButton(params)
   return obj
 end
 
-function M:pos(theX, theY)
+function M:pos(theX, theY) -- pos from dragger:onDown, pass it to Popup
   group:pos(theX,theY)
 end
 
-function M:on(theX, theY, useMulti)
+function M:on(theX, theY, useMulti) -- on from dragger:onDown, pass it to Popup
   group:on(theX, theY, useMulti)
 end
 
-function M:text(theText)
+function M:text(theText) -- text from  dragger:onDown, pass it to Popup
   group:text(theText)
 end
 
@@ -110,13 +120,12 @@ function M:off(dragger)
   end
 end
 
-function M:onMove(pointA, x, y)
-  pointA.newX = x
-  pointA.newY = y
-  self.pointA = pointA
+function M:onMove( x, y)
+  self.pointA.newX = x
+  self.pointA.newY = y
 end
 
-M.new = function()
+M.new = function(pointA)
   local instance = {}
 
   local saveButton = createButton {
@@ -136,7 +145,9 @@ M.new = function()
   }
 
   instance.objs = {saveButton, cancelButton}
-  instance.pointA = nil -- Initialize this explicitly for tap event
+  instance.pointA = pointA -- Initialize this explicitly for tap event
+  -- print( pointA.oriX,  pointA.oriX, pointA.newX, pointA.newY)
+
   return setmetatable(instance, {__index = M})
 end
 
