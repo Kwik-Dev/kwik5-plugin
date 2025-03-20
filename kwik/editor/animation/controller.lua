@@ -78,7 +78,7 @@ function M:onShow(UI)
   if UI.editor.currentClass ~="path" then
     pathProps:hide()
   end
-  print("UI.editor.currentClass", UI.editor.currentClass)
+  -- print("UI.editor.currentClass", UI.editor.currentClass)
   if UI.editor.currentClass ~="filter" then
     filterProps:hide()
   end

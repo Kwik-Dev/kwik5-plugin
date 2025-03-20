@@ -20,9 +20,12 @@ function retObj:newDragger(params)
 	local imgStartPosX = 0
 	local imgStartPosY = 0
 
+  local editorWidth = params.editorWidth or 0
+  local editorHeight = params.editorHeight or 0
+
 	local function doPopup(touchData)
 		popup:pos(touchData.x, touchData.y)
-		popup:text("x: " .. tools:round(xPosReport, 2) .. "\n" .. "y: " .. tools:round(yPosReport, 2))
+		popup:text("x: " .. tools:round(xPosReport-editorWidth, 2) .. "\n" .. "y: " .. tools:round(yPosReport-editorHeight, 2))
 	end
 
 	function dragger:onRelease(touchData)

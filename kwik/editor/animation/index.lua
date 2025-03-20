@@ -46,6 +46,9 @@ M.width = 80
 M.height = 16
 
 function M:init(UI)
+  -- printKeys(UI.editor.editorTools)
+  -- UI.editor.editorTools["animation"] = self
+
   self.UI = UI
   self.group = display.newGroup()
   UI.editor.viewStore.animation = self.group

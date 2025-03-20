@@ -41,55 +41,67 @@ function M:setValueXY(x, y)
   -- self.oriX = y
 end
 ---
+local editorWidth, editorHeight = (960 - 480)/2, (590 - 320)/2
+---
 function M:setValue(fromOrTo, layerProps)
   if fromOrTo == nil then
     self.group.alpha = 0
   else
     -- The problem is here - we need to transform coordinates correctly
     local x, y = fromOrTo.x, fromOrTo.y
-
+    -- print(self.name, x, y)
+    -- print(debug.traceback())
+    -- self.x = x - editorWidth
+    -- self.y = y - editorHeight
     -- Get the actual transformed coordinates from the object
     -- This is how layer_image.lua calculates positions
-    local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight - 320
 
     if self.group then
       self.group.alpha = 1
 
-      -- Use the same transformation as in layer_image.lua
-      if layerProps and layerProps.x and layerProps.y then
-        -- Apply the same transformation to match object coordinates
-        self.group.x = x
-        self.group.y = y
-      else
-        self.group.x = x
-        self.group.y = y
-      end
+      self.group.x = x
+      self.group.y = y
+
+      -- -- Use the same transformation as in layer_image.lua
+      -- if layerProps and layerProps.x and layerProps.y then
+      --   -- Apply the same transformation to match object coordinates
+      --   self.group.x = x
+      --   self.group.y = y
+      -- else
+      --   self.group.x = x
+      --   self.group.y = y
+      -- end
     end
 
     -- print(self.name, "Position set:", self.group.x, self.group.y)
   end
 
-  if layerProps then
+  if layerProps and layerProps.x and layerProps.y then
     -- Store original position properly
     self.oriX = layerProps.x
     self.oriY = layerProps.y
-    -- print(self.name, "Original:", self.oriX, self.oriY)
   end
+  -- print(self.name, "Original:", self.oriX, self.oriY)
 end
 --
 function M:init(UI, x, y, width, height)
-  self.x = x or self.x
-  self.y = y or self.y
+  self.x = (x or self.x)
+  self.y = (y or self.y)
+  self.oriX = self.x
+  self.oriY = self.y
   self.width = width or self.width
   self.height = height or self.height
+  -- print("@@@@@",self, self.name, self.oriX, self.oriY, self.x, self.y)
+
 end
 --
 function M:create(UI)
     -- print("create", self.name)
     if self.x == nil then return end
     --
-    self.popup = popupMod.new()
-    self.popup.pointA = self
+    -- print("####", self, self.name, self.oriX,  self.oriX, self.x, self.y)
+    self.popup = popupMod.new(self)
+    -- self.popup.pointA = self
 
     self.objs = {}
     self.group = display.newGroup()
@@ -111,14 +123,16 @@ function M:create(UI)
         img = self.group,
         callback = function(x, y)
           -- if self.activeEntryX then -- for animation
-          --   -- print(self.name, "newDragger, callback")
+          --   print(self.name, "newDragger, callback")
           --   self.popup.activeEntryX = self.activeEntryX
           --   self.popup.activeEntryY = self.activeEntryY
           -- end
           --self.popup.pointA = self
-          self.popup:onMove(self, x, y)
+          self.popup:onMove(x, y)
         end,
-        popup = self.popup
+        popup = self.popup,
+        editorHeight = editorHeight,
+        editorWidth = editorWidth
     }
     self.group:insert(ptAdot)
     self.group:insert(ptAlabel
@@ -134,7 +148,13 @@ function M:create(UI)
     -- Position the point properly, ensuring it's centered on the target
     self.group.x = centerX + self.x
     self.group.y = centerY + self.y
+    -- print(self.name, "self.x y", self.x, self.y, self.oriX, self.oriY)
     -- print(self.name, "self.group.x y", self.group.x, self.group.y)
+    --
+    if self.group.x == 0 and self.group.y ==0 then
+      print("Waning: layerProps maybe missing in .lua")
+    end
+
 end
 --
 function M:didShow(UI) end

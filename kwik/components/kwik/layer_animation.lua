@@ -470,7 +470,7 @@ end
 function M:initAnimation(UI, layer, _onEndHandler)
   local config = require("config")
   if application.content.scale == "adaptive" then -- this means config is letterbox
-    print("application.content.scale", application.content.scale)
+    -- print("application.content.scale", application.content.scale)
     if self.from then
       self.from.x, self.from.y = convertPosition(self.from)
     end

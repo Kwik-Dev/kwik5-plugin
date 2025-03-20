@@ -400,7 +400,7 @@ local function getModule (book, page, layer, _type)
     pathMod = "App."..book..".components."..page ..".groups."..layer
   end
   --
-  print(pathMod)
+  -- print(pathMod)
   local mod = require(pathMod:gsub("/", "."))
   if not mod then
     print("Error", pattMod)
@@ -472,7 +472,7 @@ function M:updateAsset(text, asset)
 end
 
 function M:load(book, page, layer, class, isNew, asset, _type, suffix)
-  print("#load", book, page, layer, class, isNew, asset, _type, suffix)
+  -- print("#load", book, page, layer, class, isNew, asset, _type, suffix)
   -- the values are used in useClassEdtiorProps()
   self.page = page
   self.layer = layer
