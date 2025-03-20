@@ -455,19 +455,22 @@ function M:_init(layer)
 end
 
 local function convertPosition(t)
-  local editorWidth, editorHeight = (960 - display.contentWidth)/2, (590-display.contentHeight)/2
+  local editorWidth, editorHeight = (960 - 480)/2, (590-320)/2
+  -- local editorWidth, editorHeight = 960/2 - display.contentWidth/2, 590/2-display.contentHeight/2
   local mX, mY
   if t.x then
-    mX = t.x -editorWidth
+    mX = t.x + editorWidth
   end
   if t.y then
-    mY= t.y -editorHeight
+    mY= t.y + editorHeight
   end
   return mX, mY
 end
 --
 function M:initAnimation(UI, layer, _onEndHandler)
-  if UI.editor == nil then -- this means config is letterbox
+  local config = require("config")
+  if application.content.scale == "adaptive" then -- this means config is letterbox
+    print("application.content.scale", application.content.scale)
     if self.from then
       self.from.x, self.from.y = convertPosition(self.from)
     end
