@@ -80,7 +80,7 @@ end
 function M.createPage(book, _index, _page, _root, _weight)
   local root = _root or Solar2DPath
   local dst = root .. "/App/" .. book .. "/index.lua"
-  local tmplt = kwikGlobal.PATH.."template/index.lua"
+  local tmplt = kwikGlobal.PATH..".template/index.lua"
   local pages = {}
   local weight = _weight or 1 -- for book.index
   --
@@ -183,7 +183,7 @@ function M.copyPage(book, page, newName, _dst)
     end
   end
 
-  local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
+  local path = system.pathForFile(kwikGlobal.PATH..".template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
     if not file then
     print("ERROR: " .. errorString)
@@ -225,7 +225,7 @@ function M.removePages(book, pages, _dst)
     end
   end
 
-  local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
+  local path = system.pathForFile(kwikGlobal.PATH..".template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
     if not file then
     print("ERROR: " .. errorString)
