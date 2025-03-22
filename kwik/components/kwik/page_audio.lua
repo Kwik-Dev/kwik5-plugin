@@ -14,7 +14,7 @@ function M:create(UI)
   self.UI = UI
   --
   --
-  if self.audioHandle == nil then
+  if self.audioHandle == nil and props.filename and props.filename:len() > 0 then
     if props.folder then
       filename = props.folder .. "/" .. props.filename
     elseif self.language then
@@ -42,6 +42,8 @@ function M:create(UI)
   -- if a > UI.allAudios.kAutoPlay  then
   --   UI.allAudios.kAutoPlay = a
   -- end
+  else
+    print("Warning audio filename is missing", self.name)
   end
   --
 end
