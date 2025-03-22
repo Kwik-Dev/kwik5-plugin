@@ -2,6 +2,7 @@ local Command = {}
 local composer = require("composer")
 local App = require("controller.Application")
 -----------------------------
+local removeOff = true
 -----------------------------
 function Command:new()
 	local command = {}
@@ -18,7 +19,7 @@ function Command:new()
 			       if (event.type == "applicationSuspend")  then
 			          if (system.getInfo( "platform" ) == "Android")  then
 			              native.requestExit()
-			          else
+			          elseif removeOff then
 			              if nil~= composer.getScene(page1index) then
                       --print("kwik", "=== suspend remove  === ")
 			               composer.removeScene(page1index, true)
