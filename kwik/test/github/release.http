@@ -31,7 +31,7 @@ Content-Type: application/json
 }
 
 # 3 kwik5-sample-book, App/book to UXP's base-proj
-POST https://api.github.com/repos/kwiksher/kwik5-sample-book/actions/workflows/kwik-base-proj.yaml/dispatches
+POST https://api.github.com/repos/kwiksher/kwik5-sample-books/actions/workflows/kwik-base-proj.yaml/dispatches
 Authorization: token {{token}}
 Accept: application/vnd.github+json
 Content-Type: application/json
