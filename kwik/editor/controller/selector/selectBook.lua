@@ -13,7 +13,7 @@ local command = function (params)
 
 
   if UI.book ~= bookName then
-    print("@@@@", UI.book, bookName)
+    -- print("@@@@", UI.book, bookName)
 
     UI.editor:didHide(UI)
     UI.editor:destroy(UI)

@@ -98,10 +98,10 @@ local function resetPacakges()
 end
 
 Runtime:addEventListener("changeThisMug", function(event)
-  print("---------- changeThisMug -------------")
+  -- print("---------- changeThisMug -------------")
   local App = require(kwikGlobal.ROOT.."controller.Application")
   local app = App.get()
-  print (event.appName, event.gotoPage, app.props.appName, app.currentViewName)
+  -- print (event.appName, event.gotoPage, app.props.appName, app.currentViewName)
   --local gotoPage = "components." .. app.props.scenes[self.props.gotoPage]..".index"
   if event.appName == app.props.appName and event.gotoPage == app.props.gotoPage then
     print("not changeThisMug")
