@@ -110,9 +110,9 @@ M.new = function(_params, naviListener)
     event.target.instance:hide()
     if scene then
       if naviListener then
-        naviListener()
+        naviListener(scene)
       end
-      app:showView("scenes."..scene..".index")
+      app:showView("components."..scene..".index")
     end
     return true
   end
@@ -123,19 +123,42 @@ M.new = function(_params, naviListener)
     local scene = sceneList[i]
     local path = system.pathForFile(app.props.thumbDir..scene..".png", UI.props.systemDir)
     if  path then
-      menuTab[i] = display.newImageRect(app.props.thumbDir..scene..".png", UI.props.systemDir, thumbW, thumbH)
+      local obj =  display.newImage(app.props.thumbDir..scene..".png", 0, 0)
+      if obj.width > obj.height then
+        menuTab[i] = display.newImageRect(app.props.thumbDir..scene..".png", UI.props.systemDir, thumbW, thumbH)
+      else
+        menuTab[i] = display.newImageRect(app.props.thumbDir..scene..".png", UI.props.systemDir, thumbH, thumbW)
+      end
+      obj:removeSelf()
+      if currentPage ~= scene then
+        menuTab[i].scene = scene
+      else
+        menuTab[i]:setFillColor(1, 1, 1, 0.2)
+      end
     else
       print(scene .. " does not exist!")
-      menuTab[i] = display.newRect(0, 0, thumbW, thumbH)
+      -- menuTab[i] = display.newRect(0, 0, thumbW, thumbH)
+      local options = {
+          text = scene,
+          fontSize = 12,
+          font = native.systemFont,
+          --align = props.alignment,
+          x = 0,
+          y = 0,
+          width = thumbW,
+          height = thumbH
+        }
+      menuTab[i] = display.newText(options)
+      if currentPage ~= scene then
+        menuTab[i].scene = scene
+        menuTab[i]:setFillColor(0, 0, 0, 1)
+      else
+        menuTab[i]:setFillColor(0, 0, 0, 0.5)
+      end
     end
 
     menuTab[i].anchorX = 0
     menuTab[i].anchorY = 0.5
-    if currentPage ~= scene then
-      menuTab[i].scene = scene
-    else
-      menuTab[i]:setFillColor(1, 1, 1, 0.2)
-    end
     menuTab[i]:addEventListener("tap", menuItemTap)
 
     menuTab[i].instance = instance

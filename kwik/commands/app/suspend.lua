@@ -22,10 +22,10 @@ function Command:new()
 			          elseif removeOff then
 			              if nil~= composer.getScene(page1index) then
                       --print("kwik", "=== suspend remove  === ")
-			               composer.removeScene(page1index, true)
+			              --  composer.removeScene(page1index, true)
 			              end
 			              --print("kwik","==== suspend =====")
-    			          composer.gotoScene(page1index)
+    			          -- composer.gotoScene(page1index)
 			          end
 			       end
 			    end
