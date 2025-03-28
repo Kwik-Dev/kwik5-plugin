@@ -1,8 +1,9 @@
-#cd Solar2D
-cd /Users/ymmtny/Documents/GitHub/kwik-visual-code/test/base-proj/tmp
+@echo off
+REM Generated copy script by Kwik
+cd {{dst}}
 
-{{#.}}
+{{#cmd}}
 {{.}}
-{{/.}}
+{{/cmd}}
 
 exit
