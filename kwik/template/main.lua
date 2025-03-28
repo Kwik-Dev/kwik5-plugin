@@ -115,8 +115,9 @@ local function setPlugin(mode)
         -- print("dev")
         local scripts
         if isWindows then
+          print("You need to run as administrator",
+          'runas /user:Administrator "cmd /c mklink /D plugin ..\\..\\kwik5-plugin"')
           scripts = {
-            'mklink /D plugin ..\\..\\kwik5-plugin',
             'move '..src..'kwik '..src..'\\_kwik',
             'move '..src..'kwik.lua '..src..'\\_kwik.lua',
           }
