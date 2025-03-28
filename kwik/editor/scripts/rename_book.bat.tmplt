@@ -1,0 +1,6 @@
+@echo off
+
+cd {{dst}}
+copy {{newMain}} .
+move App\{{book}} App\{{newName}}
+exit
