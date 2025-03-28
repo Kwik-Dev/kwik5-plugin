@@ -31,8 +31,12 @@ M.split = function(str, pat)
    return t
 end
 
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
+--
 local COPY, MOVE, MKDIR
-if system.getInfo("platform") =="win32" then
+if isWindows then
    COPY = function(src, dst)
       local _src = src:gsub('/', '\\')
       local _dst = dst:gsub('/', '\\')

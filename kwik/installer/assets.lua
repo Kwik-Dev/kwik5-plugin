@@ -3,6 +3,9 @@ local parent = name:match("(.-)[^%.]+$")
 
 local json = require( "json" )
 local lustache = require (parent.."lustache")
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
 
 local M = {
   template={
@@ -82,7 +85,7 @@ function M:init()
 
 local function saveScript(filename, model)
   local ext = "command"
-  if platform == "win32" then
+  if isWindows then
     ext = "bat"
   end
   --
@@ -110,7 +113,7 @@ local function saveScript(filename, model)
       file:write(output)
       io.close(file)
     end
-    if platform == "win32" then
+    if isWindows then
       cmdFile = '"' .. path:gsub("/", "\\") .. '"'
     else
       cmdFile = path:gsub(" ", "\\ ")
@@ -123,7 +126,7 @@ end
 local function executeScript(filename, model)
   timer.performWithDelay( 500, function ()
     local cmd, cmdFile = saveScript(filename, model)
-    if platform == "win32" then
+    if isWindows then
       -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.ResourceDirectory))
       os.execute("copy " .. cmdFile .. " " .. system.pathForFile(kwikGlobal.PATH.."installer", system.ResourceDirectory))
       os.execute("cd " .. system.pathForFile(kwikGlobal.PATH.."installer", system.ResourceDirectory) .. " & start cmd /k call " .. cmd)

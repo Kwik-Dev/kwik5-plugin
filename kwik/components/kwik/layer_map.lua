@@ -18,10 +18,13 @@ function M:create(UI)
     options.height = layerProps.imageHeight
   end
   -- printKeys(options)
-
+  local archInfo = system.getInfo("architectureInfo")
+  local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                   archInfo == "IA64" or archInfo == "ARM"                 
+  
   if ( ( system.getInfo("environment") == "simulator"
     or system.getInfo("platform") == "macos"
-    or system.getInfo("platform") == "win32" ) ) then
+    or isWindows ) ) then
 
     options.text = "MapView is not supported. Use Android or iPhone/iPad"
     local obj = display.newText(options)

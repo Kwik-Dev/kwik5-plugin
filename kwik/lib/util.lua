@@ -4,7 +4,10 @@ local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
 local json     = require("json")
 
 local lfs = require( "lfs" )
-local isWindows = system.getInfo("platform") == "win32"
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
 
 function exports.pwd(path)
   return path:match("(.-)[^%.]+$")
@@ -270,7 +273,7 @@ local function newText(option)
 end
 
 local appFont
-if ( "android" == system.getInfo( "platform" ) or "win32" == system.getInfo( "platform" ) ) then
+if ( "android" == system.getInfo( "platform" ) or isWindows ) then
   appFont = native.systemFont
 else
   -- appFont = "HelveticaNeue-Light"
