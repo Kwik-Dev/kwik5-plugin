@@ -3,6 +3,9 @@
 ---------------------------------------------------------------------------------------
 
 local widget = require( "widget" )
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
 
 local M = {}
 
@@ -54,7 +57,7 @@ function M:newUI( options )
 
 	-- Check system for font selection
 	local useFont
-	if ( "android" == system.getInfo( "platform" ) or "win32" == system.getInfo( "platform" ) ) then
+	if ( "android" == system.getInfo( "platform" ) or isWindows ) then
 		useFont = native.systemFont
 	else
 		useFont = "HelveticaNeue-Light"

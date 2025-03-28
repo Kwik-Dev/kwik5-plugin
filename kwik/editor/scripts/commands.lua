@@ -4,7 +4,9 @@ local json = require("json")
 local lfs = require("lfs")
 local lustache = require "extlib.lustache"
 local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
-local platform = system.getInfo("platformName")
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
 local util = require(kwikGlobal.ROOT.."editor.util")
 local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
@@ -13,7 +15,7 @@ local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
 
 local function saveScript(filename, model)
   local ext = "command"
-  if platform == "win32" then
+  if isWindows then
     ext = "bat"
   end
   --
@@ -41,7 +43,7 @@ local function saveScript(filename, model)
       file:write(output)
       io.close(file)
     end
-    if platform == "win32" then
+    if isWindows then
       cmdFile = '"' .. path:gsub("/", "\\") .. '"'
     else
       cmdFile = path:gsub(" ", "\\ ")
@@ -54,7 +56,7 @@ end
 local function executeScript(filename, model)
   timer.performWithDelay( 500, function ()
     local cmd, cmdFile = saveScript(filename, model)
-    if platform == "win32" then
+    if isWindows then
       -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.TemporaryDirectory))
       os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
       os.execute("cd " .. system.pathForFile("..\\", system.TemporaryDirectory) .. " & start cmd /k call " .. cmd)
@@ -123,7 +125,7 @@ function M.createPage(book, _index, _page, _root, _weight)
   newPageIndex = system.pathForFile(newPageIndex, system.TemporaryDirectory)
 
 
-  if platform == "win32" then
+  if isWindows then
     newPageIndex = '"' .. newPageIndex:gsub("/", "\\") .. '"'
     newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
   else
@@ -254,7 +256,7 @@ function M.removePages(book, pages, _dst)
   --
   --
   local  root, commands = M.deleteFiles(files)
-  if platform == "win32" then
+  if isWindows then
     newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
   else
     newIndex = newIndex:gsub(" ", "\\ ")
@@ -269,7 +271,7 @@ function M.removePages(book, pages, _dst)
   end
   table.insert(model, {file = "App/"..book.."/index.lua"})
   local cmd, cmdFile = saveScript("undo_lua.", {dst = _dst or Solar2DPath, files = model})
-  if platform == "win32" then
+  if isWindows then
     os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.ResourceDirectory))
   else
     os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.ResourceDirectory))
@@ -294,7 +296,7 @@ local function backupFiles(files, _dst)
       local dir = util.getPath(files[i])
       local dst = files[i]
       local tmp
-      if platform == "win32" then
+      if isWindows then
         dst = '"' .. dst:gsub("/", "\\") .. '"'
         entries[#entries + 1] = {file = tmp}
       else
@@ -308,7 +310,7 @@ local function backupFiles(files, _dst)
   end
   if #entries > 0 then
     local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = entries})
-    if platform == "win32" then
+    if isWindows then
       -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.ResourceDirectory))
       os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.ResourceDirectory))
     else
@@ -334,7 +336,7 @@ local function copyFiles(files, _dst)
     local dir = util.getPath(files[i])
     local dst = files[i]
     local tmp
-    if platform == "win32" then
+    if isWindows then
       tmp = "copy " .. src .. " " .. dst
       tmp = '"' .. tmp:gsub("/", "\\") .. '"'
       commands[#commands + 1] = tmp
@@ -407,7 +409,7 @@ local function renameInIndex(book, page, oldName, newName, _dst)
     nfile = nil
   end
 
-  if platform == "win32" then
+  if isWindows then
     newFile = '"' .. newFile:gsub("/", "\\") .. '"'
   else
     newFile = newFile:gsub(" ", "\\ ")
@@ -951,7 +953,7 @@ local function deleteFiles(files, _dst)
     local dir = util.getPath(files[i])
     local dst = files[i]
     local tmp
-    if platform == "win32" then
+    if isWindows then
       tmp = "del " .. src .. " " .. dst
       tmp = '"' .. tmp:gsub("/", "\\") .. '"'
       commands[#commands + 1] = tmp

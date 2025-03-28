@@ -1,7 +1,9 @@
 local AC = require("commands.kwik.actionCommand")
 --
 local tfd = require("plugin.tinyfiledialogs")
-local isWindows = system.getInfo("platform") == "win32"
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+								 archInfo == "IA64" or archInfo == "ARM"                 
 local userHomeDocumentsPath = isWindows and "%HOMEPATH%\\Documents\\" or os.getenv("HOME")
 local lfs = require( "lfs" )
 local util = require(kwikGlobal.ROOT.."lib.util")
