@@ -17,6 +17,8 @@ local M = {
       end
     end
 
+    set("book", "landscape")
+
     set("animation", "linear")
     set("animation", "path_animation")
 

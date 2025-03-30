@@ -1,4 +1,7 @@
 -- https://forums.solar2d.com/t/draw-with-finger-and-calculate-an-ellipse-from-the-points/351387/3
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
 
 
 M = {}
@@ -157,13 +160,24 @@ function M.drawRect(UI, listener)
     M.altDown = false
     M.controlDown = false
     M.shiftDown = false
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      print("shape", message)
-      M.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      M.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      M.shiftDown = true
+    if isWindows then
+      if event.phase == "down" then
+        -- print("shape", message)
+        M.altDown = event.isCtrlDown and event.isShiftDown
+      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+        M.controlDown = true
+      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+        M.shiftDown = true
+      end
+    else
+      if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+        print("shape", message)
+        M.altDown = true
+      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+        M.controlDown = true
+      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+        M.shiftDown = true
+      end
     end
     -- print("controlDown", M.controlDown)
   end
@@ -452,13 +466,24 @@ function M.drawText(UI, listener)
     M.altDown = false
     M.controlDown = false
     M.shiftDown = false
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      -- print(message)
-      M.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      M.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      M.shiftDown = true
+    if isWindows then
+      if event.phase == "down" then
+        -- printKeys(event)
+        M.altDown = event.isCtrlDown and event.isShiftDown
+      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+        M.controlDown = true
+      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+        M.shiftDown = true
+      end  
+    else
+      if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+        -- print(message)
+        M.altDown = true
+      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+        M.controlDown = true
+      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+        M.shiftDown = true
+      end
     end
     -- print("controlDown", M.controlDown)
   end

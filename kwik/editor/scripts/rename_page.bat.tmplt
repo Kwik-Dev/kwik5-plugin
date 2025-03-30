@@ -1,6 +1,6 @@
 @echo off
 
-cd {{dst}}
+cd "{{dst}}"
 copy "{{newIndex}}" App\{{book}}\
 move App\{{book}}\assets\images\{{page}} App\{{book}}\assets\images\{{newName}}
 move App\{{book}}\commands\{{page}} App\{{book}}\commands\{{newName}}

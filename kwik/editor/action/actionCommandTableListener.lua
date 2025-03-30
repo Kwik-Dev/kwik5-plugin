@@ -1,6 +1,10 @@
 local M = {}
 M.name = ...
 
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
+
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 
 function M:onKeyEvent(event)
@@ -9,13 +13,24 @@ function M:onKeyEvent(event)
   -- for k, v in pairs(event) do print(k, v) end
   self.altDown = false
   self.controlDown = false
-  if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-    -- print(message)
-    self.altDown = true
-  elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-    self.controlDown = true
-  elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-    self.shiftDown = true
+  if isWindows then
+    if event.phase == "down" then
+      -- printKeys(event)
+      self.altDown = event.isCtrlDown and event.isShiftDown
+    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+      self.controlDown = true
+    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+      self.shiftDown = true
+    end
+  else
+    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+      -- print(message)
+      self.altDown = true
+    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+      self.controlDown = true
+    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+      self.shiftDown = true
+    end
   end
   -- print("controlDown", self.controlDown)
 end

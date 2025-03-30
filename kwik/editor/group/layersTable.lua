@@ -8,6 +8,9 @@ local util = require(kwikGlobal.ROOT.."lib.util")
 
 -- local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
 
 
 local option, newText = util.newTextFactory{
@@ -36,15 +39,24 @@ end
 
 local function onKeyEvent(event)
   -- Print which key was pressed down/up
+  -- print("onKeyEvent")
+  --
   local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-  --for k, v in pairs(event) do print(k, v) end
-  if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-    -- print("group", message)
-    M.altDown = true
-  elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-    M.controlDown = true
-  elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-    M.shiftDown = true
+    
+  if isWindows then
+    -- Set altDown to true if both Ctrl and Shift are pressed
+    if event.phase == "down" then
+      M.altDown = event.isCtrlDown and event.isShiftDown
+    else
+      M.altDown = false
+    end
+  else
+    -- Original Alt key handling for non-Windows platforms
+    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+      M.altDown = true
+    elseif (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "up" then
+      M.altDown = false
+    end
   end
 end
 
@@ -234,10 +246,12 @@ end
 
 
 function M:didShow(UI)
+  print("didShow")
   Runtime:addEventListener("key", onKeyEvent)
 end
 --
 function M:didHide(UI)
+  print("didHide")
   Runtime:removeEventListener("key", onKeyEvent)
 end
 --

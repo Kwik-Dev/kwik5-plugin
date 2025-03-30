@@ -48,8 +48,9 @@ if isWindows then
     table.insert(M.commands, 'xcopy "'..src..'" "'..dst..'" /s/q')
    end
    MKDIR = function(path)
-    local _path = pathc:gsub('/', '\\')
-    table.insert(M.commands, 'mkdir "'.._path..'"')
+    local _path = path:gsub('/', '\\')
+    -- Use md instead of mkdir and ensure it creates all intermediate directories
+    table.insert(M.commands, 'if not exist "'.. _path ..'" md "'.. _path ..'" 2>nul')
    end
 
 elseif system.getInfo("platform") == "macos" then

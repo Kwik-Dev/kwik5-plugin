@@ -5,6 +5,10 @@ local tools = require ("extlib.com.gieson.Tools")
 local json = require("json")
 local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
+
 function M:setActiveEntry(obj)
   self.activeEntry = obj
   local value = editorUtil.split(obj.text, ",") -- 0, 1920, 0, 1280
@@ -95,13 +99,24 @@ function M:drawRect()
     self.altDown = false
     self.controlDown = false
     self.shiftDown = false
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      print("shape", message)
-      self.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      self.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      self.shiftDown = true
+    if isWindows then
+      if event.phase == "down" then
+        -- printKeys(event)
+        self.altDown = event.isCtrlDown and event.isShiftDown
+      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+        self.controlDown = true
+      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+        self.shiftDown = true
+      end  
+    else
+      if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+        print("shape", message)
+        self.altDown = true
+      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+        self.controlDown = true
+      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+        self.shiftDown = true
+      end
     end
     -- print("controlDown", self.controlDown)
   end

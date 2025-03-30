@@ -315,7 +315,7 @@ end
 
 function exports.newTextField(option)
   		-- Create native text field
-      textField = native.newTextField( option.x, option.y, option.width, option.height )
+      local textField = native.newTextField( option.x, option.y, option.width, option.height )
       textField.font = native.newFont( appFont,option.fontSize )
       --textField:resizeFontToFitHeight()
       --textField:setReturnKey( "done" )
@@ -324,7 +324,12 @@ function exports.newTextField(option)
         -- print("userInput")
       end )
       --native.setKeyboardFocus( textField )
-      textField.text = option.text
+      if type(option.text) == "string" then
+        textField.text = option.text
+      else
+        textField.text = ""
+        -- print(debug.traceback("textField.text is not a string"))
+      end
       if option.parent then
         option.parent:insert(textField)
       end

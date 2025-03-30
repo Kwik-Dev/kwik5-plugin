@@ -647,7 +647,7 @@ function M:setCurve(pathPoints, _closed, _pause)
     pathCurve[#pathCurve + 1] = closed4
   end
   local json = require("json")
-  print(json.encode(pathCurve))
+  --print(json.encode(pathCurve))
   return pathCurve
 end
 ---------------------------
