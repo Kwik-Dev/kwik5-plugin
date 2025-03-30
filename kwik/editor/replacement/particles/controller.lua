@@ -99,7 +99,7 @@ end
 function M:setValue(decoded, index, template)
   if decoded == nil then print("## Error setValue ##") return end
   if not template then
-    print(json.encode(decoded[index]))
+    --print(json.encode(decoded[index]))
     selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     classProps:setValue(decoded[index].properties)
     -- -- breadcrumbs:setValue(decoded[index].breadcrumbs)

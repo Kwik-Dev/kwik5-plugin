@@ -32,6 +32,8 @@ local function saveScript(filename, model)
     output = lustache:render(contents, model)
     output = output:gsub("&#39;", '"')
     output = output:gsub("&#x2F;", "/")
+    -- for win
+    output = output:gsub("&quot;", '"')
 
     local path = system.pathForFile(cmd, system.TemporaryDirectory)
     --print(path)
@@ -57,9 +59,10 @@ local function executeScript(filename, model)
   timer.performWithDelay( 500, function ()
     local cmd, cmdFile = saveScript(filename, model)
     if isWindows then
-      -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.TemporaryDirectory))
+      print("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
+      print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. ' & start "" /b cmd /c /k call ' .. cmd)
       os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
-      os.execute("cd " .. system.pathForFile("..\\", system.TemporaryDirectory) .. " & start cmd /k call " .. cmd)
+      os.execute("cd " .. system.pathForFile("", system.TemporaryDirectory) .. ' & start "" /b cmd /c /k call ' .. cmd)
     else
       print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
       os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
@@ -295,10 +298,9 @@ local function backupFiles(files, _dst)
       --local dst = system.pathForFile(nil, system.ResourceDirectory )
       local dir = util.getPath(files[i])
       local dst = files[i]
-      local tmp
       if isWindows then
         dst = '"' .. dst:gsub("/", "\\") .. '"'
-        entries[#entries + 1] = {file = tmp}
+        entries[#entries + 1] = {file = dst}
       else
         src = src:gsub(" ", "\\ ")
         dst = dst:gsub(" ", "\\ ")
@@ -337,8 +339,17 @@ local function copyFiles(files, _dst)
     local dst = files[i]
     local tmp
     if isWindows then
-      tmp = "copy " .. src .. " " .. dst
-      tmp = '"' .. tmp:gsub("/", "\\") .. '"'
+      local dirPath = dst:gsub("/", "\\")
+      local dirFolder = util.getPath(dirPath)
+      
+      -- Create a single command that creates directory structure recursively
+      -- The /s option in md (mkdir) creates all intermediate directories if they don't exist
+      if dirFolder and dirFolder ~= "" then
+        commands[#commands + 1] = "if not exist \"" .. dirFolder .. "\" md \"" .. dirFolder .. "\" 2>nul"
+      end
+      
+      tmp =  '"' .. src .. '"  "' .. dst..'"'
+      tmp = "copy " ..tmp:gsub("/", "\\")
       commands[#commands + 1] = tmp
     else
       src = src:gsub(" ", "\\ ")

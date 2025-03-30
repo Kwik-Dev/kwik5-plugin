@@ -366,13 +366,13 @@ function M:gotoLastSelection(_props)
     -- Read data from file
     local contents = file:read("*a")
     -- Output the file contents
-    print( "Contents of " .. path .. "\n" .. contents )
+    --print( "Contents of " .. path .. "\n" .. contents )
     -- Close the file handle
     io.close(file)
     props = json.decode(contents)
     -- check it
     if props.page == nil or not util.isDir(props.book .. "/components/" .. props.page) then
-      print("gotoLastSelection page is null", "App/" .. (props.book or "") .. "/components/" .. (props.page or ""))
+      --print("gotoLastSelection page is null", "App/" .. (props.book or "") .. "/components/" .. (props.page or ""))
       props.book = nil
     end
   end

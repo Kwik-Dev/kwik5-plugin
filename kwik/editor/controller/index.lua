@@ -449,7 +449,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
 end
 
 function M:mergeAsset(model, asset)
-   print(json.encode(asset))
+   --print(json.encode(asset))
    model.properties["file"] = asset.name
    model.properties["folder"] = asset.path
 

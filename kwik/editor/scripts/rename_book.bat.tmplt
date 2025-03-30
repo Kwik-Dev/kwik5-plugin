@@ -1,6 +1,6 @@
 @echo off
 
-cd {{dst}}
+cd "{{dst}}"
 copy {{newMain}} .
 move App\{{book}} App\{{newName}}
 exit

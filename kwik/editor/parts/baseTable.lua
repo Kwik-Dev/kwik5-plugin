@@ -13,6 +13,10 @@ local util = require(kwikGlobal.ROOT.."lib.util")
 local classProps = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local debugName = "_groupTable"
 
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
+
 M.x       = 100
 M.y       = 66 -- 44
 M.marginX = 74
@@ -46,18 +50,32 @@ local function onKeyEvent(self, event)
   -- for k, v in pairs(event) do print(k, v) end
   self.altDown = false
   self.controlDown = false
-  if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-    -- print("baseTable", self.name, message)
-    self.altDown = true
-  elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-    self.controlDown = true
-  elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-    self.shiftDown = true
-  end
+  if isWindows then
+    -- Set altDown to true if both Ctrl and Shift are pressed
+    if event.phase == "down" then
+      -- printKeys(event)
+      self.altDown = event.isCtrlDown and event.isShiftDown
+    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+      self.controlDown = true
+    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+      self.shiftDown = true
+    end
+    -- print("Alt key pressed: ".. self.name..":".. tostring(M.altDown), event.phase)
+  else
+    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+      -- print("baseTable", self.name, message)
+      self.altDown = true
+    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+      self.controlDown = true
+    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+      self.shiftDown = true
+    end
+end
   -- print("controlDown", M.controlDown)
 end
 --
 function M:isAltDown()
+  -- print(self.name, "altDown", self.altDown)
     return self.altDown
 end
 --
@@ -422,14 +440,14 @@ end
 --
 function M:didShow(UI)
   self.UI = UI
-  -- print(self.name, "didShow")
+  print(self.name, "didShow")
   self.keyListener = function(event) onKeyEvent(self, event)end
   Runtime:addEventListener("key", self.keyListener)
 end
 
 --
 function M:didHide(UI)
-  -- print(self.name, "didHide")
+  print(self.name, "didHide")
   Runtime:removeEventListener("key", self.keyListener)
 end
 
