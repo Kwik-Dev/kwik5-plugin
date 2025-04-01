@@ -3,8 +3,9 @@ REM Generated backup script by Kwik
 cd "{{dst}}"
 
 {{#files}}
-if exist {{file}} (
-    copy {{file}} {{file}}.bak
+set LUA_PATH={{file}}
+if exist %LUA_PATH% (
+    copy %LUA_PATH% %LUA_PATH%.bak
 )
 {{/files}}
 

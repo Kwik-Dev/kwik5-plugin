@@ -9,6 +9,11 @@ local lib = {}
 if pluginPath == "plugin" then
   lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
 end
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                   archInfo == "IA64" or archInfo == "ARM"                 
+  
 ---
 -- Global
 kwikGlobal = {}
@@ -217,12 +222,13 @@ lib.useGradientBackground = function(_num)
 end
 
 lib.restore = function()
-  --restore = true
-  -- if restore then
-  --   os.execute("cd " .. system.pathForFile("../", system.ResourceDirectory) .. "; source undo_lua.command")
-  --   return
-  -- end
-  native.requestExit()
+  if isWindows  then
+    os.execute('call "' .. system.pathForFile("undo_lua.bat", system.TemporaryDirectory) .. '"')
+  else
+    os.execute("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source undo_lua.command")
+  end
+  -- native.requestExit()
+  return true
 end
 
 lib.autoUpdate = function()
