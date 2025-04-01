@@ -93,10 +93,10 @@ function M:didShow(UI)
 
   self.timer = timer.performWithDelay( 1000, upTimeHandler, self.countValue + 1 )
   if not self.properties.autoPlay then
-    print("@@@@ Pause")
+    -- print("@@@@ Pause")
     timer.pause( self.timer )
   end
-  UI.timers[prop.target.."_counter"]  = self.timer
+  UI.timers[props.target.."_counter"]  = self.timer
 end
 
 M.set = function(instance)

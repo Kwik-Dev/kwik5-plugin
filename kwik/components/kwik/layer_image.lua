@@ -23,7 +23,7 @@ function M:setProps(layerProps)
   self.oriAlpha  = layerProps.alpha
   --
   if layerProps.type then
-    self.imagePath = layerProps.name.."." .. layerProps.type
+    -- self.imagePath = layerProps.name.."." .. layerProps.type
     self.imageName = "/"..layerProps.name.."." ..layerProps.type
   end
   --
