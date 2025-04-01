@@ -14,12 +14,14 @@ local currentScript
 local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
 
 local function saveScript(filename, model)
+  -- print("saveScript")
   local ext = "command"
   if isWindows then
     ext = "bat"
   end
   --
   local path = system.pathForFile(kwikGlobal.PATH.."editor/scripts/" .. filename .. ext .. ".tmplt", system.ResourceDirectory)
+  -- print("", path)
   local file, errorString = io.open(path, "r")
   local cmd = filename .. ext -- create_book.command
   local cmdFile
@@ -30,10 +32,12 @@ local function saveScript(filename, model)
     local contents = file:read("*a")
     io.close(file)
     output = lustache:render(contents, model)
+    -- print(output)
     output = output:gsub("&#39;", '"')
     output = output:gsub("&#x2F;", "/")
     -- for win
     output = output:gsub("&quot;", '"')
+    output = output:gsub("&gt;", '>')
 
     local path = system.pathForFile(cmd, system.TemporaryDirectory)
     --print(path)
@@ -59,13 +63,18 @@ local function executeScript(filename, model)
   timer.performWithDelay( 500, function ()
     local cmd, cmdFile = saveScript(filename, model)
     if isWindows then
-      print("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
-      print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. ' & start "" /b cmd /c /k call ' .. cmd)
-      os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
-      os.execute("cd " .. system.pathForFile("", system.TemporaryDirectory) .. ' & start "" /b cmd /c /k call ' .. cmd)
+      -- print(cmd)
+      -- print(cmdFile)
+      -- print("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
+      local command = 'call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
+      -- local command = 'start /min "" cmd /c /k call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
+      -- print(command)
+      os.execute(command)
+      -- os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
+      -- os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) .. '" && ./' .. cmd)
     else
       print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
-      os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
+      -- os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
       os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) ..'"'.. "; source " .. cmd)
     end
     return cmd
@@ -275,9 +284,9 @@ function M.removePages(book, pages, _dst)
   table.insert(model, {file = "App/"..book.."/index.lua"})
   local cmd, cmdFile = saveScript("undo_lua.", {dst = _dst or Solar2DPath, files = model})
   if isWindows then
-    os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.ResourceDirectory))
+    --os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.TemporaryDirectory))
   else
-    os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.ResourceDirectory))
+    --os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.TemporaryDirectory))
   end
 
   return executeScript("delete_pages.", {dst = root, book = book, page = page, cmd = commands, newIndex = newIndex})
@@ -314,10 +323,10 @@ local function backupFiles(files, _dst)
     local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = entries})
     if isWindows then
       -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.ResourceDirectory))
-      os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.ResourceDirectory))
+      -- os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.TemporaryDirectory))
     else
-      -- print("cd " .. system.pathForFile("../", system.ResourceDirectory) .. "; source " .. cmd)
-      os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.ResourceDirectory))
+      -- print("cd " .. system.pathForFile("../", system.TemporaryDirectory)) .. "; source " .. cmd)
+      -- os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.TemporaryDirectory))
     end
     ---
     executeScript("backup_lua.", {dst = root, files = entries})
