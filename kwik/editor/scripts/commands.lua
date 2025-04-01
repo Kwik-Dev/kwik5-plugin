@@ -5,8 +5,8 @@ local lfs = require("lfs")
 local lustache = require "extlib.lustache"
 local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 local util = require(kwikGlobal.ROOT.."editor.util")
 local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
@@ -73,7 +73,7 @@ local function executeScript(filename, model)
       -- os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
       -- os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) .. '" && ./' .. cmd)
     else
-      print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
+      -- print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
       -- os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
       os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) ..'"'.. "; source " .. cmd)
     end
@@ -350,13 +350,13 @@ local function copyFiles(files, _dst)
     if isWindows then
       local dirPath = dst:gsub("/", "\\")
       local dirFolder = util.getPath(dirPath)
-      
+
       -- Create a single command that creates directory structure recursively
       -- The /s option in md (mkdir) creates all intermediate directories if they don't exist
       if dirFolder and dirFolder ~= "" then
         commands[#commands + 1] = "if not exist \"" .. dirFolder .. "\" md \"" .. dirFolder .. "\" 2>nul"
       end
-      
+
       tmp =  '"' .. src .. '"  "' .. dst..'"'
       tmp = "copy " ..tmp:gsub("/", "\\")
       commands[#commands + 1] = tmp
@@ -745,7 +745,7 @@ function M.publishForSelections(UI, args, controller, decoded)
   local page = args.page or UI.page
   local layer = args.layer or UI.editor.currentLayer or args.props.properties.target
 
-  print("publishForSelections", book, page, layer, class, suffix)
+  -- print("publishForSelections", book, page, layer, class, suffix)
   -- print("", "classFolder="..classFolder)
 
   -- print(json.encode(args))
@@ -759,12 +759,12 @@ function M.publishForSelections(UI, args, controller, decoded)
   model.class = class
   -- print("---model----", model)
   -- for k, v in pairs(model) do print("", k, v) end
-  if model.properties then
-    for k, v in pairs(model.properties) do print("properties", k, v) end
-  end
-  if model.actions then
-    for k, v in pairs(model.actions) do print("actions", k, v) end
-  end
+  -- if model.properties then
+  --   for k, v in pairs(model.properties) do print("properties", k, v) end
+  -- end
+  -- if model.actions then
+  --   for k, v in pairs(model.actions) do print("actions", k, v) end
+  -- end
 
   ---------
   --- Update components/pageX/index.lua model/pageX/index.json
@@ -784,9 +784,9 @@ function M.publishForSelections(UI, args, controller, decoded)
     end
   else
     -- selections = {{text=UI.editor.currentLayer, class =UI.editor.currentClass, layer=UI.editor.currentLayer }}
-    print(json.prettify(selections))
+    -- print(json.prettify(selections))
   end
-  print("@@@@", layer)
+  -- print("@@@@", layer)
   for i, obj in next, selections do
     if obj.parentObj then
       -- class has been set, so the layer == "witch/en/button"
@@ -796,7 +796,7 @@ function M.publishForSelections(UI, args, controller, decoded)
     end
     model.layer = layer
     model.name = obj.layer or obj.name
-    print("@@@@", layer, model.layer)
+    -- print("@@@@", layer, model.layer)
     local groupType =  model.properties and (model.properties._type or model.properties.type) or nil
     updatedModel = util.updateIndexModel(updatedModel, model.layer, class, groupType)
     -- print(json.prettify(updatedModel))

@@ -296,7 +296,7 @@ function M.new(Props)
       self.currentViewName = viewName
       local scene = self.context.Router[viewName]
       if scene == ni then
-        print("ERROR showView ", viewName )
+        print("ERROR showView ", viewName "not found in")
         for k, v in pairs(self.context.Router) do print("", k) end
         return
       end

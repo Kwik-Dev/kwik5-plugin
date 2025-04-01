@@ -14,8 +14,8 @@ local classProps = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local debugName = "_groupTable"
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 M.x       = 100
 M.y       = 66 -- 44
@@ -440,14 +440,14 @@ end
 --
 function M:didShow(UI)
   self.UI = UI
-  print(self.name, "didShow")
+  -- print(self.name, "didShow")
   self.keyListener = function(event) onKeyEvent(self, event)end
   Runtime:addEventListener("key", self.keyListener)
 end
 
 --
 function M:didHide(UI)
-  print(self.name, "didHide")
+  -- print(self.name, "didHide")
   Runtime:removeEventListener("key", self.keyListener)
 end
 

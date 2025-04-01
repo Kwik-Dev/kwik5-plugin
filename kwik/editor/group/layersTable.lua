@@ -9,8 +9,8 @@ local util = require(kwikGlobal.ROOT.."lib.util")
 -- local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 
 local option, newText = util.newTextFactory{
@@ -42,7 +42,7 @@ local function onKeyEvent(event)
   -- print("onKeyEvent")
   --
   local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-    
+
   if isWindows then
     -- Set altDown to true if both Ctrl and Shift are pressed
     if event.phase == "down" then
@@ -246,12 +246,12 @@ end
 
 
 function M:didShow(UI)
-  print("didShow")
+  -- print("didShow")
   Runtime:addEventListener("key", onKeyEvent)
 end
 --
 function M:didHide(UI)
-  print("didHide")
+  -- print("didHide")
   Runtime:removeEventListener("key", onKeyEvent)
 end
 --
