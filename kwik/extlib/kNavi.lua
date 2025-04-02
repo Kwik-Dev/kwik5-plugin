@@ -238,7 +238,7 @@ M.new = function(_params, naviListener)
   end
 
   function instance:show()
-    print("show")
+    -- print("show")
     self.group.alpha = 1
     --calculates current page in the scroll
     local function getIndex ()

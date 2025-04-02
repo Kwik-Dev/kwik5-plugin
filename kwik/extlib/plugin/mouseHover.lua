@@ -128,7 +128,7 @@ end
 
 local function insidePolygon(polyObject, point) -- vertices is an array of vertices as corona uses it, point is a {x=X, y=Y} kinda thing
 
-    local polygon = verticesToPolygon(polyObject.vertices) -- gives an array of .x and .y points
+    local polygon = verticesToPolygon(polyObject.vertices or {}) -- gives an array of .x and .y points
     local xPos,yPos = polyObject.parent:localToContent(polyObject.x,polyObject.y)
     point.x = point.x-xPos
     point.y = point.y-yPos

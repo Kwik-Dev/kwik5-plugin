@@ -91,7 +91,7 @@ local instance = require("commands.kwik.baseCommand").new(
         params = require("App."..UI.book..".components."..UI.page..".layers."..v.layer.."_"..v.class)
         model = getModel(params)
         table.insert(components.layers, model)
-      else -- class == nil
+      elseif v.layer then -- class == nil
         params = require("App."..UI.book..".components."..UI.page..".layers."..v.layer)
         model = getModel(params)
         table.insert(components.layers, model)

@@ -76,7 +76,7 @@ end
 
 local function mouseHandler(event)
   if event.isSecondaryButtonDown then
-    print(event.target.page, event.target.x, event.target.y, event.x, event.y)
+    -- print(event.target.page, event.target.x, event.target.y, event.x, event.y)
     buttons:showContextMenu(event.x + 30, event.y+10,
       {page=event.target.text, selections={event.target},
       contextMenu = {"create", "rename", "delete"}, orientation = "vertical", isPageContent = true})
@@ -118,7 +118,7 @@ end
 --]]
 
 function M:createTable(UI, entries, selection)
-    -- print("-----pageStore", #models, self.selection)
+    -- print("-----pageStore", #entries, self.selection)
     -- timer.performWithDelay( 500, function()
     local option = self.option
     -- local objs = {}
