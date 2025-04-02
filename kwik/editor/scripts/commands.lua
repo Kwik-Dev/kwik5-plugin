@@ -178,6 +178,10 @@ function M.renamePage(book, page, oldName, newName, _dst)
     nfile = nil
   end
 
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
+
   return executeScript("rename_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newFile})
 end
 
@@ -190,21 +194,26 @@ function M.copyPage(book, page, newName, _dst)
   -- index.lua gsub
   local newIndex = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
   local scenes = require("App." .. book .. ".index")
+  local model = {}
   for i, v in next, scenes do
+    table.insert(model, v)
     if v == page then
-      table.insert(scenes, i-1,newName)
-      break
+      table.insert(model,newName)
     end
   end
-
+  -- if copied to a different book
+  if #scenes == #model then
+    table.insert(model,newName)
+  end
+  --
   local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
-    if not file then
+  if not file then
     print("ERROR: " .. errorString)
   else
     local contents = file:read("*a")
     io.close(file)
-    output = lustache:render(contents, {page=scenes})
+    output = lustache:render(contents, {pages=model})
     output = output:gsub("&#39;", '"')
     output = output:gsub("&#x2F;", "/")
 
@@ -215,6 +224,11 @@ function M.copyPage(book, page, newName, _dst)
       nfile = nil
     end
   end
+
+  if isWindows then
+    newIndex = newIndex:gsub("/", "\\")
+  end
+
   return executeScript("copy_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newIndex})
 end
 
@@ -472,6 +486,9 @@ function M.renameAudio(book, page, type, oldName, newName, _dst)
   if type =="audio/long" then
     subclass = "long"
   end
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
   return executeScript(
     "rename_audio.",
     {dst = root, book = book, page = page, audio =oldName, newName = newName, newIndex = newFile, subclass = subclass}
@@ -481,6 +498,9 @@ end
 function M.renameGroup(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
   return executeScript(
     "rename_group.",
     {dst = root, book = book, page = page, group =oldName, newName = newName, newIndex = newFile}
@@ -490,6 +510,9 @@ end
 function M.renameTimer(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
   return executeScript(
     "rename_timer.",
     {dst = root, book = book, page = page, timer =oldName, newName = newName, newIndex = newFile}
@@ -499,6 +522,9 @@ end
 function M.renameJoint(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
   return executeScript(
     "rename_joint.",
     {dst = root, book = book, page = page, joint =oldName, newName = newName, newIndex = newFile}
@@ -508,6 +534,9 @@ end
 function M.renameVarialble(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
   return executeScript(
     "rename_variable.",
     {dst = root, book = book, page = page, variable =oldName, newName = newName, newIndex = newFile}
@@ -538,7 +567,9 @@ function M.renameBook(book, page, oldName, newName, _dst)
     io.close(nfile)
     nfile = nil
   end
-
+  if isWindows then
+    newFile = newFile:gsub("/", "\\")
+  end
   return executeScript(
     "rename_book.",
     {dst = root, book = book, newName = newName, newMain = newFile}

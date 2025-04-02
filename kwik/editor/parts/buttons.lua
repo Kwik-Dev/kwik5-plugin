@@ -77,7 +77,7 @@ function M:create(UI)
   end
 
   local function touchHandler(event)
-    print("touch", event.eventName)
+    -- print("touch", event.eventName)
     if event.phase == "began" or event.phase == "moved" then return true end
     if event.eventName == "toggle" then
       self.togglePanel(true)
@@ -463,7 +463,7 @@ function M:showContextMenu(x,y, options)
 
   local index = 0
   local pos ={x=x, y=y}
-  print("showContextMenu", x, y)
+  -- print("showContextMenu", x, y)
 
   for i, key in next, self.contextButtons do
     for k, obj in next, self.objs do
@@ -489,8 +489,8 @@ function M:showContextMenu(x,y, options)
         --
         -- for buttons in row
         --
-        print(key, obj.rect.eventName, (options or {}).isPageContent )
-        print(self.contextMenuOptions.shapedWith, obj.rect.buttonsInRow  )
+        -- print(key, obj.rect.eventName, (options or {}).isPageContent )
+        -- print(self.contextMenuOptions.shapedWith, obj.rect.buttonsInRow  )
         if self.contextMenuOptions.shapedWith and obj.rect.buttonsInRow and not (options or {}).isPageContent then
           local index = 1
           local pos_x=0

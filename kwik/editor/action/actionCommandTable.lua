@@ -2,7 +2,7 @@ local name = ...
 local parent, root, M = newModule(name)
 -- attach drag-item scrollview to widget library
 local dragItemScrollView         = require(kwikGlobal.ROOT.."extlib.dragitemscrollview")
-local actionCommandTableListener = require(parent.."actionCommandtableListener")
+local actionCommandTableListener = require(parent.."actionCommandTableListener")
 local buttonContext              = require(parent.."buttonCommandContext")
 local util                       = require(kwikGlobal.ROOT.."lib.util")
 local widget                     = require("widget")

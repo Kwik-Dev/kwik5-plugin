@@ -228,6 +228,7 @@ function M.loadPage(UI)
           end
         end
       end
+      print("loadPage", #pages)
       if #pages > 0 then
         UI.editor.pageStore:set{value = pages}
       end
@@ -235,8 +236,8 @@ function M.loadPage(UI)
   else
     local sceneIndex = require( "App."..bookName..".index")
     if path == nil then
-      print("# path is empty", bookName)
-      return
+      print("# models folder is missing for", bookName)
+      path = "App/"..bookName.."/models"
     end
     local success = lfs.chdir( path ) -- isDir works with current dir
     if success then

@@ -25,16 +25,16 @@ function(params)
   -- UI.scene.model
   util.namesMap = {}
 
-  local classFolder = UI.editor:getClassFolderName(data.class)
+  local classFolder = UI.editor:getClassFolderName(data.class or "")
   local book, page, class = UI.book, UI.page, data.class
   local isLayerClass = false
   --
   if params.selections then
-  elseif class == "page" then
+  elseif data.class == nil then
     -- print("paste page")
     local src = "App/" .. book .. "/index.lua"
     scripts.backupFiles(src)
-    scripts.copyPage(book, page, page.."_copied") -- _dst == Solar2D
+    scripts.copyPage(book, data.page, data.page.."_copied") -- _dst == Solar2D
   else
     local mod, entries, indexEntries
     if class == "audio" then
