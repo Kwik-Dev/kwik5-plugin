@@ -2,8 +2,8 @@ local M = {}
 
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require "extlib.lustache"
-local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
+local lustache = require(kwikGlobal.ROOT.. "extlib.lustache")
+--local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
 local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
@@ -81,7 +81,7 @@ local function executeScript(filename, model)
   end )
 end
 
-function M.createBook(book, _dst, weight)
+function M.createBook(book, _dst)
   local root = _dst or Solar2DPath
   return executeScript("create_book_bg.", {dst = root, book = book})
   --
