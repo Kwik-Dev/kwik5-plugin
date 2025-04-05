@@ -1,6 +1,6 @@
 @echo off
 REM Generated backup script by Kwik
-cd "{{dst}}"
+cd {{dst}}
 
 {{#files}}
 set LUA_PATH={{file}}

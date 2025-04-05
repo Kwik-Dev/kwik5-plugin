@@ -1,7 +1,8 @@
 @echo off
 
-mkdir "{{dst}}\App\{{book}}"
-cd "{{dst}}\App\{{book}}"
+cd {{dst}}
+mkdir App\{{book}}
+cd App\{{book}}
 
 mkdir assets
 mkdir assets\audios
