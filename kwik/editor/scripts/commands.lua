@@ -65,7 +65,6 @@ local function executeScript(filename, model)
     if isWindows then
       -- print(cmd)
       -- print(cmdFile)
-      -- print("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
       local command = 'call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
       -- local command = 'start /min "" cmd /c /k call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
       -- print(command)
@@ -98,6 +97,7 @@ function M.createPage(book, _index, _page, _root, _weight)
   local pages = {}
   local weight = _weight or 1 -- for book.index
   --
+  -- print("createPage", book, _index, _page, root)
   local scenes = require("App." .. book .. ".index")
   local index = #scenes
   if _page ~= nil and _index == nil then
@@ -127,6 +127,8 @@ function M.createPage(book, _index, _page, _root, _weight)
     print("Could not get attributes")
     pages[1] =  page
   end
+  --
+  -- print(tmplt)
   local newIndex = util.saveLua(tmplt, "App/" .. book .. "/index.lua", {pages = pages})
   -- page index
   util.mkdir("App", book, "components", page)
@@ -136,18 +138,21 @@ function M.createPage(book, _index, _page, _root, _weight)
   local newPageIndex = util.renderIndex(book, page, updatedModel)
   newPageIndex = system.pathForFile(newPageIndex, system.TemporaryDirectory)
 
-
+  local plugin_path = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory)
   if isWindows then
+    root = '"'..root:gsub("/", "\\") .. '"'
     newPageIndex = '"' .. newPageIndex:gsub("/", "\\") .. '"'
     newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
+    plugin_path= '"' .. plugin_path:gsub("/", "\\") .. '"'
   else
     newIndex = newIndex:gsub(" ", "\\ ")
     newPageIndex = newPageIndex:gsub(" ", "\\ ")
+    plugin_path= plugin_path:gsub(" ", "\\ ")
   end
-
+  --
   return executeScript(
     "create_page.",
-    {dst = root, book = book, page = page, newIndex = newIndex, newPageIndex = newPageIndex}
+    {dst = root, book = book, page = page, newIndex = newIndex, newPageIndex = newPageIndex, plugin=plugin_path, weight = weight}
   )
 end
 
@@ -179,7 +184,8 @@ function M.renamePage(book, page, oldName, newName, _dst)
   end
 
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
 
   return executeScript("rename_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newFile})
@@ -226,6 +232,7 @@ function M.copyPage(book, page, newName, _dst)
   end
 
   if isWindows then
+    root = '"'..root:gsub("/", "\\") .. '"'
     newIndex = newIndex:gsub("/", "\\")
   end
 
@@ -283,6 +290,7 @@ function M.removePages(book, pages, _dst)
   --
   local  root, commands = M.deleteFiles(files)
   if isWindows then
+    -- root is escaped in deleteFiles
     newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
   else
     newIndex = newIndex:gsub(" ", "\\ ")
@@ -296,19 +304,15 @@ function M.removePages(book, pages, _dst)
     model[#model+1] = {file=file}
   end
   table.insert(model, {file = "App/"..book.."/index.lua"})
-  local cmd, cmdFile = saveScript("undo_lua.", {dst = _dst or Solar2DPath, files = model})
-  if isWindows then
-    --os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.TemporaryDirectory))
-  else
-    --os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.TemporaryDirectory))
-  end
-
+  local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = model})
+  --
   return executeScript("delete_pages.", {dst = root, book = book, page = page, cmd = commands, newIndex = newIndex})
 
 end
 
 local function backupFiles(files, _dst)
   local root = _dst or Solar2DPath
+  -- print("backupFiles", #files)
   --
   -- cp (system.TemporaryDirectory)copy_lua.command ( system.ResourceDirectory)../copy_lua.command
   -- cd (system.ResourceDirectory)..; source copy_lua.command
@@ -334,14 +338,11 @@ local function backupFiles(files, _dst)
     end
   end
   if #entries > 0 then
-    local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = entries})
     if isWindows then
-      -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.ResourceDirectory))
-      -- os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.TemporaryDirectory))
-    else
-      -- print("cd " .. system.pathForFile("../", system.TemporaryDirectory)) .. "; source " .. cmd)
-      -- os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.TemporaryDirectory))
+      root = '"'..root:gsub("/", "\\") .. '"'
     end
+    --
+    local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = entries})
     ---
     executeScript("backup_lua.", {dst = root, files = entries})
   end
@@ -384,6 +385,10 @@ local function copyFiles(files, _dst)
       -- print ("cp "..tmp.." "..pathDst)
       commands[#commands + 1] = tmp
     end
+  end
+  --
+  if isWindows then
+    root = '"'..root:gsub("/", "\\") .. '"'
   end
   return root, commands
 end
@@ -473,6 +478,11 @@ function M.renameLayer(book, page, layer, newName, _dst)
     end
   end
 
+  if isWindows then
+    root = '"'..root:gsub("/", "\\") .. '"'
+  else
+  end
+  
   return executeScript(
     "rename_layer.",
     {dst = root, book = book, page = page, layer = layer, newName = newName, newIndex = newFile, class = classEntries}
@@ -487,7 +497,8 @@ function M.renameAudio(book, page, type, oldName, newName, _dst)
     subclass = "long"
   end
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
   return executeScript(
     "rename_audio.",
@@ -499,7 +510,8 @@ function M.renameGroup(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
   return executeScript(
     "rename_group.",
@@ -511,7 +523,8 @@ function M.renameTimer(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
   return executeScript(
     "rename_timer.",
@@ -523,7 +536,8 @@ function M.renameJoint(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
   return executeScript(
     "rename_joint.",
@@ -535,7 +549,8 @@ function M.renameVarialble(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
   return executeScript(
     "rename_variable.",
@@ -568,7 +583,8 @@ function M.renameBook(book, page, oldName, newName, _dst)
     nfile = nil
   end
   if isWindows then
-    newFile = newFile:gsub("/", "\\")
+    root = '"'..root:gsub("/", "\\") .. '"'
+    newFile = '"'..newFile:gsub("/", "\\").. '"'
   end
   return executeScript(
     "rename_book.",
@@ -1005,6 +1021,7 @@ local function deleteFiles(files, _dst)
     local dst = files[i]
     local tmp
     if isWindows then
+      root = '"'..root:gsub("/", "\\") .. '"'   
       tmp = "del " .. src .. " " .. dst
       tmp = '"' .. tmp:gsub("/", "\\") .. '"'
       commands[#commands + 1] = tmp
