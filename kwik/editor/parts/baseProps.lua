@@ -126,7 +126,11 @@ local function newTextField(option)
     --textField.placeholder = "Enter text"
     textField:addEventListener( "userInput", inputListener )
     native.setKeyboardFocus( textField )
-    textField.text = option.text
+    if type(option.text) ~= "string"then
+      textField.text = tostring(option.text)
+    else
+      textField.text = option.text
+    end
     textField.anchorX = 0
     return textField
 end

@@ -4,6 +4,11 @@ local toolbar = require(kwikGlobal.ROOT.."editor.parts.toolbar")
 local picker = require(kwikGlobal.ROOT.."editor.picker.name")
 local confirmation = require(kwikGlobal.ROOT.."editor.picker.confirmation")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
+
 --
 local function getListener(props, selections)
   -- print("@@", props.layer, props.class, props.target, props.selections)
@@ -45,7 +50,9 @@ local instance =
     --
     local oldValue, _type, script = getListener(params.props, UI.editor.selections)
     --
-    if _type then
+    if _type == "book" and isWindows then
+      script(UI.book, UI.page, oldValue, "") -- renname book in Windows not work so open explorer
+    elseif _type then
       local function listener(value)
         -- print("newValue=", value)
         if value and value == "Continue" and picker.obj.field.text:len() > 0 then
