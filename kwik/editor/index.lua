@@ -338,6 +338,19 @@ function M:showPageView()
   selectors.projectPageSelector:onClick(true)
 end
 
+function M:resetGotoLastSelection()
+  -- print("resetGotoLastSelection")
+  local path = system.pathForFile("kwik.json", system.ApplicationSupportDirectory)
+  if path then
+    local result, reason = os.remove(path)
+    if result then
+      print("Last selection file removed successfully")
+    else
+      print("Failed to remove file:", reason)
+    end
+  end
+end
+
 function M:gotoLastSelection(_props)
   local UI = self.UI
   local props = {book = "book", page = "page1", selections = {layer = "cat", class = "linear"}}
@@ -478,9 +491,12 @@ function M:didShow(UI)
     end
   end
 
-  if kwikGlobal.gotoLastBook then
+  if kwikGlobal.gotoLastBook == true then  -- comes from props.gotoLastBook
     self:gotoLastSelection() -- self.lastSelection
-    kwikGlobal.gotoLastBook = false
+    kwikGlobal.gotoLastBook = nil
+  elseif kwikGlobal.gotoLastBook == false then -- comes from props.gotoLastBook
+    self:resetGotoLastSelection()
+    kwikGlobal.gotoLastBook = nil
   end
 
   if kwikGlobal.unitTest then

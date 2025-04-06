@@ -14,6 +14,7 @@ local instance =
     -- print(name)
     if params.props and params.props.book then
       print("delete book")
+      scripts.deleteBook(UI.book, UI.page, params.props.book) 
     else
       if UI.editor.selections then
         for i, obj in next, UI.editor.selections do
@@ -71,7 +72,7 @@ local instance =
 
       --
       -- print(json.prettify(entries))
-      -- print(json.prettify(M.namesMap))
+      print(json.prettify(util.namesMap))
 
       for i, obj in next, selections do
         local class = params.class or obj.class or props.class
@@ -110,10 +111,10 @@ local instance =
           shapedWith = UI.sceneGroup[name].shapedWith
         end
 
-        -- print(name)
         local entry = util.namesMap[name]
         --
         if entry then
+          print(name, entry[1], entry[2], entry[3])
           targets[#targets + 1] = {index = entry[1], layer=entry[2], path = path ..".lua", class = class, shapedWith = shapedWith}
         end
         -- print(json.encode(targets))
@@ -137,14 +138,14 @@ local instance =
 
       local targetsDelete = {}
       for i, v in next, targets do
-        -- print(v.index, v.path, v.class)
+        print(v.index, v.layer, v.path, v.class)
         local layer = v.layer
         -- printTable(layer)
         -- print(layer.name, classKey)
-        if v.class == nil then
-          print("somthing wrong in deleting an entry")
+        if v.class == nil or v.class:len() == 0 then
+          print(" deleting the layer")
           -- table.remove(indexModel,v.index) -- delete from index
-          -- table.remove(entries, v.index)
+          table.remove(entries, v.index)
           -- print(json.encode(entries))
         elseif v.class == "audio" then
           table.remove(entries, v.index)
@@ -176,7 +177,7 @@ local instance =
       --
       scripts.saveSelection(book, page, {{name = "deleted", class = class}})
       --
-      -- print(json.prettify(indexModel))
+      print(json.prettify(indexModel))
       -- print(json.prettify(targetsDelete))
       --
       local indexFile = util.renderIndex(book, page, indexModel)

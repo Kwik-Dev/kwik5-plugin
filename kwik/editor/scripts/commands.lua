@@ -13,6 +13,33 @@ local libUtil = require(kwikGlobal.ROOT.."lib.util")
 local currentScript
 local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
 
+-- Helper function to format paths for Windows and non-Windows systems
+local function formatPaths(root, ...)
+  local formattedPaths = {}
+  
+  if isWindows then
+    root = '"'..root:gsub("/", "\\") .. '"'
+    for i, path in ipairs({...}) do
+      if path then
+        formattedPaths[i] = '"'..path:gsub("/", "\\").. '"'
+      else
+        formattedPaths[i] = nil
+      end
+    end
+  else
+    root = root:gsub(" ", "\\ ")
+    for i, path in ipairs({...}) do
+      if path then
+        formattedPaths[i] = path:gsub(" ", "\\ ")
+      else
+        formattedPaths[i] = nil
+      end
+    end
+  end
+  
+  return root, unpack(formattedPaths)
+end
+
 local function saveScript(filename, model)
   -- print("saveScript")
   local ext = "command"
@@ -139,16 +166,7 @@ function M.createPage(book, _index, _page, _root, _weight)
   newPageIndex = system.pathForFile(newPageIndex, system.TemporaryDirectory)
 
   local plugin_path = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory)
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newPageIndex = '"' .. newPageIndex:gsub("/", "\\") .. '"'
-    newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
-    plugin_path= '"' .. plugin_path:gsub("/", "\\") .. '"'
-  else
-    newIndex = newIndex:gsub(" ", "\\ ")
-    newPageIndex = newPageIndex:gsub(" ", "\\ ")
-    plugin_path= plugin_path:gsub(" ", "\\ ")
-  end
+  root, newPageIndex, newIndex, plugin_path = formatPaths(root, newPageIndex, newIndex, plugin_path)
   --
   return executeScript(
     "create_page.",
@@ -183,10 +201,7 @@ function M.renamePage(book, page, oldName, newName, _dst)
     nfile = nil
   end
 
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root, newFile = formatPaths(root, newFile)
 
   return executeScript("rename_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newFile})
 end
@@ -231,10 +246,7 @@ function M.copyPage(book, page, newName, _dst)
     end
   end
 
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newIndex = newIndex:gsub("/", "\\")
-  end
+  root, newIndex = formatPaths(root, newIndex)
 
   return executeScript("copy_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newIndex})
 end
@@ -289,12 +301,7 @@ function M.removePages(book, pages, _dst)
   --
   --
   local  root, commands = M.deleteFiles(files)
-  if isWindows then
-    -- root is escaped in deleteFiles
-    newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
-  else
-    newIndex = newIndex:gsub(" ", "\\ ")
-  end
+  newIndex = formatPaths(newIndex)
 
   --
   -- for undo
@@ -338,9 +345,7 @@ local function backupFiles(files, _dst)
     end
   end
   if #entries > 0 then
-    if isWindows then
-      root = '"'..root:gsub("/", "\\") .. '"'
-    end
+    root = formatPaths(root)
     --
     local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = entries})
     ---
@@ -387,9 +392,7 @@ local function copyFiles(files, _dst)
     end
   end
   --
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-  end
+  root = formatPaths(root)
   return root, commands
 end
 
@@ -448,11 +451,7 @@ local function renameInIndex(book, page, oldName, newName, _dst)
     nfile = nil
   end
 
-  if isWindows then
-    newFile = '"' .. newFile:gsub("/", "\\") .. '"'
-  else
-    newFile = newFile:gsub(" ", "\\ ")
-  end
+  newFile = formatPaths(newFile)
   return newFile
 end
 
@@ -478,10 +477,7 @@ function M.renameLayer(book, page, layer, newName, _dst)
     end
   end
 
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-  else
-  end
+  root = formatPaths(root)
   
   return executeScript(
     "rename_layer.",
@@ -496,10 +492,7 @@ function M.renameAudio(book, page, type, oldName, newName, _dst)
   if type =="audio/long" then
     subclass = "long"
   end
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root = formatPaths(root)
   return executeScript(
     "rename_audio.",
     {dst = root, book = book, page = page, audio =oldName, newName = newName, newIndex = newFile, subclass = subclass}
@@ -509,10 +502,7 @@ end
 function M.renameGroup(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root = formatPaths(root)
   return executeScript(
     "rename_group.",
     {dst = root, book = book, page = page, group =oldName, newName = newName, newIndex = newFile}
@@ -522,10 +512,7 @@ end
 function M.renameTimer(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root = formatPaths(root)
   return executeScript(
     "rename_timer.",
     {dst = root, book = book, page = page, timer =oldName, newName = newName, newIndex = newFile}
@@ -535,10 +522,7 @@ end
 function M.renameJoint(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root = formatPaths(root)
   return executeScript(
     "rename_joint.",
     {dst = root, book = book, page = page, joint =oldName, newName = newName, newIndex = newFile}
@@ -548,15 +532,44 @@ end
 function M.renameVarialble(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root = formatPaths(root)
   return executeScript(
     "rename_variable.",
     {dst = root, book = book, page = page, variable =oldName, newName = newName, newIndex = newFile}
   )
 end
+
+function M.deleteBook(book, _dst)
+  local root = _dst or Solar2DPath
+  local newFile = system.pathForFile("main.lua", system.TemporaryDirectory)
+  local path    = system.pathForFile("main.lua", system.ResourceDirectory)
+  local contents
+  local file = io.open(path, "r")
+  if file then
+    contents = file:read("*a")
+    io.close(file)
+    file = nil
+  end
+
+  -- print('"' .. oldName .. '"', '"' .. newName .. '"', contents)
+  --
+  -- name in index.lua, use gsub
+  --
+  contents = contents:gsub('"' .. oldName .. '"', '"' .. newName .. '"')
+  --
+  local nfile = io.open(newFile, "w+")
+  if nfile then
+    contents = nfile:write(contents)
+    io.close(nfile)
+    nfile = nil
+  end
+  root, newFile = formatPaths(root, newFile)
+  return executeScript(
+    "delete_book.",
+    {dst = root, book = book}
+  )
+end
+
 
 function M.renameBook(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
@@ -582,10 +595,7 @@ function M.renameBook(book, page, oldName, newName, _dst)
     io.close(nfile)
     nfile = nil
   end
-  if isWindows then
-    root = '"'..root:gsub("/", "\\") .. '"'
-    newFile = '"'..newFile:gsub("/", "\\").. '"'
-  end
+  root, newFile = formatPaths(root, newFile)
   return executeScript(
     "rename_book.",
     {dst = root, book = book, newName = newName, newMain = newFile}
@@ -1021,9 +1031,8 @@ local function deleteFiles(files, _dst)
     local dst = files[i]
     local tmp
     if isWindows then
-      root = '"'..root:gsub("/", "\\") .. '"'   
-      tmp = "del " .. src .. " " .. dst
-      tmp = '"' .. tmp:gsub("/", "\\") .. '"'
+      tmp =  src .. " " .. src..".bak"
+      tmp = "move " ..'"' .. tmp:gsub("/", "\\") .. '"'
       commands[#commands + 1] = tmp
     elseif src then
       src = src:gsub(" ", "\\ ")
@@ -1037,6 +1046,8 @@ local function deleteFiles(files, _dst)
       commands[#commands + 1] = tmp
     end
   end
+
+  root = formatPaths(root)
   return root, commands
 end
 
@@ -1045,7 +1056,10 @@ function M.executeCopyFiles(files, _dst)
   executeScript("copy_lua.", {dst = dst, cmd = commands})
 end
 
-M.deleteFiles = deleteFiles
+function M.deleteFiles(files, _dst)
+  return deleteFiles(files, _dst)
+end
+
 M.copyFiles = copyFiles
 M.backupFiles = backupFiles
 M.saveSelection = saveSelection

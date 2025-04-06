@@ -41,10 +41,12 @@ M.labelText = nil
 function M:setValue(_fromProps, _toProps)
   local fromProps = _fromProps or {}
   local toProps   = _toProps or {}
+  -- printKeys(toProps)
   for i=1, #self.model do
     local entry = self.model[i]
-    entry.A = fromProps[entry.name]
-    entry.B = toProps[entry.name]
+    -- print("entry.name", entry.name, toProps[entry.name])
+    entry.A = fromProps[entry.name] or ""
+    entry.B = toProps[entry.name] or ""
   end
   return self.model
 end
@@ -60,7 +62,7 @@ function M:getValue()
   return self.model
 end
 --
-local function createTable(triangle, group)
+local function createTable(self, triangle, group)
   -- print("createTable")
   local labelText = display.newText{
       parent = group,
@@ -145,8 +147,11 @@ local function createTable(triangle, group)
     -- separator:setFillColor(0.8)
     local fieldB = native.newTextField(option.width-12 + fieldA.width + 4, obj.y, 40, obj.height)
     -- fieldB.anchorY = 0.8
-    fieldA.text = entry.A
-    fieldB.text = entry.B
+    -- print("entry.name", entry.name)
+    -- print("fieldA.text", type(entry.A))
+    -- print("fieldB.text", type(entry.B))
+    fieldA.text = tostring(entry.A )
+    fieldB.text = tostring(entry.B)
     --field.inputType = "number"
     obj.fieldA = fieldA
     obj.fieldB = fieldB
@@ -162,7 +167,7 @@ local function createTable(triangle, group)
 
   end
   --
-  for k, entry in pairs(model) do
+  for k, entry in pairs(self.model) do
     createRow(entry, name)
   end
   --
@@ -219,7 +224,7 @@ function M:create(UI)
   end
   --
   group:insert(self.triangle)
-  createTable(self.triangle, group)
+  createTable(self, self.triangle, group)
   self.group = group
 end
 --

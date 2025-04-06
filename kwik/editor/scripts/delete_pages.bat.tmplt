@@ -2,13 +2,14 @@
 
 set SCRIPT_DIR=%~dp0
 
-cd %SCRIPT_DIR%\{{dst}}\App\{{book}}
+cd {{dst}}
+cd App\{{book}}
 copy index.lua index.lua.bak
-copy "{{newIndex}}" .
+copy {{newIndex}} .
 
 {{#cmd}}
 {{.}}
 {{/cmd}}
 
-cd %SCRIPT_DIR%\{{dst}}
+cd {{dst}}
 exit
