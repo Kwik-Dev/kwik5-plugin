@@ -63,7 +63,7 @@ end
 
 function controller:render(book, page, class, name, model)
   local dst = "App/"..book.."/"..page .."/components/audios/"..class.."/"..name ..".lua"
-  local tmplt =  kwikGlobal.PATH.."template/components/pageX/audios/audio.lua"
+  local tmplt =  kwikGlobal.LUA_MODULES_PATH.."template/components/pageX/audios/audio.lua"
   util.mkdir("App", book, page, "components", "audios", class)
   util.saveLua(tmplt, dst, model)
   return dst
