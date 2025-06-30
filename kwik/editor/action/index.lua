@@ -22,7 +22,7 @@ local muiIcon = require(kwikGlobal.ROOT.."components.mui.icon").new()
 local mui     = require("materialui.mui")
 local muiData = require("materialui.mui-data")
 
-local models         = require(kwikGlobal.LUA_MODULES.."template.commands.model").menu
+local models         = require(kwikGlobal.RESOUCES.."template.commands.model").menu
 local controller     = require(parent.."controller.index")
 local commandView    = require(parent.."commandView")
 local actionCommandTable = require(parent.."actionCommandTable")

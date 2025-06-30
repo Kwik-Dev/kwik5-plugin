@@ -24,7 +24,7 @@ local command = function (params)
     --print(json.encode(boxData))
     --
     controller.isNew = true
-    tableData = require(kwikGlobal.LUA_MODULES.."template.components.pageX.group.defaults.group")
+    tableData = require(kwikGlobal.RESOUCES.."template.components.pageX.group.defaults.group")
 
     UI.editor.groupLayersStore:set{members = tableData} -- layersTable
     local model = util.createIndexModel(UI.scene.model)
