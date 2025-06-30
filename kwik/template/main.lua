@@ -1,4 +1,4 @@
-local kwik = require "plugin.kwik"
+local kwik = require "kwiksher.kwik"
 local lfs = require("lfs")
 --
 system.setTapDelay(0.2)
@@ -44,7 +44,7 @@ end
 --[[
   if kwik.restore() then
     native.showAlert("kwik", "restored, comment out kwik.restore()")
-    return 
+    return
   end
 --]]
 --
@@ -88,11 +88,11 @@ local function setPlugin(mode)
   --
   local src = "~/Library/Application Support/Corona/Simulator/Plugins/plugin/"
   local dst = "./plugin/kwik/template"
-  
+
   local archInfo = system.getInfo("architectureInfo")
-  local isWindows = archInfo == "x86" or archInfo == "x64" or 
+  local isWindows = archInfo == "x86" or archInfo == "x64" or
                    archInfo == "IA64" or archInfo == "ARM"
-  --                 
+  --
   if isWindows then
     -- Use the correct path for Windows
     src = os.getenv("APPDATA") .. "\\Corona Labs\\Corona Simulator\\Plugins\\plugin\\"

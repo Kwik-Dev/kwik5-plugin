@@ -1,13 +1,13 @@
 local exports = {}
 
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
+local lustache = require("lustache")
 local json     = require("json")
 
 local lfs = require( "lfs" )
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 function exports.pwd(path)
   return path:match("(.-)[^%.]+$")

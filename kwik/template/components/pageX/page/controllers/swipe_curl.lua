@@ -5,7 +5,7 @@
 local _M = {}
 --
 local _K = require "Application"
-local page_curl  = require("extlib.page_curl")
+local page_curl  = require("page_curl")
 -- local ui     = require("components.store.UI")
 -----------------------------------------------
 -- local _BackgroundLayerName = "background.jpg"

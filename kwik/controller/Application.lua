@@ -5,9 +5,9 @@
 local dir = ...
 local parent = dir:match("(.-)[^%.]+$")
 
-require(kwikGlobal.ROOT.."extlib.index")
-require(kwikGlobal.ROOT.."extlib.Deferred")
-require(kwikGlobal.ROOT.."extlib.Callbacks")
+require("index")
+require("Deferred")
+require("Callbacks")
 
 string.split = function(str, sep)
   local out = {}

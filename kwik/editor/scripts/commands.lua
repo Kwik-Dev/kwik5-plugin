@@ -2,8 +2,8 @@ local M = {}
 
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require(kwikGlobal.ROOT.. "extlib.lustache")
---local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
+local lustache = require("lustache")
+--local formatter = require("formatter")
 local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
@@ -16,7 +16,7 @@ local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
 -- Helper function to format paths for Windows and non-Windows systems
 local function formatPaths(root, ...)
   local formattedPaths = {}
-  
+
   if isWindows then
     root = '"'..root:gsub("/", "\\") .. '"'
     for i, path in ipairs({...}) do
@@ -36,7 +36,7 @@ local function formatPaths(root, ...)
       end
     end
   end
-  
+
   return root, unpack(formattedPaths)
 end
 
@@ -478,7 +478,7 @@ function M.renameLayer(book, page, layer, newName, _dst)
   end
 
   root = formatPaths(root)
-  
+
   return executeScript(
     "rename_layer.",
     {dst = root, book = book, page = page, layer = layer, newName = newName, newIndex = newFile, class = classEntries}

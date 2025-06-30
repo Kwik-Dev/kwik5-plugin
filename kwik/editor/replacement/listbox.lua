@@ -10,7 +10,7 @@ local M = {
   rowHeight = 20
 }
 -- attach drag-item scrollview to widget library
-require(kwikGlobal.ROOT.."extlib.dragitemscrollview")
+require("dragitemscrollview")
 -- load widget library
 local widget = require("widget")
 local json = require("json")

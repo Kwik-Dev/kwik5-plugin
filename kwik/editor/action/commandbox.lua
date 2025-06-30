@@ -1,7 +1,7 @@
 local name = ...
 local parent, root = newModule(name)
 local M      = require(kwikGlobal.ROOT.."editor.parts.baseBox").new()
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local util   = require(kwikGlobal.ROOT.."lib.util")
 local widget = require( "widget" )
 

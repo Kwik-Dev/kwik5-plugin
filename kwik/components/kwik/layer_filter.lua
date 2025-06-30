@@ -1,6 +1,6 @@
 local M = {}
 local json  = require ("json")
-require(kwikGlobal.ROOT.."extlib.transitionfilter")
+require("transitionfilter")
 
 function M:getCompositePaint()
   local UI = self.UI

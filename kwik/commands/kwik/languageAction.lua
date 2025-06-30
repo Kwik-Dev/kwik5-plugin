@@ -8,7 +8,7 @@ function M:setLanguage(UI, lang, reload)
   UI.lang = lang
   if reload and (composer.reloading == nil or not composer.reloading )then
      composer.reloading = true
-     composer.gotoScene("extlib.page_reload")
+     composer.gotoScene("page_reload")
   else
     composer.reloading = false
    end

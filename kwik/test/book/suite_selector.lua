@@ -6,7 +6,7 @@ local bookTable
 local pageTable
 local scene
 
-local nanostores         = require("extlib.nanostores.index")
+local nanostores         = require("nanostores.index")
 
 function M.init(props)
   selectors = props.selectors
@@ -103,7 +103,7 @@ function M.xtest_action()
 end
 
 function M.xtest_slider()
-  local slider = require("extlib.slider")
+  local slider = require("slider")
 
   -- Example usage
   local obj = slider.createSlider({

@@ -2,7 +2,7 @@ local M = {}
 
 system.setTapDelay( 0.5 )
 
--- inspect = require(kwikGlobal.ROOT.."extlib.inspect")
+-- inspect = require("inspect")
 
 NIL = setmetatable({},{__tostring=function() return "nil" end})
 NilCheck = function(v)

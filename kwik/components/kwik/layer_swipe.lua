@@ -1,5 +1,5 @@
 local M = {}
-local Gesture = require(kwikGlobal.ROOT.."extlib.dmc_gesture")
+local Gesture = require("dmc_gesture")
 local util   = require(kwikGlobal.ROOT.."lib.util")
 --
 M.swipeHandler = function(event)

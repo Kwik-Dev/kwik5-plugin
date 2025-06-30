@@ -1,6 +1,6 @@
 local M = {}
 --
-local MultiTouch = require(kwikGlobal.ROOT.."extlib.dmc_multitouch")
+local MultiTouch = require("dmc_multitouch")
 --
 
 M.pinchHandler = function(event)

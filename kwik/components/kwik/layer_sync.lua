@@ -27,7 +27,7 @@ local M = {
 }
 
 local App = require "Application"
-local syncSound = require(kwikGlobal.ROOT.."extlib.syncSound")
+local syncSound = require("syncSound")
 local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
 -- linefeed (RL)

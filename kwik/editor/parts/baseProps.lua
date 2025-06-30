@@ -42,8 +42,8 @@ end
 ---
 local appFont
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 if ( "android" == system.getInfo( "platform" ) or isWindows ) then
   appFont = native.systemFont
 else
@@ -248,7 +248,7 @@ function M:setValue(fooValue)
 end
 --
 local prevHover, hoverObj
-local mouseHover = require(kwikGlobal.ROOT.."extlib.plugin.mouseHover") -- the plugin is activated by default.
+local mouseHover = require("sg.btn.mouseHover") -- the plugin is activated by default.
 --
 function M:createTable(props)
   local UI = self.UI

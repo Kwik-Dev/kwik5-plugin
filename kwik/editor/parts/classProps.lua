@@ -1,5 +1,5 @@
 local M = require(kwikGlobal.ROOT.."editor.parts.baseProps").new()
--- local PNG = require(kwikGlobal.ROOT.."extlib.png")
+-- local PNG = require("png")
 ---------------------------
 M.name = "classProps"
 

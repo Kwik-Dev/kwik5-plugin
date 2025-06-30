@@ -1,8 +1,8 @@
 -- print("kwik", "hello")
 local Library = require "CoronaLibrary"
 --
-local pluginPath="plugin"
---local pluginPath="plugin.kwik"
+--local pluginPath="plugin"
+local pluginPath= "kwiksher"
 
 --
 local lib = {}
@@ -11,9 +11,9 @@ if pluginPath == "plugin" then
 end
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                   archInfo == "IA64" or archInfo == "ARM"                 
-  
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                   archInfo == "IA64" or archInfo == "ARM"
+
 ---
 -- Global
 kwikGlobal = {}
@@ -25,7 +25,7 @@ if pluginPath == nil then
   -- print("system.pathForFile", system.pathForFile(nil, system.ResourceDirectory))
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "kwik").."/"
 else
-  kwikGlobal.PATH = pluginPath.."/kwik/"
+  kwikGlobal.PATH = "lua_modules/"..pluginPath.."/kwik/"
  kwikGlobal.ROOT = pluginPath..".kwik."
   -- kwikGlobal.ROOT = "kwik."
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "").."/"
@@ -107,22 +107,21 @@ local folders = {
 -- "editor/trash",
 -- "editor/variable",
 -- "editor/variable/controller",
-"extlib",
-"extlib/com",
-"extlib/com/gieson",
-"extlib/lustache",
-"extlib/materialui",
-"extlib/materialui/material-design-icons",
-"extlib/nanostores",
-"extlib/nanostores/lib",
-"extlib/nanostores/scripts",
-"extlib/plugin",
-"extlib/plugin/mouseHover",
-"extlib/pretty",
-"extlib/pretty/json",
-"extlib/robotlegs",
-"extlib/spyric",
-"extlib/transition2lib",
+"com",
+"com/gieson",
+"lustache",
+"materialui",
+"materialui/material-design-icons",
+"nanostores",
+"nanostores/lib",
+"nanostores/scripts",
+"plugin",
+-- "plugin/mouseHover",
+"pretty",
+"pretty/json",
+"robotlegs",
+"spyric",
+"transition2lib",
 -- "installer",
 -- "installer/lustache",
 -- "installer/Skins",
@@ -289,20 +288,20 @@ require = function(...)
   local modName = ...
 
   -- Apply existing replacements
-  modName = modName:gsub("checks", kwikGlobal.ROOT.."extlib.checks")
-  modName = modName:gsub("metalua.", kwikGlobal.ROOT.."extlib.metalua.")
-  modName = modName:gsub("materialui", kwikGlobal.ROOT.."extlib.materialui")
+  modName = modName:gsub("checks", "checks")
+  modName = modName:gsub("metalua.", "metalua.")
+  modName = modName:gsub("materialui", "materialui")
   modName = modName:gsub("nanostores.index", "nanostores.nanostores")
-  modName = modName:gsub("lib.clean%-stores", kwikGlobal.ROOT.."extlib.nanostores.lib.clean-stores")
-  modName = modName:gsub("lib.create%-derived", kwikGlobal.ROOT.."extlib.nanostores.lib.create-derived")
-  modName = modName:gsub("lib.create%-map", kwikGlobal.ROOT.."extlib.nanostores.lib.create-map")
-  modName = modName:gsub("lib.create%-store", kwikGlobal.ROOT.."extlib.nanostores.lib.create-store")
-  modName = modName:gsub("lib.define%-map", kwikGlobal.ROOT.."extlib.nanostores.lib.define-map")
-  modName = modName:gsub("lib.effect", kwikGlobal.ROOT.."extlib.nanostores.lib.effect")
-  modName = modName:gsub("lib.get%-value", kwikGlobal.ROOT.."extlib.nanostores.lib.get-value")
-  modName = modName:gsub("lib.keep%-active", kwikGlobal.ROOT.."extlib.nanostores.lib.keep-active")
-  modName = modName:gsub("lib.lualib_bundle", kwikGlobal.ROOT.."extlib.nanostores.lib.lualib_bundle")
-  modName = modName:gsub("lib.update", kwikGlobal.ROOT.."extlib.nanostores.lib.update")
+  modName = modName:gsub("lib.clean%-stores", "nanostores.lib.clean-stores")
+  modName = modName:gsub("lib.create%-derived", "nanostores.lib.create-derived")
+  modName = modName:gsub("lib.create%-map", "nanostores.lib.create-map")
+  modName = modName:gsub("lib.create%-store", "nanostores.lib.create-store")
+  modName = modName:gsub("lib.define%-map", "nanostores.lib.define-map")
+  modName = modName:gsub("lib.effect", "nanostores.lib.effect")
+  modName = modName:gsub("lib.get%-value", "nanostores.lib.get-value")
+  modName = modName:gsub("lib.keep%-active", "nanostores.lib.keep-active")
+  modName = modName:gsub("lib.lualib_bundle", "nanostores.lib.lualib_bundle")
+  modName = modName:gsub("lib.update", "nanostores.lib.update")
 
   -- Try direct require first
   -- local mod = lib.original_require(modName)

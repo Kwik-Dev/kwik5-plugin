@@ -31,7 +31,7 @@ function M.test_util()
 
 end
 
-local wildcard= require("extlib.wildcard")
+local wildcard= require("wildcard")
 
 -- https://www.domoticz.com/forum/viewtopic.php?t=29900
 -- '*' wildcard for 0 or more chars.

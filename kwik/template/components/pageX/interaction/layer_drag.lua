@@ -1,7 +1,7 @@
 local parent,root, M = newModule(...)
 local layerProps = require(M.layerMod).layerProps or {}
 
-local MultiTouch = require("extlib.dmc_multitouch")
+local MultiTouch = require("dmc_multitouch")
 
 local M = {
   name ="{{layer}}",

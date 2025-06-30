@@ -6,7 +6,7 @@ local _M = {}
 --
 local _K = require "Application"
 local composer = require("composer")
-local Navigation = require("extlib.kNavi")
+local Navigation = require("kNavi")
 --
 {{#ultimate}}
 local xFactor = display.contentWidth/1920

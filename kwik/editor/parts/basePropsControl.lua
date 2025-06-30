@@ -200,8 +200,8 @@ local function tapListenerPosXY(event, classProps)
 end
 
 -- color
-local colorPicker = require(kwikGlobal.ROOT.."extlib.colorPicker")
-local converter = require(kwikGlobal.ROOT.."extlib.convertcolor")
+local colorPicker = require("colorPicker")
+local converter = require("convertcolor")
 local eyedropper = require(kwikGlobal.ROOT.."editor.picker.eyedropper")
 ---
 local function tapListenerColor(event)

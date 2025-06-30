@@ -5,7 +5,7 @@ local M = {}
 local util = require(kwikGlobal.ROOT.."editor.util")
 --
 local json = require("json")
-local lustache = require "extlib.lustache"
+local lustache = require "lustache"
 local toolbar = require(root.."parts.toolbar")
 local yaml = require("server.yaml")
 local selectors = require(root .. "parts.selectors")
