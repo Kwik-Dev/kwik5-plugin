@@ -10,7 +10,7 @@ local option, newText = util.newTextFactory {
   fontSize = 12,
 }
 
-M.model = require(kwikGlobal.LUA_MODULES.."template.components.pageX.animation.defaults.filters_ref")
+M.model = require(kwikGlobal.RESOUCES.."template.components.pageX.animation.defaults.filters_ref")
 
 M.x = display.contentCenterX
 M.y = display.contentCenterY-200

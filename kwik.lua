@@ -22,15 +22,15 @@ local kwikPath
 if pluginPath == nil then
   kwikGlobal.PATH = "kwik/"
   kwikGlobal.ROOT = "kwik."
-  kwikGlobal.LUA_MODULES = "lua_modules."
-  kwikGlobal.LUA_MODULES_PATH = "lua_modules/"
+  kwikGlobal.RESOUCES = "resouces."
+  kwikGlobal.RESOUECES_PATH = "resouces/"
   -- print("system.pathForFile", system.pathForFile(nil, system.ResourceDirectory))
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "kwik").."/"
 else
-  kwikGlobal.LUA_MODULES = "lua_modules."
-  kwikGlobal.LUA_MODULES_PATH = "lua_modules/"
-  kwikGlobal.PATH = "lua_modules/"..pluginPath.."/kwik/"
-  kwikGlobal.ROOT = pluginPath..".kwik."
+  kwikGlobal.RESOUCES = "kwiksher.resouces."
+  kwikGlobal.RESOUECES_PATH = "lua_modules/kwiksher/resouces/"
+  kwikGlobal.PATH = "lua_modules/kwiksher/kwik/"
+  kwikGlobal.ROOT = "kwiksher.kwik."
   -- kwikGlobal.ROOT = "kwik."
   kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "").."/"
 end

@@ -159,7 +159,7 @@ end
 function M:render(book, page, command, actions)
   local dst = "App/"..book.."/commands/"..page .."/"..command..".lua"
   --local dst = layer.."_"..class ..".lua"
-  local tmplt =  kwikGlobal.LUA_MODULES_PATH.."template/commands/pageX/actionX.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/commands/pageX/actionX.lua"
   util.mkdir("App", book, "commands", page)
   -- util.saveLua(tmplt, dst, {actions = {
   --   {animation = {play = {target="layerOne", sec=1}}},

@@ -800,7 +800,7 @@ end
 function M.renderIndex(book, page, model)
   local dst = "App/" .. book .. "/components/" .. page .. "/index.lua"
   --local dst = "index.lua"
-  local tmplt = kwikGlobal.LUA_MODULES_PATH.."template/components/pageX/index.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/components/pageX/index.lua"
 
   M.mkdir("App", book, "components", page)
 
