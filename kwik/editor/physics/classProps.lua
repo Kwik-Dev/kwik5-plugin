@@ -39,7 +39,7 @@ local basePropsControl   = require(kwikGlobal.ROOT.."editor.parts.basePropsContr
 local layerTable         = require(kwikGlobal.ROOT.."editor.parts.layerTable")
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local selectbox          = require(kwikGlobal.ROOT.."editor.physics.selectbox")
-local model              = require(kwikGlobal.ROOT.."template.components.pageX.physics.defaults.joint")
+local model              = require(kwikGlobal.LUA_MODULES.."template.components.pageX.physics.defaults.joint")
 local pointA        = require(kwikGlobal.ROOT.."editor.animation.pointA")
 local pointB        = require(kwikGlobal.ROOT.."editor.animation.pointB")
 --

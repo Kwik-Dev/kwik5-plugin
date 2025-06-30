@@ -9,7 +9,7 @@ local name = ...
 local actionCommandButtons = require(kwikGlobal.ROOT.."editor.action.actionCommandButtons")
 local buttons = require(kwikGlobal.ROOT.."editor.action.buttons")
 local commandbox = require(kwikGlobal.ROOT.."editor.action.commandbox")
-local commandModel = require(kwikGlobal.ROOT.."template.commands.model").commands
+local commandModel = require(kwikGlobal.LUA_MODULES.."template.commands.model").commands
 local selectors = require(kwikGlobal.ROOT.."editor.parts.selectors")
 --
 local command = function (params)
