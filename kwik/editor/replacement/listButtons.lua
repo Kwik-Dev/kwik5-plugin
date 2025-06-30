@@ -6,10 +6,11 @@ M.name = current
 M.weight = 1
 
 local App = require("Application")
+local keyEventManager = require("editor.keyEventManager")
 
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 M.commands = {"delete", "save", "cancel", "select", "add", "preview"}
 M.objs = {}
@@ -201,7 +202,7 @@ function M:show()
     return false
   end
 
-  Runtime:addEventListener("key", self.onKeyEvent)
+  keyEventManager.register("replacementListButtons", self.onKeyEvent, 1)
 end
 
 function M:hide()
@@ -211,7 +212,7 @@ function M:hide()
   end
   self.isVisible = false
 
-  Runtime:removeEventListener("key", self.onKeyEvent)
+  keyEventManager.unregister("replacementListButtons")
 end
 
 --

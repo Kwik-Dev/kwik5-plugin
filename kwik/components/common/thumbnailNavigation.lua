@@ -1,6 +1,6 @@
 local M = {}
 local navigation = require(kwikGlobal.ROOT.."custom.page_navigation")
-local shapes     = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes     = require("shapes")
 
 local navigationProps = { bookFree = {
     backColor       = {255, 255, 255},

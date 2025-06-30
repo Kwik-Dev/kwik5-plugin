@@ -3,7 +3,7 @@ M.name = ...
 M.weight = 1
 ---
 local mui = require("materialui.mui")
-local mouseHover = require(kwikGlobal.ROOT.."extlib.plugin.mouseHover") -- the plugin is activated by default.
+local mouseHover = require("sg.btn.mouseHover") -- the plugin is activated by default.
 
 local prevHover, hoverObj
 
@@ -55,17 +55,17 @@ function M:create(Props)
       off = {
         textColor = {0, 0, 0, 1},
         fillColor = {0.25, 0.75, 1, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon[1] .. ".png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon[1] .. ".png"
       },
       on = {
         textColor = {0, 0, 0, 1},
         fillColor = {.8, .8, .8, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon[2] .. ".png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon[2] .. ".png"
       },
       disabled = {
         -- textColor = {.3, .3, .3, 1},
         -- fillColor = {0.3, 0.3, 0.3, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon[3] .. ".png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon[3] .. ".png"
       }
     },
     callBack = Props.listener -- do not like wheel picker on native device.
@@ -104,17 +104,17 @@ function M:createImage(Props)
       off = {
         textColor = {0, 0, 0, 1},
         fillColor = {1, 1, 1, 1}, --fillColor = {0.25, 0.75, 1, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon .. "_over.png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon .. "_over.png"
       },
       on = {
         textColor = {0, 0, 0, 1},
         fillColor = Props.fillColor or {.8, .8, .8, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon .. "Color.png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon .. "Color.png"
       },
       disabled = {
         textColor = {.3, .3, .3, 1},
         fillColor = {0.3, 0.3, 0.3, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon .. ".png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon .. ".png"
       }
     },
     callBack = Props.listener -- do not like wheel picker on native device.
@@ -149,17 +149,17 @@ function M:createToolImage(Props)
       off = {
         textColor = {0, 0, 0, 1},
         fillColor = {0.25, 0.75, 1, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon .. ".png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon .. ".png"
       },
       on = {
         textColor = {0, 0, 0, 1},
         fillColor = {1, 1, 1, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon .. "Color_over.png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon .. "Color_over.png"
       },
       disabled = {
         textColor = {.3, .3, .3, 1},
         fillColor = {0.3, 0.3, 0.3, 1},
-        iconImage = kwikGlobal.PATH.."assets/images/icons/" .. Props.icon .. "_over.png"
+        iconImage = kwikGlobal.PATH.."../resources/images/icons/" .. Props.icon .. "_over.png"
       }
     },
     callBack = Props.listener -- do not like wheel picker on native device.

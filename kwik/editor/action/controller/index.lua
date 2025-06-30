@@ -3,7 +3,7 @@ local parent,  root, M = newModule(name)
 local util = require(kwikGlobal.ROOT.."editor.util")
 --
 local json = require("json")
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
+local lustache = require("lustache")
 local actionTable = require(kwikGlobal.ROOT.."editor.action.actionTable")
 local picker = require(kwikGlobal.ROOT.."editor.picker.name")
 

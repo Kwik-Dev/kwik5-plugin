@@ -7,7 +7,7 @@ local harness = require(parent.."harness")
 local json = require("json")
 local yaml = require(parent..'yaml')
 --local util = require(kwikGlobal.ROOT.."editor.util")
---local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+--local nanostores = require("nanostores.index")
 
 local doPost = require(parent.."doPost")
 local doGet = require(parent.."doGet")

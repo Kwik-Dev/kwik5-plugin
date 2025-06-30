@@ -1,8 +1,8 @@
 local current = ...
 local parent,  root = newModule(current)
 
-local TouchHandlerObj = require ("extlib.com.gieson.TouchHandlerObj")
-local tools = require ("extlib.com.gieson.Tools")
+local TouchHandlerObj = require ("com.gieson.TouchHandlerObj")
+local tools = require ("com.gieson.Tools")
 
 
 local retObj = {}

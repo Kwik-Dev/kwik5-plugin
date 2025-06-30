@@ -10,7 +10,7 @@ local actionCommandTable = require("editor.action.actionCommandTable")
 local actionCommandPropsTable = require("editor.action.actionCommandPropsTable")
 local actionEditor = require("editor.action.index")
 
-local colorPicker = require("extlib.colorPicker")
+local colorPicker = require("colorPicker")
 
 
 local helper = require("test.helper")
@@ -109,7 +109,7 @@ end
 
 function M.xtest_colorPicker()
   -- https://github.com/andrewyavors/Lua-Color-Converter
-  local converter = require("extlib.convertcolor")
+  local converter = require("convertcolor")
   -- print(converter.tohex(10))
   print(converter.tohex(1.0, 0, 0))
 
@@ -117,7 +117,7 @@ function M.xtest_colorPicker()
   ---[[
   -- https://www.jasonschroeder.com/2014/03/24/add-a-color-picker-to-your-corona-app-with-one-line-of-code/
   -- require the colorPicker module
-  local colorPicker = require("extlib.colorPicker")
+  local colorPicker = require("colorPicker")
   -- draw a rectangle on the screen
   local myRect = display.newRect(0, 0, display.contentWidth * .5, display.contentWidth * .5)
   myRect.x, myRect.y = display.contentCenterX, display.contentCenterY

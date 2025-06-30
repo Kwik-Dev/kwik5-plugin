@@ -9,7 +9,7 @@ local actionTable = require("editor.action.actionTable")
 local actionCommandTable = require("editor.action.actionCommandTable")
 local actionCommandPropsTable = require("editor.action.actionCommandPropsTable")
 local actionEditor = require("editor.action.index")
-local colorPicker = require("extlib.colorPicker")
+local colorPicker = require("colorPicker")
 local classProps = require("editor.parts.classProps")
 local actionbox = require("editor.parts.actionbox")
 ----

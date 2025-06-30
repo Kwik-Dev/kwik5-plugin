@@ -2,8 +2,8 @@ local M = {}
 M.name = ...
 M.weight = 1
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 local App = require("Application")
 M.commands = {"preview"}
@@ -35,7 +35,7 @@ function M:init(UI)
       if app.context.commands[eventName] == nil then
         app.context:mapCommand(
           eventName,
-          "editor.controller." .. self.commands[i]
+          kwikGlobal.ROOT.."editor.controller." .. self.commands[i]
         )
       end
     end

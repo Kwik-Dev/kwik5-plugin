@@ -1,5 +1,5 @@
 local M = {}
-local group = require(kwikGlobal.ROOT.."extlib.com.gieson.PopUp") -- this is display.newGroup()
+local group = require("com.gieson.PopUp") -- this is display.newGroup()
 
 local editorWidth, editorHeight = (960 - 480)/2, (590 - 320)/2
 

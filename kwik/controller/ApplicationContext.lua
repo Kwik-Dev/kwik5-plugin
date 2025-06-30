@@ -16,7 +16,7 @@ end
 
 --print("",getParentPath(parent))
 
-local Context = require (kwikGlobal.ROOT.."extlib.robotlegs.Context")
+local Context = require ("robotlegs.Context")
 local Class = {
   pathMod = "commands.common"
 }

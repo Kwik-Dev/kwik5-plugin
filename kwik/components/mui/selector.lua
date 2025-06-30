@@ -92,32 +92,32 @@ function M:createSelector (Props)
 	   arrow = {
 		   off = {
 			   color = { 0.4, 0.4, 0.4 },
-			   --image = kwikGlobal.PATH.."assets/mui/arrow-down.png",
+			   --image = kwikGlobal.PATH.."../resources/mui/arrow-down.png",
 			   svg = {
 				   fillColor = { .5, .12, .5, 1 },
-				   path = kwikGlobal.PATH.."assets/mui/arrow-down.svg"
+				   path = kwikGlobal.PATH.."../resources/mui/arrow-down.svg"
 			   }
 		   },
 		   disabled = {
 			   color = { 0.4, 0.4, 0.4 },
-			   --image = kwikGlobal.PATH.."assets/mui/arrow-down.png",
+			   --image = kwikGlobal.PATH.."../resources/mui/arrow-down.png",
 			   svg = {
 				   fillColor = { .3, .3, .3, 1 },
-				   path = kwikGlobal.PATH.."assets/mui/arrow-down.svg"
+				   path = kwikGlobal.PATH.."../resources/mui/arrow-down.svg"
 			   }
 		   }
 	   },
 	   backgroundFake = {
 		   off = {
-			   --image = kwikGlobal.PATH.."assets/mui/TextBackground.jpg",
+			   --image = kwikGlobal.PATH.."../resources/mui/TextBackground.jpg",
 			   svg = {
-				   path = kwikGlobal.PATH.."assets/mui/jigsaw.svg"
+				   path = kwikGlobal.PATH.."../resources/mui/jigsaw.svg"
 			   }
 		   },
 		   disabled = {
-			   --image = kwikGlobal.PATH.."assets/mui/TextBackground-disabled.jpg",
+			   --image = kwikGlobal.PATH.."../resources/mui/TextBackground-disabled.jpg",
 			   svg = {
-				   path = kwikGlobal.PATH.."assets/mui/jigsaw.svg"
+				   path = kwikGlobal.PATH.."../resources/mui/jigsaw.svg"
 			   }
 		   }
 	   },

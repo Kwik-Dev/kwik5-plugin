@@ -1,8 +1,8 @@
 local M = {}
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
-local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
+local lustache = require("lustache")
+local formatter = require("formatter")
 local platform = system.getInfo("platformName")
 
 function M.getPath(str)

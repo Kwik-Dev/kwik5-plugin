@@ -6,13 +6,14 @@ M.weight = 1
 M.width = 60
 
 local App = require("Application")
+local keyEventManager = require("editor.keyEventManager")
 
-local screen = require(kwikGlobal.ROOT.."extlib.spyric.screen")
+local screen = require("spyric.screen")
 
 local selectbox = require(parent.."selectbox")
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 local _contextMenus = {"create", "rename", "modify","openEditor", "copy", "paste", "delete"}
 M.contextButtons = _contextMenus
@@ -592,7 +593,7 @@ function M:show()
     return false
   end
 
-  Runtime:addEventListener("key", self.onKeyEvent)
+  keyEventManager.register("partsButtons_" .. (self.id or "default"), self.onKeyEvent, 1)
 
 end
 
@@ -611,7 +612,7 @@ function M:hide()
 
     end
   end
-  Runtime:removeEventListener("key", self.onKeyEvent)
+  keyEventManager.unregister("partsButtons_" .. (self.id or "default"))
   self.openEditorObj.text = self.openEditorObj.originalText
 
 end

@@ -5,7 +5,7 @@ local parent = current:match("(.-)[^%.]+$")
 local root = parent:sub(1, parent:len() - 1):match("(.-)[^%.]+$")
 
 local editorUtil = require(root .. "util")
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local widget = require("widget")
 local App = require "Application"
 

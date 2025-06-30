@@ -1,6 +1,6 @@
 local parent,root, M = newModule(...)
 --
-local transition2 = require(kwikGlobal.ROOT.."extlib.transition2")
+local transition2 = require("transition2")
 
 local _layerProps = {
   name = M.name,
