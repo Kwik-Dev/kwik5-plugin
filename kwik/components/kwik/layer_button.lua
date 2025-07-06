@@ -50,8 +50,8 @@ function M:createButton(UI)
             id          = self.name,
             defaultFile = path1,
             overFile    = path2,
-            width       = self.layerProps.imageWidth,
-            height      = self.layerProps.imageHeight,
+            width       = self.layerProps.width/4,
+            height      = self.layerProps.height/4,
             onRelease   = onReleaseHandler,
             baseDir     =  system.ResourceDirectory, -- UI.props.systemDir
         }

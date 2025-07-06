@@ -43,8 +43,14 @@ local instance =
       suffix = UI.editor.currentClassSuffix
     end
 
-    local mod = UI.editor:getClassModule(class or "properties") or {controller = require(kwikGlobal.ROOT.."editor.controller.index")}
-    local controller = mod.controller -- each tool.contoller can overide render/save. So page tools of audio, group, timer should use own render/save
+    local controller
+    local mod = UI.editor:getClassModule(class or "properties")
+    if mod == nil then
+      print("mod not found for ", class)
+      controller = require(kwikGlobal.ROOT.."editor.controller.index")
+    else
+      controller = mod.controller -- each tool.contoller can overide render/save. So page tools of audio, group, timer should use own render/save
+    end
     if props.shapedWith then
       -- print("new layer")
       local layer = props.name
@@ -66,7 +72,7 @@ local instance =
         props = props},
         controller)
     else
-      for k, v in pairs(controller:useClassEditorProps(UI)) do
+      for k, v in pairs(controller:useClassEditorProps(UI) or {} ) do
         -- if type (v) == "table" then
         --   print(k, json.prettify(v))
         -- else
