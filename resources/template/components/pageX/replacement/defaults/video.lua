@@ -3,11 +3,12 @@ local M = {
   class="video",
   properties = {
     target = NIL,
+    autoPlay = true,
+    isLocal = true,
+    keepImage = true,
     loop = true,
     rewind = true,
-    isLocal = true,
     url = "",
-    autoPlay = true,
  },
  actions = {
   actionName = "",

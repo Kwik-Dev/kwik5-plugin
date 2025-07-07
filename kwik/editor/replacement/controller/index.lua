@@ -246,6 +246,8 @@ function M:mergeAsset(model, asset)
   -- print("mergreAsset", asset.path, asset.name, #asset.links)
   if model.class == "sprite" then
     model.properties.filename = "sprites/"..asset.name
+  elseif model.class == "video" then
+    model.properties.url = asset.name
   end
   -- for k, v in pairs(model.properties) do print("", k,v) end
   return model

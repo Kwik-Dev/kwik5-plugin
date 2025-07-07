@@ -89,7 +89,8 @@ function controller:useClassEditorProps(UI)
     else
       if entry.name == "eventType" then
         eventTypeIndex = #props.properties+1
-      elseif entry.name == "over" and entry.value:len() > 0 then
+      elseif entry.name == "over" and entry.value:len() > 0 and (entry.value ~="nil" or entry.value ~="NIL") then
+        -- print("isOver true by", entry.value)
         isOver = true
       end
       props.properties[#props.properties+1] = {name = entry.name, value = entry.value}

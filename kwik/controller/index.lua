@@ -49,7 +49,8 @@ function lib.bootstrap(Props)
         randomAction = {},
         randomAnim   = {},
         DocumentsDir = system.DocumentsDirectory,
-        common       = Props.common
+        common       = Props.common,
+        turnOffNativeVideo = Props.turnOffNativeVideo
       }
     end
     App.gtween      = require("gtween")
