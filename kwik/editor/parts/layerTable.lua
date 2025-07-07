@@ -278,8 +278,9 @@ function M:create(UI)
       if fooValue.isActiveProp then
         self.group.oriX = self.group.x
         self.group.oriY = self.group.y
-        self.group.x = display.contentCenterX+120
-        self.group.y = display.contentCenterY-200
+        self.group.x = display.contentCenterX+160
+        self.group.y = display.contentCenterY-100
+        self.group:toFront()
       end
     end
   )

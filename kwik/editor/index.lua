@@ -182,12 +182,13 @@ function M:init(UI)
       parent = sceneGroup,
       text = UI.page,
       font = native.systemFont,
-      fontSize = 20,
+      fontSize = 12,
       align = "center",
       x = display.contentCenterX,
-      y = display.contentCenterY - 360/2,
+      y = 12
     }
     local pageText = display.newText(options)
+    pageText:setFillColor(0.2)
     self.rootGroup:insert(pageText)
   end
 
