@@ -46,11 +46,24 @@ local function componentHandler(UI, storeTable, isActiveProp)
       UI.editor.audioStore:set{isActiveProp = isActiveProp, value=UI.scene.model.components.audios}
     elseif storeTable == "groupTable" then
       print("storeTable == groupTable")
+      local groupTable = require(kwikGlobal.ROOT.."editor.group.groupTable")
+      if isAcvtiveProp then
+        -- groupTable:setIndent(100, 0)
+      else
+        groupTable:setIndent(0,0)
+      end
       UI.editor.groupStore:set{isActiveProp = isActiveProp, value=UI.scene.model.components.groups or {}}
     elseif storeTable == "timerTable" then
       -- print(storeTable, #UI.scene.model.components.timers)
       UI.editor.timerStore:set{isActiveProp = isActiveProp, value=UI.scene.model.components.timers}
     elseif storeTable == "variableTable" then
+      -- print("storeTable = variableTable", isActiveProp)
+      local variableTable = require(kwikGlobal.ROOT.."editor.variable.variableTable")
+      if isAcvtiveProp then
+        variableTable:setIndent(200, nil)
+      else
+        variableTable:setIndent(nil,nil)
+      end
       UI.editor.variableStore:set{isActiveProp = isActiveProp, value=UI.scene.model.components.variables}
     elseif storeTable == "jointTable" then
       -- print("jointTable", #UI.scene.model.components.joints)
@@ -101,23 +114,7 @@ function M:addListener(UI, buttons, propsTable)
       --   -- print("hiding", k)
       --   tool:hide()
       -- end
-      if storeTable == "groupTable" then
-        local groupTable = require(kwikGlobal.ROOT.."editor.group.groupTable")
-        if isAcvtiveProp then
-          -- groupTable:setIndent(100, 0)
-        else
-          groupTable:setIndent(0,0)
-        end
-      elseif storeTable == "variableTable" then
-        -- print("storeTable = variableTable", isActiveProp)
-        local variableTable = require(kwikGlobal.ROOT.."editor.variable.variableTable")
-        if isAcvtiveProp then
-          variableTable:setIndent(200, nil)
-        else
-          variableTable:setIndent(nil,nil)
-        end
-      end
-
+      --
       componentHandler(UI, storeTable, isAcvtiveProp)
       if not UI.editor.toolbar.isVisible  then
           UI.editor.toolbar:show()
@@ -125,7 +122,6 @@ function M:addListener(UI, buttons, propsTable)
         -- local width = UI.editor.toolbar:getWidth()
         -- self.assetsSelector.iconObj:move(width)
       end
-
     end
     --
   end

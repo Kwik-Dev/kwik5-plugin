@@ -1,8 +1,8 @@
 local M = {}
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
-local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
+local lustache = require("lustache")
+local formatter = require("formatter")
 local platform = system.getInfo("platformName")
 
 function M.getPath(str)
@@ -800,7 +800,7 @@ end
 function M.renderIndex(book, page, model)
   local dst = "App/" .. book .. "/components/" .. page .. "/index.lua"
   --local dst = "index.lua"
-  local tmplt = kwikGlobal.PATH.."template/components/pageX/index.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/components/pageX/index.lua"
 
   M.mkdir("App", book, "components", page)
 

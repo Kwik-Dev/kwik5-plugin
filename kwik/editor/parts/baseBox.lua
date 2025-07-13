@@ -1,6 +1,6 @@
 local M = {}
 
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local widget = require( "widget" )
 local halfW = display.contentCenterX
 local halfH = display.contentCenterY

@@ -11,7 +11,7 @@ local actionTable             = require(parent.."action.actionTable")
 local actionCommandTable      = require(parent.."action.actionCommandTable")
 local actionCommandPropsTable = require(parent.."action.actionCommandPropsTable")
 local actionEditor            = require(parent.."action.index")
-local colorPicker             = require(kwikGlobal.ROOT.."extlib.colorPicker")
+local colorPicker             = require("colorPicker")
 local classProps              = require(parent.."parts.classProps")
 local actionbox               = require(parent.."parts.actionbox")
 ----

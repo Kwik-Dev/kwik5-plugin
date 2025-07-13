@@ -243,7 +243,7 @@ function M:onRowRender(event )
 
 	if row.params.text == "color" then
 		rowTitle:addEventListener("tap", function(event)
-			local colorPicker = require(kwikGlobal.ROOT.."extlib.color_picker")
+			local colorPicker = require("color_picker")
 			print("color picker")
 			colorPicker.show(function(r, g, b,a) print(r, g, b,a) end, 1,0,0,1)
 		end)

@@ -34,7 +34,7 @@ local model= {
   {name="video"},
 }
 
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local widget = require( "widget" )
 local util = require(kwikGlobal.ROOT.."lib.util")
 

@@ -1,6 +1,6 @@
 local name = ...
 local parent,  root = newModule(name)
-local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+local nanostores = require("nanostores.index")
 local buttons    = require(kwikGlobal.ROOT.."editor.parts.buttons")
 
 local Props = {

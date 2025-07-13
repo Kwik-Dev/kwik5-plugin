@@ -1,5 +1,5 @@
 local M = require(kwikGlobal.ROOT.."components.kwik.layer_base").new()
-local player = require "extlib.movieclip_player"
+local player = require "movieclip_player"
 
 function M:create(UI)
   local sceneGroup  = UI.sceneGroup

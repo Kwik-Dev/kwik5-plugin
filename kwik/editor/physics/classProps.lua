@@ -1,9 +1,10 @@
 local current = ...
 local parent,root, M = newModule(current)
+local keyEventManager = require("editor.keyEventManager")
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 local function onKeyEvent(self, event)
   -- Print which key was pressed down/up
@@ -38,7 +39,7 @@ local basePropsControl   = require(kwikGlobal.ROOT.."editor.parts.basePropsContr
 local layerTable         = require(kwikGlobal.ROOT.."editor.parts.layerTable")
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local selectbox          = require(kwikGlobal.ROOT.."editor.physics.selectbox")
-local model              = require(kwikGlobal.ROOT.."template.components.pageX.physics.defaults.joint")
+local model              = require(kwikGlobal.RESOUCES.."template.components.pageX.physics.defaults.joint")
 local pointA        = require(kwikGlobal.ROOT.."editor.animation.pointA")
 local pointB        = require(kwikGlobal.ROOT.."editor.animation.pointB")
 --
@@ -204,13 +205,13 @@ end
 function M:didShow(UI)
   self.UI = UI
   self.keyListener = function(event) onKeyEvent(self, event)end
-  Runtime:addEventListener("key", self.keyListener)
+  keyEventManager.register("physicsClassProps", self.keyListener, 1)
 end
 
 --
 function M:didHide(UI)
   -- print(self.name, "didHide")
-  Runtime:removeEventListener("key", self.keyListener)
+  keyEventManager.unregister("physicsClassProps")
 end
 
 return setmetatable( M, {__index=require(root.."parts.classProps")} )

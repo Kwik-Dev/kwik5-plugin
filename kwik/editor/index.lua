@@ -14,7 +14,7 @@ local pageTools = require(parent .. "model").pageTools
 local assetTool = require(parent .. "model").assetTool
 
 M.actionViews = require(parent .. "action.index").views
-local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+local nanostores = require("nanostores.index")
 local App = require(kwikGlobal.ROOT.."controller.Application")
 local mui = require("materialui.mui")
 
@@ -182,12 +182,13 @@ function M:init(UI)
       parent = sceneGroup,
       text = UI.page,
       font = native.systemFont,
-      fontSize = 20,
+      fontSize = 12,
       align = "center",
       x = display.contentCenterX,
-      y = display.contentCenterY - 360/2,
+      y = 12
     }
     local pageText = display.newText(options)
+    pageText:setFillColor(0.2)
     self.rootGroup:insert(pageText)
   end
 
@@ -198,7 +199,7 @@ function M:init(UI)
     for i = 1, #self.commands do
       app.context:mapCommand(
         "editor.selector." .. self.commands[i].name,
-        "editor.controller.selector." .. self.commands[i].name
+        kwikGlobal.ROOT.."editor.controller.selector." .. self.commands[i].name
       )
     end
     app.editorContextInit = true
@@ -305,7 +306,7 @@ function M:runTest(UI)
   timer.performWithDelay(
     500,
     function()
-      require("test.index").run {
+      require(kwikGlobal.ROOT.."test.index").run {
         selectors = selectors,
         UI = UI,
         bookTable = bookTable,

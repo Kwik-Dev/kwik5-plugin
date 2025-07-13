@@ -1,7 +1,7 @@
 local M = {}
 --
 local app = require "controller.Application"
-local MultiTouch = require(kwikGlobal.ROOT.."extlib.dmc_multitouch")
+local MultiTouch = require("dmc_multitouch")
 --
 
 M.spinHandler = function(event)

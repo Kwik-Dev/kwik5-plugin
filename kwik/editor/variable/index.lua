@@ -59,7 +59,7 @@ end
 
 function controller:render(book, page, class, name, model)
   local dst = "App/"..book.."/"..page .."/components/variables"..name ..".lua"
-  local tmplt =  kwikGlobal.PATH.."template/components/pageX/variable/variable.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/variable/variable.lua"
   util.mkdir("App", book, page, "components", "variables", class)
   --
   model.properties.isAfter = tostring( model.properties.isAfter)
