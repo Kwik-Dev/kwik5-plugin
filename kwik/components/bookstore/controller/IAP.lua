@@ -1,7 +1,7 @@
 local M = {}
 --
 local store = require("store")
-local iap = require(kwikGlobal.ROOT.."extlib.iap_badger")
+local iap = require("iap_badger")
 local spinner = require(kwikGlobal.ROOT.."components.bookstore.view.spinner").new()
 --
 --Called when any purchase fails

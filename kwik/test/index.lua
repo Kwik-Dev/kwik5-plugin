@@ -1,4 +1,4 @@
-require "extlib.lunatest"
+require "lunatest"
 --
 
 local M = {

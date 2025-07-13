@@ -2,8 +2,8 @@ local M = {}
 
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require(kwikGlobal.ROOT.. "extlib.lustache")
---local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
+local lustache = require("lustache")
+--local formatter = require("formatter")
 local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
@@ -16,7 +16,7 @@ local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
 -- Helper function to format paths for Windows and non-Windows systems
 local function formatPaths(root, ...)
   local formattedPaths = {}
-  
+
   if isWindows then
     root = '"'..root:gsub("/", "\\") .. '"'
     for i, path in ipairs({...}) do
@@ -36,7 +36,7 @@ local function formatPaths(root, ...)
       end
     end
   end
-  
+
   return root, unpack(formattedPaths)
 end
 
@@ -120,7 +120,7 @@ end
 function M.createPage(book, _index, _page, _root, _weight)
   local root = _root or Solar2DPath
   local dst = root .. "/App/" .. book .. "/index.lua"
-  local tmplt = kwikGlobal.PATH.."template/index.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/index.lua"
   local pages = {}
   local weight = _weight or 1 -- for book.index
   --
@@ -227,7 +227,7 @@ function M.copyPage(book, page, newName, _dst)
     table.insert(model,newName)
   end
   --
-  local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
+  local path = system.pathForFile(kwikGlobal.RESOUECES_PATH.."template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
   if not file then
     print("ERROR: " .. errorString)
@@ -272,7 +272,7 @@ function M.removePages(book, pages, _dst)
     end
   end
 
-  local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
+  local path = system.pathForFile(kwikGlobal.RESOUECES_PATH.."template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
     if not file then
     print("ERROR: " .. errorString)
@@ -478,7 +478,7 @@ function M.renameLayer(book, page, layer, newName, _dst)
   end
 
   root = formatPaths(root)
-  
+
   return executeScript(
     "rename_layer.",
     {dst = root, book = book, page = page, layer = layer, newName = newName, newIndex = newFile, class = classEntries}

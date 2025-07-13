@@ -2,8 +2,8 @@ local M = {}
 --
 local app = require "controller.Application"
 local util = require(kwikGlobal.ROOT .. "lib.util")
-local gtween = require(kwikGlobal.ROOT .. "extlib.gtween")
-local btween = require(kwikGlobal.ROOT .. "extlib.btween")
+local gtween = require("gtween")
+local btween = require("btween")
 
 ---
 local animationFactory = {}

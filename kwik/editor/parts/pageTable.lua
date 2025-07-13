@@ -211,7 +211,7 @@ function M:createTable(UI, entries, selection)
         end
       end
 
-      local lockIcon = display.newImage(kwikGlobal.PATH.."assets/images/icons/lockPage.png")
+      local lockIcon = display.newImage(kwikGlobal.PATH.."../resources/images/icons/lockPage.png")
       lockIcon.x = obj.x + 40
       lockIcon.y = obj.y
       lockIcon.isVisible = false

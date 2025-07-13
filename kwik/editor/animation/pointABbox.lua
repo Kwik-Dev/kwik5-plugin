@@ -18,7 +18,7 @@ local model= {
 -- }
 
 local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new(model)
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local widget = require( "widget" )
 local numberOfRows=#model
 local halfW = display.contentCenterX

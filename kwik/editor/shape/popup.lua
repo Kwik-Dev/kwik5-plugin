@@ -1,4 +1,4 @@
-local M = require(kwikGlobal.ROOT.."extlib.com.gieson.PopUp")
+local M = require("com.gieson.PopUp")
 M.rectTool = nil
 
 local options = {

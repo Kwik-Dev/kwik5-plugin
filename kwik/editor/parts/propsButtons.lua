@@ -5,8 +5,8 @@ local parent,  root = newModule(current)
 M.name = current
 M.weight = 1
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 local Props =  {
   name = "group",

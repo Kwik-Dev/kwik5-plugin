@@ -1,10 +1,11 @@
 local M = {}
 M.name = ...
 -- attach drag-item scrollview to widget library
-require(kwikGlobal.ROOT.."extlib.dragitemscrollview")
+require("dragitemscrollview")
 
 local utileditor = require(kwikGlobal.ROOT.."editor.util")
 local util = require(kwikGlobal.ROOT.."lib.util")
+local keyEventManager = require(kwikGlobal.ROOT.."editor.keyEventManager")
 
 -- local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 
@@ -39,7 +40,7 @@ end
 
 local function onKeyEvent(event)
   -- Print which key was pressed down/up
-  -- print("onKeyEvent")
+  -- print("layersTable.onKeyEvent - key:", event.keyName, "phase:", event.phase)
   --
   local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
 
@@ -246,13 +247,13 @@ end
 
 
 function M:didShow(UI)
-  -- print("didShow")
-  Runtime:addEventListener("key", onKeyEvent)
+  print("layersTable.didShow - registering key handler")
+  keyEventManager.register("layersTable", onKeyEvent, 1)
 end
 --
 function M:didHide(UI)
-  -- print("didHide")
-  Runtime:removeEventListener("key", onKeyEvent)
+  print("layersTable.didHide - unregistering key handler")
+  keyEventManager.unregister("layersTable")
 end
 --
 function M:hide(UI)

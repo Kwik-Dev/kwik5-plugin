@@ -115,13 +115,15 @@ function M:touchHandler(target, event)
     print("multi", #self.selections)
     layerTableCommands.multiSelections(self, target)
   elseif self.classProps then
+    print("target.text", target.text)
     self.classProps:setActiveProp(target.text)
   else
     if layerTableCommands.singleSelection(self, target) then
       -- TBI
       -- dispatchEvent to the class editor
       if target.class then
-        -- print(getClassModule(target.class))
+        -- print(target.class)
+        -- printKeys(self.selection.asset)
         self.UI.scene.app:dispatchEvent {
           name = "editor.selector."..getClassModule(target.class),
           UI = self.UI,

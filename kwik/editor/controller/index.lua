@@ -5,7 +5,7 @@ local M = {}
 local util = require(kwikGlobal.ROOT.."editor.util")
 --
 local json = require("json")
-local lustache = require "extlib.lustache"
+local lustache = require "lustache"
 local toolbar = require(root.."parts.toolbar")
 local yaml = require("server.yaml")
 local selectors = require(root .. "parts.selectors")
@@ -229,7 +229,7 @@ end
 function M:renderAssets(book, page, layer, classFolder, class, model)
   local UI = self.view.UI
   local dst = "App/"..book .."/assets/model.lua"
-  local tmplt =  kwikGlobal.PATH.."template/assets/model.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/assets/model.lua"
 
   util.mkdir("App", book, "assets")
   --
@@ -250,22 +250,22 @@ M.Shapes = Shapes
 function M:render(book, page, layer, classFolder, class, model, suffix)
   print("render()", book, page, layer, classFolder, class, model.name)
 
-  local tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
   local dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
 
   if classFolder == "physics" then
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/"..class ..".lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/"..class ..".lua"
     if class == "joint" then
       dst = "App/"..book.."/components/"..page.."/joints/"..model.name ..".lua"
     end
   elseif Shapes[class] then
     dst = "App/"..book .."/components/"..page.."/layers/"..layer..".lua"
     --local dst = layer.."_"..class ..".lua"
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/"..class..".lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/"..class..".lua"
   elseif class then
     --local dst = layer.."_"..class ..".lua"
     if Animations[class] then
-      tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_animation.lua"
+      tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_animation.lua"
     end
     if model.type =="group" then
       if class:len() > 0 then
@@ -274,7 +274,7 @@ function M:render(book, page, layer, classFolder, class, model, suffix)
           dst =  "App/"..book.."/components/"..page.."/groups/"..layer.."_"..class ..suffix..".lua"
         end
       else
-        tmplt =  kwikGlobal.PATH.."template/components/pageX/group/group.lua"
+        tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/group/group.lua"
         dst =  "App/"..book.."/components/"..page.."/groups/"..layer..".lua"
       end
     else
@@ -292,7 +292,7 @@ function M:render(book, page, layer, classFolder, class, model, suffix)
   else
     dst = "App/"..book .."/components/"..page.."/layers/"..layer..".lua"
     --local dst = layer.."_"..class ..".lua"
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_text.lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_text.lua"
     -- if tool == "animation" then
     --   tmplt =  "template/components/pageX/animations/layer_animation.lua"
     -- end
@@ -320,15 +320,15 @@ function M:renderPage(book, page, class, name, model)
   if class=="page" then
     if name == "physics" then
       dst = "App/"..book.."/components/"..page.."/"..class.."/"..name ..".lua"
-      tmplt =  kwikGlobal.PATH.."template/components/pageX/"..class.."/"..name ..".lua"
+      tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..class.."/"..name ..".lua"
     else
       dst = "App/"..book.."/components/"..page.."/"..class.."/"..name ..".lua"
-      tmplt =  kwikGlobal.PATH.."template/components/pageX/"..class.."/"..class ..".lua"
+      tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..class.."/"..class ..".lua"
     end
     util.mkdir("App", book, "components", page, class)
   else
     dst = "App/"..book.."/components/"..page.."/"..class.."s/"..name ..".lua"
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..class.."/"..class ..".lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..class.."/"..class ..".lua"
     util.mkdir("App", book, "components", page, class.."s")
   end
   util.saveLua(tmplt, dst, model)
@@ -371,7 +371,7 @@ function M:_read(book, page, layer,class, isNew)
   self.class = class
   local decoded,  pos, msg
   if isNew then
-    local path =kwikGlobal.ROOT.."template.components.pageX."..self.tool..".defaults."..class
+    local path =kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
     -- print(path)
     local data = require(path)
     -- for k, v in pairs(data) do
@@ -416,7 +416,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
   self.class = class
   local decoded,  pos, msg
   if isNew then
-    local path = kwikGlobal.ROOT.."template.components.pageX."..self.tool..".defaults."..class
+    local path = kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
     print(path)
     local data = require(path)
     decoded = {data}
@@ -483,7 +483,7 @@ function M:load(book, page, layer, class, isNew, asset, _type, suffix)
 
   if isNew then
     -- local decoded = self:read(book, page, layer, class, isNew)
-    local path =kwikGlobal.ROOT.."template.components.pageX."..self.tool..".defaults."..class
+    local path =kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
     local data = require(path)
     local decoded = {data}
     self:reset()

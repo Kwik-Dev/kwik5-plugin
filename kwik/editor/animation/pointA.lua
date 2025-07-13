@@ -3,7 +3,7 @@ M.name = ...
 M.weight = 6
 local parent,  root = newModule(M.name)
 local App     = require(kwikGlobal.ROOT.."controller.Application")
-local dragger = require(kwikGlobal.ROOT.."extlib.com.gieson.dragger")
+local dragger = require("com.gieson.dragger")
 local popupMod = require(parent.."popup")
 
 M.x = 0

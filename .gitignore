@@ -2,3 +2,5 @@ kwik/server/tests
 .env
 gtween.update.lua
 .VSCodeCounter
+create_issue.http
+tree.txt

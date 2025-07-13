@@ -1,5 +1,5 @@
 local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new()
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local widget = require( "widget" )
 
 ---------------------------

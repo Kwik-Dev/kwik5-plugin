@@ -4,7 +4,7 @@ local model = {}
 local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new(model)
 M.originalCreate =  M.create
 --
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local util   = require(kwikGlobal.ROOT.."lib.util")
 local widget = require( "widget" )
 

@@ -8,8 +8,8 @@ M.weight = 1
 local App = require("Application")
 
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 M.commands = {"selectAction", "selectActionCommand"}
 
