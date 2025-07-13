@@ -26,15 +26,15 @@ jobs:
           owner: 'kwiksher'
           repository: 'kwik5-project-template'
 
-      - name: List files
+      - name: Template update
         run: |
-          mkdir -p kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/plugin/kwik
-          cp -rf kwik kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/plugin
+          mkdir -p kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/template
+          cp -rf kwik/template kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/
           cd kwik5-project-template
           git config --global user.email "yamamoto@kwiksher.com"
           git config --global user.name "kwiksher"
-          git add -f UXP/kwik-exporter/kwik/base-proj/Solar2D/plugin/kwik/*
-          git commit -m "Update kwik exporter kwik/base-proj/Solar2D/plugin/kwik"
+          git add -f UXP/kwik-exporter/kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/template/*
+          git commit -m "Update kwik exporter kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/template"
 
       - name: Push changes
         uses: ad-m/github-push-action@master
