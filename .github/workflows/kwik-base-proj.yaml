@@ -29,7 +29,7 @@ jobs:
       - name: Template update
         run: |
           mkdir -p kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/template
-          cp -rf kwik/template kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/
+          cp -rf resources/template kwik5-project-template/UXP/kwik-exporter/kwik/base-proj/Solar2D/lua_modules/kwiksher/resources/
           cd kwik5-project-template
           git config --global user.email "yamamoto@kwiksher.com"
           git config --global user.name "kwiksher"
