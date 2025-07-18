@@ -49,4 +49,4 @@ Content-Type: application/json
 }
 
 # 5 local kwik5-plugin_build folder, ./build.sh to upload plugin.data.tgz
-# 6 cd ../kwik5-project-template ./install_plugin.sh
+# 6 cd ../kwik5-project-template ./update_kwik.sh
