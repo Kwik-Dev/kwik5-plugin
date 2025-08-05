@@ -343,11 +343,18 @@ function M:resetGotoLastSelection()
   -- print("resetGotoLastSelection")
   local path = system.pathForFile("kwik.json", system.ApplicationSupportDirectory)
   if path then
-    local result, reason = os.remove(path)
-    if result then
-      print("Last selection file removed successfully")
+    -- Check if file exists before attempting to remove
+    local file = io.open(path, "r")
+    if file then
+      file:close()
+      local result, reason = os.remove(path)
+      if result then
+        print("Last selection file removed successfully")
+      else
+        print("Failed to remove file:", reason)
+      end
     else
-      print("Failed to remove file:", reason)
+      print("File does not exist, nothing to remove")
     end
   end
 end
