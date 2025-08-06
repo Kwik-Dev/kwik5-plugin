@@ -198,7 +198,12 @@ function M:createTable(UI, entries, selection)
       obj.index = index
 
       local rect = display.newRect(obj.x, obj.y, obj.width+4, option.height)
-      rect:setFillColor(0.8)
+
+      if self.focusTarget == entry.name then
+        rect:setFillColor(0,1,0)
+      else
+        rect:setFillColor(0.8)
+      end
       obj.rect = rect
 
       if index > 1 then

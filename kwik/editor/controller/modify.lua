@@ -18,6 +18,27 @@ local instance =
       -- use selection to load the props and if saved, apply it to the selected layers
       -- how to tell multiple editor to save button' event?
       --
+      -- first check, obj's class are all the same or not. if not show them an alert
+      local class = nil
+      for i, obj in next, UI.editor.selections do
+        if i == 1 then
+          class = obj.class
+        end
+        if obj.class ~= class then
+          util.alert("You can not edit multiple objects with different classes.")
+          return
+        end
+      end
+
+        local path = util.getParent(props)
+        UI.scene.app:dispatchEvent {
+          name = "editor.selector.selectLayer",
+          UI = UI,
+          path = path,
+          isIndex = props.isIndex,
+          layer = props.layer
+        }
+
     else
       -- edit one layer
       -- local layer = UI.editor.selections[1]

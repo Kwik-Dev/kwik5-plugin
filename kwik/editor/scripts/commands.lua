@@ -723,16 +723,16 @@ function M.publish(UI, args, controller, decoded)
   -- local name = args.name -- args.selected.timer
   --
   -- print(args.model)
-  local model  -- getModelFrom uses args.props.properties
+  local modelBase  -- getModelFrom uses args.props.properties
   if args.props.properties  and #args.props.properties > 0 then
-    model = getModelFrom(args)
+    modelBase = getModelFrom(args)
   else
-    model = args.model  or args.props
+    modelBase = args.model  or args.props
   end
   ---
-  -- local _dump = util.copyTable(model)
+  -- local _dump = util.copyTable(modelBase)
   -- print(json.encode(_dump))
-  -- print(json.prettify(model))
+  -- print(json.prettify(modelBase))
 
   local files = {}
   --
@@ -751,9 +751,9 @@ function M.publish(UI, args, controller, decoded)
   if pageTools[class] then
     -- local classFolder = class
     -- save lua
-    files[#files + 1] = controller:renderPage(book, page, class, model.name, model)
+    files[#files + 1] = controller:renderPage(book, page, class, modelBase.name, modelBase)
     -- save json
-    files[#files + 1] = controller:save(book, page, class, model.name, model)
+    files[#files + 1] = controller:save(book, page, class, modelBase.name, modelBase)
   else
     --
     --  'shape' class will be avairable and expected here for creating a new layer if isNew
@@ -762,13 +762,13 @@ function M.publish(UI, args, controller, decoded)
     local classFolder = args.class and UI.editor:getClassFolderName(args.class) or nil
     -- print(classFolder)
     -- save lua
-    -- print("@@@", model.name)
-    files[#files + 1] = controller:render(book, page, layer, classFolder, class, model, suffix)
+    -- print("@@@", modelBase.name)
+    files[#files + 1] = controller:render(book, page, layer, classFolder, class, modelBase, suffix)
     -- save json
-    files[#files + 1] = controller:save(book, page, layer, classFolder, decoded or model, suffix) -- decoded will be nil
+    files[#files + 1] = controller:save(book, page, layer, classFolder, decoded or modelBase, suffix) -- decoded will be nil
     -- save asset
     if classWithAssets[class] then
-      files[#files + 1] = controller:renderAssets(book, page, layer, classFolder, class, model)
+      files[#files + 1] = controller:renderAssets(book, page, layer, classFolder, class, modelBase)
     end
   end
     -- save the lastSelection
@@ -806,25 +806,25 @@ function M.publishForSelections(UI, args, controller, decoded)
   -- print("", "classFolder="..classFolder)
 
   -- print(json.encode(args))
-  local model  -- getModelFrom uses args.props.properties
+  local models = {}, modelBase  -- getModelFrom uses args.props.properties
   if args.props.properties and #args.props.properties > 0 then
-    model = getModelFrom(args)
+    modelBase = getModelFrom(args)
   else
-    model = args.model  or args.props
+    modelBase = args.modelBase  or args.props
   end
   --
-  model.class = class
-  -- print("---model----", model)
-  -- for k, v in pairs(model) do print("", k, v) end
-  -- if model.properties then
-  --   for k, v in pairs(model.properties) do print("properties", k, v) end
+  modelBase.class = class
+  -- print("---modelBase----", modelBase)
+  -- for k, v in pairs(modelBase) do print("", k, v) end
+  -- if modelBase.properties then
+  --   for k, v in pairs(modelBase.properties) do print("properties", k, v) end
   -- end
-  -- if model.actions then
-  --   for k, v in pairs(model.actions) do print("actions", k, v) end
+  -- if modelBase.actions then
+  --   for k, v in pairs(modelBase.actions) do print("actions", k, v) end
   -- end
 
   ---------
-  --- Update components/pageX/index.lua model/pageX/index.json
+  --- Update components/pageX/index.lua modelBase/pageX/index.json
   local scene = require("App." .. book .. ".components." .. page .. ".index")
   local updatedModel = scene.model
   -- print(json.encode(updatedModel))
@@ -832,7 +832,7 @@ function M.publishForSelections(UI, args, controller, decoded)
   if #selections == 0 and UI.editor.currentLayer:len() == 0 then
     -- cueentLayer is not set when user selecting an asset like particle, and use activeProp to set the target
     -- print(UI.editor.selections, UI.editor.currentLayer:len(), UI.editor.currentClass)
-    local target =  model.properties.target or model.properties._target
+    local target =  modelBase.properties.target or modelBase.properties._target
     if target == nil or target:len() == 0 then
        native.showAlert( "alert", "Please select a layer or _target for creating a component")
       return false
@@ -842,6 +842,10 @@ function M.publishForSelections(UI, args, controller, decoded)
   else
     -- selections = {{text=UI.editor.currentLayer, class =UI.editor.currentClass, layer=UI.editor.currentLayer }}
     -- print(json.prettify(selections))
+
+    -- get propperteis from each selection, and overrite it with modelBase
+
+
   end
   -- print("@@@@", layer)
   for i, obj in next, selections do
@@ -851,33 +855,60 @@ function M.publishForSelections(UI, args, controller, decoded)
     else
       layer = obj.layer or obj.name
     end
-    model.layer = layer
-    model.name = obj.layer or obj.name
-    -- print("@@@@", layer, model.layer)
-    local groupType =  model.properties and (model.properties._type or model.properties.type) or nil
-    updatedModel = util.updateIndexModel(updatedModel, model.layer, class, groupType)
+    modelBase.layer = layer
+    modelBase.name = obj.layer or obj.name
+    -- print("@@@@", layer, modelBase.layer)
+    local groupType =  modelBase.properties and (modelBase.properties._type or modelBase.properties.type) or nil
+    updatedModel = util.updateIndexModel(updatedModel, modelBase.layer, class, groupType)
     -- print(json.prettify(updatedModel))
 
+    if #selections > 1 then
+      -- modifying multiple selections of layer properties or class properties
+      local asset = nil
+      local isNew = false -- notice this!      --
+      models[i] = controller:loadLua(
+        UI.editor.currentBook, 
+        UI.page, 
+        layer, 
+        class, 
+        isNew, 
+        UI.editor.currentType, 
+        UI.editor.currentClassSuffix) 
+      -- models[i].properties needs to be overwritten with modelBase.properties
+      if models[i] and modelBase.properties then
+        for k, v in pairs(modelBase.properties) do
+          if v ~= nil then
+            models[i].properties[k] = v
+          end
+        end
+      else
+        -- setting a class to selections
+        models[i] = modelBase
+      end 
+    else
+      -- case of singale selection
+      models[i] = modelBase
+    end
     --- save json
     -----------
-    -- print(book, page, model.layer, classFolder, args.index)
-    if model.index then
-      decoded[model.index] = model
+    -- print(book, page, modelBase.layer, classFolder, args.index)
+    if modelBase.index then
+      decoded[modelBase.index] = models[i]
     else
-      decoded = model
+      decoded = models[i]
     end
-    -- decoded[model.index].properties = model.properties
-    -- decoded[model.index].actionName = model.actionName
-    -- decoded[model.index].name=model.name
+    -- decoded[models[i].index].properties = models[i].properties
+    -- decoded[models[i].index].actionName = models[i].actionName
+    -- decoded[models[i].index].name=models[i].name
     --
-    -- print(json.prettify(model))
+    -- print(json.prettify(models[i]))
     -- save lua
-    files[#files + 1] = controller:render(book, page, model.layer, classFolder, class, model, suffix)
+    files[#files + 1] = controller:render(book, page, models[i].layer, classFolder, class, models[i], suffix)
     -- save json
-    files[#files + 1] = controller:save(book, page, model.layer, classFolder, decoded, suffix)
+    files[#files + 1] = controller:save(book, page, models[i].layer, classFolder, decoded, suffix)
     -- save asset
     if classWithAssets[class] then
-      files[#files + 1] = controller:renderAssets(book, page, model.layer, classFolder, class, model)
+      files[#files + 1] = controller:renderAssets(book, page, models[i].layer, classFolder, class, models[i])
     end
   end
   ---

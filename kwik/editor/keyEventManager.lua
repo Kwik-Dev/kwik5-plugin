@@ -28,6 +28,10 @@ local isListening = false
 -- The single key event handler that dispatches to all registered handlers
 local function onKeyEvent(event)
   -- Process handlers in reverse order (most recently added first)
+  -- for k, v in pairs(event) do
+  --   print("Key Event:", k, v)
+  -- end
+
   for i = #keyHandlers, 1, -1 do
     local handler = keyHandlers[i]
     if handler.isActive and handler.onKeyEvent then

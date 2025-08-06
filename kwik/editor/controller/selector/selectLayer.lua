@@ -32,6 +32,7 @@ local command = function (params)
   end
   local pathMod = "App."..UI.editor.currentBook..".components."..UI.page ..".layers."..params.path..getFileName(layerName, params.class)
 
+
   --
   -- selectLayer comes from contextButton.modify
   --
@@ -43,6 +44,8 @@ local command = function (params)
     pathMod = "App."..UI.editor.currentBook..".components."..UI.page ..".timers."..params.path..getFileName(layerName, params.class)
   elseif UI.editor.currentType == "joint" then
     pathMod = "App."..UI.editor.currentBook..".components."..UI.page ..".joints."..params.path..getFileName(layerName, params.class)
+  elseif UI.editor.selections and #UI.editor.selections > 1 then
+    pathMod =kwikGlobal.RESOUCES.."template.components.pageX.layer.defaults.properties"
   end
   ---
   local pathJson = "App/"..UI.editor.currentBook.."/models/"..UI.page .."/"..params.path..getFileName(layerName, className)..".json"

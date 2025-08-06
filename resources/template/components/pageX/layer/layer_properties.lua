@@ -111,9 +111,9 @@ function M:create(UI)
 
   --
   if props.layerAsBg then
-    sceneGroup:insert( 1, obj)
+    UI.sceneGroup:insert( 1, obj)
   else
-    sceneGroup:insert( obj)
+    UI.sceneGroup:insert( obj)
   end
   --
   if self.properties.infinity then

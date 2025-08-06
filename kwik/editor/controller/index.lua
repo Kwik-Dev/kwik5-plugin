@@ -432,20 +432,29 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
     if _type == "group" then
       path =  "App."..book..".components."..page ..".groups."..layerName.."_"..class
     end
-    local _path = path:gsub("/", ".")
-    -- print(_path)
-    package.loaded[_path] = nil
-    local mod_class = require(_path)
-    if Animations[class] then -- get layer.lua for layerProps
-      local mod      = getModule(book, page, layer, _type)
-      mod_class.layerProps = mod.layerProps
+    --
+    -- check the path exists in system.ResourceDirectory
+    local filePath = system.pathForFile( path:gsub("%.", "/")..".lua", system.ResourceDirectory)
+    local fhd = io.open( path ) 
+    -- Determine if file exists
+    if fhd then
+      print( "File exists" )
+      fhd:close()
+      local _path = path:gsub("/", ".")
+      -- print(_path)
+      package.loaded[_path] = nil
+      local mod_class = require(_path)
+      if Animations[class] then -- get layer.lua for layerProps
+        local mod      = getModule(book, page, layer, _type)
+        mod_class.layerProps = mod.layerProps
+      end
+      return {mod_class}
     end
-    return {mod_class}
   else
     -- for audios, groups, timers, variables
     -- util.decode()
-    return nil
   end
+  return nil
 end
 
 function M:mergeAsset(model, asset)

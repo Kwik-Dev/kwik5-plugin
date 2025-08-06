@@ -51,27 +51,16 @@ local function onKeyEvent(self, event)
   -- for k, v in pairs(event) do print(k, v) end
   self.altDown = false
   self.controlDown = false
-  if isWindows then
-    -- Set altDown to true if both Ctrl and Shift are pressed
-    if event.phase == "down" then
-      -- printKeys(event)
-      self.altDown = event.isCtrlDown and event.isShiftDown
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      self.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      self.shiftDown = true
-    end
-    -- print("Alt key pressed: ".. self.name..":".. tostring(M.altDown), event.phase)
-  else
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      -- print("baseTable", self.name, message)
-      self.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      self.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      self.shiftDown = true
-    end
-end
+  -- Set altDown to true if both Ctrl and Shift are pressed
+
+  if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+   -- print("baseTable", self.name, message)
+  self.altDown = true
+  elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+    self.controlDown = true
+  elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+    self.shiftDown = true
+  end
   -- print("controlDown", M.controlDown)
 end
 --
@@ -567,6 +556,20 @@ function M:clean()
   self.iconObjs = nil
   self.selection = nil
   -- print(debug.traceback())
+end
+
+function M:setFocus(name)
+  self.focusTarget = name
+  if self.objs then
+    for i = 1, #self.objs do
+      local obj = self.objs[i]
+      obj.rect:setFillColor(0.8)
+      -- print(name, obj.name)
+      if obj.textname == name then
+        obj.rect:setFillColor(0, 1, 0)
+      end
+    end
+  end
 end
 
 M.new = function(instance)

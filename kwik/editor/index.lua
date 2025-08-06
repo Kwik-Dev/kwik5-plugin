@@ -359,6 +359,14 @@ function M:resetGotoLastSelection()
   end
 end
 
+function M:setFocus()
+  local bookTable = require(kwikGlobal.ROOT.."editor.parts.bookTable")
+  local pageTable = require(kwikGlobal.ROOT.."editor.parts.pageTable")
+  print("setFocus", self.UI.book, self.UI.page)
+  bookTable:setFocus(self.UI.book)
+  pageTable:setFocus(self.UI.page)
+end
+
 function M:gotoLastSelection(_props)
   local UI = self.UI
   local props = {book = "book", page = "page1", selections = {layer = "cat", class = "linear"}}
@@ -513,6 +521,8 @@ function M:didShow(UI)
   if kwikGlobal.httpServer then
     self:runServer(UI)
   end
+  --print(debug.traceback())
+  self:setFocus()
   -- UI.editor.rootGroup:dispatchEvent{name="labelStore",
   --   currentBook= UI.editor.currentBook,
   --   currentPage= UI.page,

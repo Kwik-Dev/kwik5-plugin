@@ -143,7 +143,12 @@ function M:create(UI)
             end
           end
           local rect = display.newRect(obj.x, obj.y, obj.width+10,option.height)
-          rect:setFillColor(0.8)
+          if self.focusTarget == model.name then
+           -- print("Focused on:", model.name)
+            rect:setFillColor(0,1,0)
+          else
+            rect:setFillColor(0.8)
+          end
           self.group:insert(rect)
           self.group:insert(obj)
           objs[index] = obj
