@@ -5,7 +5,7 @@ local buttons    = require(kwikGlobal.ROOT.."editor.parts.buttons")
 
 local Props = {
   name = "page",
-  icons      = {"lockPage", "Properties", "newPage", "trash"},
+  icons      = {"lockPage", "newPage", "trash"},
   marginX = 69,
   setPosition = function(self)
     -- self.x = self.x
@@ -39,7 +39,7 @@ local btNodeName = "select page"
 --M.anchorName = "selectPageIcons"
 M.eventMap = {
   lockPage = "lockPage",
-  Properties = "selectPageIcons",
+  -- Properties = "selectPageIcons",
   newPage    = "selectPageIcons",
   trash      = "selectPageIcons"
 }
@@ -79,7 +79,7 @@ local function mouseHandler(event)
     -- print(event.target.page, event.target.x, event.target.y, event.x, event.y)
     buttons:showContextMenu(event.x + 30, event.y+10,
       {page=event.target.text, selections={event.target},
-      contextMenu = {"create", "rename", "delete"}, orientation = "vertical", isPageContent = true})
+      contextMenu = {"create", "rename", "delete", "In vscode"}, orientation = "vertical", isPageContent = true})
   else
     -- print("@@@@not selected")
   end

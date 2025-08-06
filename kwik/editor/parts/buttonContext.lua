@@ -137,7 +137,7 @@ function M:showContextMenu(x,y, target, class)
       if key:gsub("%s+", "")  == obj.rect.eventName then
         obj.isVisible = true
         obj.rect.isVisible = obj.isVisible
-        obj.x = x --+ obj.width
+        obj.x = x -- + obj.width
         obj.y = y + indexY * obj.rect.height + 10
         indexY = indexY + 1
         obj.rect.x = obj.x

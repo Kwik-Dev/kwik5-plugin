@@ -49,13 +49,13 @@ end
 local function mouseHandler(event)
   if event.isSecondaryButtonDown then
     print(event.target.book)
-    buttons:showContextMenu(120, 10,
+    buttons:showContextMenu(200, 10,
       {
         isMultiSelection = false,
         -- class=event.target.text,
         book = event.target.text,
         selections={event.target},
-        contextButtons= {"create", "rename", "delete"},
+        contextButtons= {"create", "rename", "delete", "openEditor"},
         orientation = "horizontal"})
   else
     -- print("@@@@not selected")

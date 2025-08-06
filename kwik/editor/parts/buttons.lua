@@ -469,11 +469,12 @@ function M:showContextMenu(x,y, options)
   for i, key in next, self.contextButtons do
     for k, obj in next, self.objs do
       if key  == obj.rect.eventName and filterVisible(key) then
+        --print(key)
         obj.isVisible = true
         obj.rect.isVisible = obj.isVisible
 
         if options and options.orientation =="horizontal" then
-          pos.x = pos.x + obj.rect.width
+          pos.x = pos.x + obj.rect.width + 10
         else
           pos.y = pos.y + obj.rect.height
         end
