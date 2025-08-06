@@ -31,6 +31,8 @@ function M:setProps(layerProps)
   --
   self.infinity = layerProps.infinity
   --
+  self.psdPage = layerProps.psdPage
+  --
   self.layerProps = layerProps
 
 end
