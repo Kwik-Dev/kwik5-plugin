@@ -47,15 +47,21 @@ function M:setHandler()
     --   file = rows[i].file, -- "{{file}}",
     --   newline = rows[i].newline, -- false/true,
     -- }
-
+    print(line.name, line.action)
     if line.action and line.action:len() > 0 then
-      lines[#lines+1] = {name=line.name,start = line.start*1000, out=line.out*1000,
-      file = line.file, dur = line.dur, trigger =
-        function(event)
-        -- for k,v in pairs(event) do print(k, v) end
-        -- print("", event.name, event.action)
-        self.UI:dispatchEvent({name=event.action, params=event})
-      end
+      print("------@@@@@------")
+      lines[#lines+1] = {
+        name=line.name,
+        start = line.start*1000,
+        out=line.out*1000,
+        file = line.file,
+        dur = line.dur,
+        action = line.action,
+        trigger = function(event)
+          for k,v in pairs(event) do print(k, v) end
+          print("", event.name, event.action)
+          self.UI:dispatchEvent({name=event.action, params=event, UI = self.UI})
+        end
       }
     else
       lines[#lines+1] = {name=line.name,start = line.start*1000, out=line.out*1000,
@@ -66,28 +72,31 @@ function M:setHandler()
   return lines
 end
 
-function M:newIcon (UI)
-  local sceneGroup  = UI.sceneGroup
-
-  -- local x, y = App.getPosition(self.x + 15, self.y-30)
-  local x, y = self.x + 15, self.y-30
+function M:newIcon (_x, _y)
+    -- local x, y = App.getPosition(self.x + 15, self.y-30)
+  local x, y = _x + 15, _y-30
 
   -- x = display.contentCenterX
   -- y = display.contentCenterY
+  local imgDir = "lua_modules/kwiksher/resources/images/"
   local audioImage = "kAudio.png"
   local audioImageHi = "kAudio.png"
   local speakW, speakH = 60/4, 60/4
-  local obj =  display.newImageRect( App.getProps().imgDir.. audioImage, App.getProps().systemDir, speakW, speakH);
+  print("@@@@",  imgDir.. audioImage)
+  local obj =  display.newImageRect( imgDir.. audioImage, App.getProps().systemDir, speakW, speakH);
+  --local obj =  display.newCircle( x, y, speakW);
   obj.x = x
   obj.y = y
   obj.oriX = x
   obj.oriY = y
-  -- obj:scale(10,10)
+  obj.oriAlpha = 1
+  --obj:scale(10,10)
+  obj:setFillColor(1,0,0)
+  print(x, y)
 
   --Not show if multilanguage?
   --speakerIcon.alpha = 0
-  sceneGroup:insert(obj)
-  self.speakerObj = obj
+  return obj
 end
 
 local function readLineTxt(folder, filename)
@@ -96,6 +105,8 @@ end
 --
 function M:init(UI)
   -- print(self.audioProps.filename, UI.lang)
+  UI.langClassDelegate = (self.properties.langClassDelegate == nil) or self.properties.langClassDelegate
+  print(self.properties.langClassDelegate == nil, self.properties.langClassDelegate == nil)
   if UI.langClassDelegate then
     --
     -- print(self.properties.target)
@@ -116,6 +127,7 @@ function M:init(UI)
     local path = "App/" .. UI.book.."/assets/audios/"..filename
     -- print("@@@", path)
     -- print("@@@", sentenceDirPath)
+    print("libUtil.readSyncText")
     self.line = libUtil.readSyncText(path,sentenceDirPath )
   end
 
@@ -123,7 +135,7 @@ function M:init(UI)
   --   self.line =self.language and  self.language[UI.lang]
   -- end
   --
-  self.value = self:setHandler(self.line)
+  self.value = self:setHandler(UI)
   --
 end
 
@@ -160,26 +172,20 @@ function M:create(UI)
     print("Error", self.properties.target)
     return
   end
-  local x,y = target.x - target.width/2, target.y - target.height/2
+  target.isVisible = false
 
   -- need this?
   -- if self.speakerIcon then
   --   x = x + elpad*2
   -- end
 
-  if self.speakerIcon then
-    self:newIcon(UI)
+  ---
+  local x,y = target.x - target.width/2, target.y - target.height/2
+  if self.properties.speakerIcon then
+    self.speakerObj = self:newIcon(x, y)
+    UI.sceneGroup:insert(self.speakerObj)
+    self.speakerObj:toFront()
   end
-
-  local button =  UI.sceneGroup[self.properties.target]
-  if button == nil then
-    print("Error no object", self.properties.target)
-    return
-  end
-  button.x = x
-  button.y = y
-  button.isVisible = false
-
 
   local lang = ""
   if self.language then
@@ -211,6 +217,9 @@ function M:create(UI)
       lang         = lang
   }
 
+  -- if self.properties.speakerIcon then
+  --   self.talkButton.alpha = 1
+  -- end
 
   sceneGroup:insert(self.syncObj)
   sceneGroup[self.layer] = self.syncObj
@@ -232,15 +241,18 @@ function M:didShow(UI)
   local sceneGroup  = UI.sceneGroup
   -- print("saySentence", self.properties.autoPlay, self.talkButton)
   if self.properties.autoPlay and self.talkButton then
-     local delay = tonumber(self.properties.delay) or 0
-      self.timerStash = timer.performWithDelay( delay,
-        function()
+    local delay = tonumber(self.properties.delay) or 0
+    self.timerStash = timer.performWithDelay( delay,
+    function()
+      self.talkButton.alpha = 1
           syncSound.saySentence{
           sentence= self.audioHandle,
           line=self.value,
           button=self.talkButton }
       end)
-    end
+  elseif self.properties.speakerIcon then
+    self.talkButton.alpha = 1
+  end
   self.UI = UI
   if self.wordTouch and self.talkButton then
     syncSound.addEventListener(self.talkButton.words)

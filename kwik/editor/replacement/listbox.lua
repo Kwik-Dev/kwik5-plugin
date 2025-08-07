@@ -21,7 +21,7 @@ local textProps = require(parent.."textProps")
 
 local headers = {}
 -- for sync
-headers.line = {"name", "start", "out", "dur", "file", "action"}
+headers.line = {"name", "start", "out", "dur", "file", "action", "newLine"}
 -- for spritesheet
 headers.sequenceData = {"name", "start", "count", "frames", "loopCount", "loopDirection", "time", "pause"}
 
@@ -51,9 +51,12 @@ function M:getValue()
       if obj.name == "dur" and obj.text == "" then
         entry.dur = 0
       end
+      if obj.name == "newLine" and obj.text == "" then
+        entry.newLine = "false"
+      end
     end
   end
-  -- print(json.encode(ret))
+  print(json.encode(ret))
   return ret
 end
 
@@ -183,34 +186,36 @@ function M:createTable()
   local index = 0
   local function createRow(row)
     for i=1, #row do
-      local group = display.newGroup()
-      --
-      local type = type(row[i])
-      if type == 'table' then
-        row[i] =  json.encode(row[i])
+      if row[i] then
+        local group = display.newGroup()
+        --
+        local type = type(row[i])
+        if type == 'table' then
+          row[i] =  json.encode(row[i])
+        end
+        option.text    = tostring(row[i])
+        local obj      = newText(option)
+        obj.x, obj.y   = i*self.rowWidth -40, index*self.rowHeight + 4 + 4
+        obj.value      = row
+        obj.index      = index
+        obj.type       = self.type
+        obj.name       = headers[self.type][i]
+        --
+        local rect = display.newRect(obj.x, obj.y, obj.width, obj.height)
+        rect:setFillColor(1)
+        -- rect.anchorX = 0
+        obj.rect = rect
+        ---
+        group:insert(rect)
+        group:insert(obj)
+        self.scrollView:insert(group)
+        self.scrollView:attachListener(obj,
+          function(item, touchevent )
+            self:listener(item, touchevent)
+          end, 100, 20, 20)
+        --
+        self.objs[#self.objs+1] = obj
       end
-      option.text    = row[i]
-      local obj      = newText(option)
-      obj.x, obj.y   = i*self.rowWidth -40, index*self.rowHeight + 4 + 4
-      obj.value      = row
-      obj.index      = index
-      obj.type       = self.type
-      obj.name       = headers[self.type][i]
-      --
-      local rect = display.newRect(obj.x, obj.y, obj.width, obj.height)
-      rect:setFillColor(1)
-      -- rect.anchorX = 0
-      obj.rect = rect
-      ---
-      group:insert(rect)
-      group:insert(obj)
-      self.scrollView:insert(group)
-      self.scrollView:attachListener(obj,
-        function(item, touchevent )
-          self:listener(item, touchevent)
-        end, 100, 20, 20)
-      --
-      self.objs[#self.objs+1] = obj
     end
     index = index + 1
   end

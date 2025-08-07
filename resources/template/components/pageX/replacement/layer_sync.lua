@@ -24,6 +24,7 @@ local M = {
   },
   textProps = {
     {{#textProps}}
+    filename    = "{{filename}}",
     folder       = nil,
     font         = "{{font}}",
     fontColor   = { {{fontColor}} },
@@ -47,7 +48,8 @@ M.line = {
     start = {{start}},
     file = "{{file}}",
     action = "{{action}}",
-    dur = {{dur}}
+    dur = {{dur}},
+    newLine = {{newLine}}
   },
   {{/line}}
 }
