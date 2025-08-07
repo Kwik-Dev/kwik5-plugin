@@ -35,7 +35,7 @@ function M:init(UI)
   -- UI.editor.viewStore = self.group
 
   selectbox:init(UI, self.x, self.y)
-  classProps:init(UI, self.x + self.width*1.5, self.y,  self.width, self.height)
+  classProps:init(UI, self.x + self.width, self.y,  self.width, self.height)
   classProps.model = self.model.props
   classProps.type  = current
 

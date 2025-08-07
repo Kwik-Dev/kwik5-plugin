@@ -18,11 +18,22 @@ local model= {
 -- }
 
 local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new(model)
+local util = require(kwikGlobal.ROOT.."lib.util")
+
 local shapes = require("shapes")
 local widget = require( "widget" )
 local numberOfRows=#model
 local halfW = display.contentCenterX
 local halfH = display.contentCenterY
+--
+-- local option, newText = util.newTextFactory{
+--   x = 0,
+--   y = 100,
+--   width = M.width,
+--   height = 20
+-- }
+
+local newTextField = util.newTextField
 
 local names = {"A", "B"}
 
@@ -135,7 +146,9 @@ local function createTable(self, triangle, group)
     local obj = M.newText(option)
     obj.name = entry.name
     --
-    local fieldA = native.newTextField(option.width-10, obj.y, 40, obj.height )
+    --
+    local fieldA = newTextField{x=option.width-10, y=obj.y, width=40, height=obj.height,     fontSize = 10
+ }
     -- fieldA.anchorY = 0.8
     -- local separator = display.newText{
     --   text     = ">>>>>>>>>",
@@ -145,7 +158,7 @@ local function createTable(self, triangle, group)
     --   fontSize = 10,
     -- }
     -- separator:setFillColor(0.8)
-    local fieldB = native.newTextField(option.width-12 + fieldA.width + 4, obj.y, 40, obj.height)
+    local fieldB = newTextField{x=option.width-12 + fieldA.width + 4, y=obj.y, width=40, height=obj.height,  fontSize = 10}
     -- fieldB.anchorY = 0.8
     -- print("entry.name", entry.name)
     -- print("fieldA.text", type(entry.A))

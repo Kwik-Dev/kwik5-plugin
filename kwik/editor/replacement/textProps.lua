@@ -21,10 +21,10 @@ function M:setActiveProp(value)
   local name =self.activeProp or ""
   for i,v in next, self.objs or {} do
     if v.text == name then -- should be _filename
-      v.field.text = value
+      v.field.text = "sync/"..value
     elseif v.text == "sentenceDir" then
       sentenceDir = value:sub(1, value:len()-4)
-      v.field.text = sentenceDir
+      v.field.text = "sync/"..sentenceDir
     end
     print(v.text)
   end
@@ -33,8 +33,8 @@ function M:setActiveProp(value)
   --  update listbox by reading timecodes txt
   --    check word.mp3 in sentenceDir
   local listbox = require(parent.."listbox")
-  local path = "App/" .. UI.book.."/assets/audios/"..value
-  local sentenceDirPath = "App/"..UI.book.."/assets/audios/"..sentenceDir
+  local path = "App/" .. UI.book.."/assets/audios/sync/"..value
+  local sentenceDirPath = "App/"..UI.book.."/assets/audios/sync/"..sentenceDir
 
   print("@@@@ path" , path)
   print("@@@@ sentenceDirPath" , sentenceDirPath)

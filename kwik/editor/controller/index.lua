@@ -435,7 +435,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
     --
     -- check the path exists in system.ResourceDirectory
     local filePath = system.pathForFile( path:gsub("%.", "/")..".lua", system.ResourceDirectory)
-    local fhd = io.open( path ) 
+    local fhd = io.open( filePath ) 
     -- Determine if file exists
     if fhd then
       print( "File exists" )
@@ -449,6 +449,9 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
         mod_class.layerProps = mod.layerProps
       end
       return {mod_class}
+    else
+      print( "File does not exist:", filePath )
+      return nil
     end
   else
     -- for audios, groups, timers, variables
