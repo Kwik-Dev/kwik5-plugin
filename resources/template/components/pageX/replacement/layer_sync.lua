@@ -9,9 +9,13 @@ local M = {
     {{#properties}}
     target       = "{{target}}",
     autoPlay     = {{autoPlay}},
+    backgroundRectAlpha = {{backgroundRectAlpha}},
+    backgroundRectColor = {{backgroundRectColor}},
     delay        = {{delay}},
     fadeDuration = {{fadeDuration}},
+    langClassDelegate = {{langClassDelegate}},
     speakerIcon = {{speakerIcon}},
+    speakerIconColor = {{speakerIconColor}},
     wordTouch   = {{wordTouch}},
     {{/properties}}
   },
@@ -49,7 +53,7 @@ M.line = {
     file = "{{file}}",
     action = "{{action}}",
     dur = {{dur}},
-    newLine = {{newLine}}
+    newline = {{newline}}
   },
   {{/line}}
 }

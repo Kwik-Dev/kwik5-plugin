@@ -362,7 +362,7 @@ end
 function M:setFocus()
   local bookTable = require(kwikGlobal.ROOT.."editor.parts.bookTable")
   local pageTable = require(kwikGlobal.ROOT.."editor.parts.pageTable")
-  print("setFocus", self.UI.book, self.UI.page)
+  -- print("setFocus", self.UI.book, self.UI.page)
   bookTable:setFocus(self.UI.book)
   pageTable:setFocus(self.UI.page)
 end

@@ -35,7 +35,7 @@ local function infinityBackHandler(self, event)
 end
 
 function M.createInfinityImage(UI, layer_1, props)
-  print(props)
+  -- print(props)
   props.width = layer_1.width
   local sceneGroup = UI.sceneGroup
   local layer_2 =

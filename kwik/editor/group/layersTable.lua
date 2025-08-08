@@ -247,12 +247,12 @@ end
 
 
 function M:didShow(UI)
-  print("layersTable.didShow - registering key handler")
+  -- print("layersTable.didShow - registering key handler")
   keyEventManager.register("layersTable", onKeyEvent, 1)
 end
 --
 function M:didHide(UI)
-  print("layersTable.didHide - unregistering key handler")
+  -- print("layersTable.didHide - unregistering key handler")
   keyEventManager.unregister("layersTable")
 end
 --

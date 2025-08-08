@@ -47,9 +47,8 @@ function M:setHandler()
     --   file = rows[i].file, -- "{{file}}",
     --   newline = rows[i].newline, -- false/true,
     -- }
-    print(line.name, line.action)
+    -- print(line.name, line.action)
     if line.action and line.action:len() > 0 then
-      print("------@@@@@------")
       lines[#lines+1] = {
         name=line.name,
         start = line.start*1000,
@@ -58,8 +57,8 @@ function M:setHandler()
         dur = line.dur,
         action = line.action,
         trigger = function(event)
-          for k,v in pairs(event) do print(k, v) end
-          print("", event.name, event.action)
+          -- for k,v in pairs(event) do print(k, v) end
+          -- print("", event.name, event.action)
           self.UI:dispatchEvent({name=event.action, params=event, UI = self.UI})
         end
       }
@@ -72,9 +71,7 @@ function M:setHandler()
   return lines
 end
 
-function M:newIcon (_x, _y)
-    -- local x, y = App.getPosition(self.x + 15, self.y-30)
-  local x, y = _x + 15, _y-30
+function M:newTalkButton (x, y, color)
 
   -- x = display.contentCenterX
   -- y = display.contentCenterY
@@ -82,7 +79,6 @@ function M:newIcon (_x, _y)
   local audioImage = "kAudio.png"
   local audioImageHi = "kAudio.png"
   local speakW, speakH = 60/4, 60/4
-  print("@@@@",  imgDir.. audioImage)
   local obj =  display.newImageRect( imgDir.. audioImage, App.getProps().systemDir, speakW, speakH);
   --local obj =  display.newCircle( x, y, speakW);
   obj.x = x
@@ -91,9 +87,7 @@ function M:newIcon (_x, _y)
   obj.oriY = y
   obj.oriAlpha = 1
   --obj:scale(10,10)
-  obj:setFillColor(1,0,0)
-  print(x, y)
-
+  obj:setFillColor(color[1], color[2], color[3])
   --Not show if multilanguage?
   --speakerIcon.alpha = 0
   return obj
@@ -105,8 +99,8 @@ end
 --
 function M:init(UI)
   -- print(self.audioProps.filename, UI.lang)
-  UI.langClassDelegate = (self.properties.langClassDelegate == nil) or self.properties.langClassDelegate
-  print(self.properties.langClassDelegate == nil, self.properties.langClassDelegate == nil)
+  UI.langClassDelegate = self.properties.langClassDelegate
+  -- print(self.properties.langClassDelegate == nil, self.properties.langClassDelegate == nil)
   if UI.langClassDelegate then
     --
     -- print(self.properties.target)
@@ -127,7 +121,7 @@ function M:init(UI)
     local path = "App/" .. UI.book.."/assets/audios/"..filename
     -- print("@@@", path)
     -- print("@@@", sentenceDirPath)
-    print("libUtil.readSyncText")
+    -- print("libUtil.readSyncText")
     self.line = libUtil.readSyncText(path,sentenceDirPath )
   end
 
@@ -180,11 +174,13 @@ function M:create(UI)
   -- end
 
   ---
+  -- local x,y = target.contentBounds.xMin, target.contentBounds.yMin
+
   local x,y = target.x - target.width/2, target.y - target.height/2
   if self.properties.speakerIcon then
-    self.speakerObj = self:newIcon(x, y)
-    UI.sceneGroup:insert(self.speakerObj)
-    self.speakerObj:toFront()
+    self.talkButton = self:newTalkButton(x, y, self.properties.speakerIconColor)
+    sceneGroup:insert(self.talkButton)
+    --self.talkButton:toFront()
   end
 
   local lang = ""
@@ -197,14 +193,14 @@ function M:create(UI)
     font =  native.systemFont
   end
   --
-  self.talkButton, self.syncObj = syncSound.addSentence{
+  self.syncObj = syncSound.addSentence{
       x            = x,
       y            = y,
       padding      = self.textProps.padding,
       sentence     = self.audioHandle,
       volume       = self.audioProps.volume,
       line         = self.value,
-      button       = self.speakerObj or button,
+      button       = self.talkButton or button,
       font         = font,
       fontColor    = self.textProps.fontColor,
       fontSize     = self.textProps.fontSize,
@@ -214,13 +210,14 @@ function M:create(UI)
       readDir      = self.textProps.readDir,
       sentenceDir  = self.textProps.sentenceDir,
       channel      = self.audioProps.channel,
+      backgroundRectAlpha = self.properties.backgroundRectAlpha,
+      backgroundRectColor = self.properties.backgroundRectColor,
       lang         = lang
   }
 
   -- if self.properties.speakerIcon then
   --   self.talkButton.alpha = 1
   -- end
-
   sceneGroup:insert(self.syncObj)
   sceneGroup[self.layer] = self.syncObj
   --
@@ -244,13 +241,14 @@ function M:didShow(UI)
     local delay = tonumber(self.properties.delay) or 0
     self.timerStash = timer.performWithDelay( delay,
     function()
-      self.talkButton.alpha = 1
           syncSound.saySentence{
           sentence= self.audioHandle,
           line=self.value,
           button=self.talkButton }
       end)
-  elseif self.properties.speakerIcon then
+  end
+  --
+  if self.properties.speakerIcon then
     self.talkButton.alpha = 1
   end
   self.UI = UI
@@ -315,6 +313,9 @@ end
 
 
 M.set = function(instance)
+  -- for i, v in next ,instance.line do
+  --   print(v.name, v.action)
+  -- end
 	return setmetatable(instance, {__index=M})
 end
 

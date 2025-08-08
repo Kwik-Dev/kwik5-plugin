@@ -12,7 +12,7 @@ M.type = "line" -- sequenceData
 local obj, sentenceDir
 
 function M:setActiveProp(value)
-  print("setActiveProp", self.name)
+  --print("setActiveProp", self.name)
   local UI = self.UI
   --
   assetTable:hide()
@@ -26,7 +26,7 @@ function M:setActiveProp(value)
       sentenceDir = value:sub(1, value:len()-4)
       v.field.text = "sync/"..sentenceDir
     end
-    print(v.text)
+   -- print(v.text)
   end
   --print("Warning activeProp name is not found for", self.activeProp)
 
@@ -36,8 +36,8 @@ function M:setActiveProp(value)
   local path = "App/" .. UI.book.."/assets/audios/sync/"..value
   local sentenceDirPath = "App/"..UI.book.."/assets/audios/sync/"..sentenceDir
 
-  print("@@@@ path" , path)
-  print("@@@@ sentenceDirPath" , sentenceDirPath)
+  --print("@@@@ path" , path)
+  --print("@@@@ sentenceDirPath" , sentenceDirPath)
 
   local entries = libUtil.readSyncText(path,sentenceDirPath )
   listbox:setValue(entries, self.type)
