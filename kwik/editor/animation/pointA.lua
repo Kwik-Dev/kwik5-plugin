@@ -10,6 +10,7 @@ M.x = 0
 M.y = 0
 M.oriX = display.contentCenterX
 M.oriY = display.contentCenterY
+print(M.name, M.oriX, M.oriY)
 -- M.ptAcolor = {255/255, 7/255, 17/255, 25/255}
 M.ptAcolor = {0/255, 178/255, 200/255, 0.5}
 
@@ -76,10 +77,20 @@ function M:setValue(fromOrTo, layerProps)
     -- print(self.name, "Position set:", self.group.x, self.group.y)
   end
 
-  if layerProps and layerProps.x and layerProps.y then
+  if layerProps and layerProps.mX and layerProps.mY then
     -- Store original position properly
-    self.oriX = layerProps.x
-    self.oriY = layerProps.y
+    self.oriX = layerProps.mX
+    self.oriY = layerProps.mY
+    -- print("setValue", self.oriX, self.oriY)
+  else
+    -- print("layerProps.name", layerProps.name)
+    --
+    -- group does not have layerProps.mx, my, so need this is workaround
+    --
+    local group = self.UI.sceneGroup[layerProps.name]
+    self.oriX = group.x
+    self.oriY = group.y
+
   end
   -- print(self.name, "Original:", self.oriX, self.oriY)
 end
@@ -89,8 +100,10 @@ function M:init(UI, x, y, width, height)
   self.y = (y or self.y)
   self.oriX = self.x
   self.oriY = self.y
+  -- print("init", self.x, self.y)
   self.width = width or self.width
   self.height = height or self.height
+  self.UI = UI
   -- print("@@@@@",self, self.name, self.oriX, self.oriY, self.x, self.y)
 
 end
@@ -146,8 +159,13 @@ function M:create(UI)
     local centerY = (self.oriY or display.contentCenterY)
 
     -- Position the point properly, ensuring it's centered on the target
-    self.group.x = centerX + self.x
-    self.group.y = centerY + self.y
+    self.group.x = centerX +  self.x
+    self.group.y = centerY +  self.y
+    -- self.group.x = centerX
+    -- self.group.y = centerY
+    -- print(self.oriX, self.oriY)
+    -- print(display.contentCenterX, display.contentCenterY)
+    -- print(self.x, centerX, self.y, centerY)
     -- print(self.name, "self.x y", self.x, self.y, self.oriX, self.oriY)
     -- print(self.name, "self.group.x y", self.group.x, self.group.y)
     --

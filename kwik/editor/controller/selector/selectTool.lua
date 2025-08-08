@@ -73,10 +73,6 @@ local command = function (params)
       propsButtons:hide()
       propsTable:hide()
 
-      -- read json
-      tool:show()
-      UI.editor.currentTool = tool
-      UI.editor:setCurrnetSelection(UI.editor.currentLayer, params.class, UI.editor.currentType, params.suffix) -- inherits currentLayer and currentType here
 
       if params.class then -- this measn user clicks one of class, anim, button, drag ...
         if UI.editor.currentLayer == params.layer then
@@ -91,14 +87,23 @@ local command = function (params)
         tool.controller:updateAsset(params.classField, params.asset)
       else
         -- params.asset is merged in this load()
-        tool.controller:load(UI.editor.currentBook, UI.page, UI.editor.currentLayer, params.class, params.isNew, params.asset, UI.editor.currentType, UI.editor.currentClassSuffix)
-        UI.editor.rootGroup:dispatchEvent{name="labelStore",
-        currentBook= UI.editor.currentBook,
-        currentPage= UI.page,
-        currentLayer = UI.editor.currentLayer,
-        currentClass = UI.editor.currentClass}
-
+        if UI.editor.currentLayer and UI.editor.currentLayer:len() > 0 then
+          tool.controller:load(UI.editor.currentBook, UI.page, UI.editor.currentLayer, params.class, params.isNew, params.asset, UI.editor.currentType, UI.editor.currentClassSuffix)
+          UI.editor.rootGroup:dispatchEvent{name="labelStore",
+          currentBook= UI.editor.currentBook,
+          currentPage= UI.page,
+          currentLayer = UI.editor.currentLayer,
+          currentClass = UI.editor.currentClass}
+        else
+          native.showAlert("Please select", "Need a target layer or group")
+          return
+        end
       end
+            -- read json
+      tool:show()
+      UI.editor.currentTool = tool
+      UI.editor:setCurrnetSelection(UI.editor.currentLayer, params.class, UI.editor.currentType, params.suffix) -- inherits currentLayer and currentType here
+
       -- end)
     end
   else
