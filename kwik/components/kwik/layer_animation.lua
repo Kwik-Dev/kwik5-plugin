@@ -56,6 +56,10 @@ local function groupPos(self, layer, _endX, _endY, isSceneGroup)
     mX = endX + width / 2
     mY = endY + height
   end
+
+  mX = mX + self.layerOptions.deltaX
+  mY = mY + self.layerOptions.deltaY
+
   if layer.randXStart then
     mX = layer.width + math.random(layer.randXStart, self.randXEnd)
   end
@@ -113,6 +117,10 @@ local function linearPos(self, layer, _endX, _endY, isSceneGroup)
     mX = endX + width / 2
     mY = endY + height
   end
+
+  mX = mX + self.layerOptions.deltaX
+  mY = mY + self.layerOptions.deltaY
+
   if layer.randXStart then
     mX = layer.width + math.random(layer.randXStart, self.randXEnd)
   end
@@ -155,7 +163,8 @@ local function createOptions(self, UI)
     options.ease = gtween.easing[easingName]
   end
 
-  if self.breadcrumbs and #self.breadcrumbs then
+  if self.breadcrumbs and self.breadcrumbs.enable then
+    -- print("@@@@@ breadcrumbs setup")
     options.breadcrumb = true
     options.breadAnchor = 5
     options.breadShape = self.breadcrumbs.shape
@@ -171,6 +180,7 @@ local function createOptions(self, UI)
           tonumber(values[4])
         }
       else
+        -- print("@@@@@ breadcrumbs color", self.breadcrumbs.color[1], self.breadcrumbs.color[2], self.breadcrumbs.color[3])
         options.breadColor = self.breadcrumbs.color
       end
     else
@@ -455,7 +465,7 @@ function M:_init(layer)
 end
 
 local function convertPosition(t)
-  local editorWidth, editorHeight = (960 - 480)/2, (590-320)/2
+  local editorWidth, editorHeight = (display.contentWidth - 480)/2, (display.contentHeight-320)/2
   -- local editorWidth, editorHeight = 960/2 - display.contentWidth/2, 590/2-display.contentHeight/2
   local mX, mY
   if t.x then
@@ -489,8 +499,8 @@ function M:initAnimation(UI, layer, _onEndHandler)
     -- print(self.class)
     if self.class == "path" then
       local json = require("json")
-      print(json.prettify(self.path))
-      print(json.prettify(self.properties))
+      -- print(json.prettify(self.path))
+      -- print(json.prettify(self.properties))
       --
       if self.path.filename:len() == 0 then
         print("Error path json not found")
@@ -502,7 +512,7 @@ function M:initAnimation(UI, layer, _onEndHandler)
         system.ResourceDirectory
       )
       if path then
-        print(path)
+        -- print(path)
         local decoded, pos, msg = json.decodeFile(path)
         if not decoded then
           print("Decode failed at " .. tostring(pos) .. ": " .. tostring(msg))
@@ -605,6 +615,12 @@ function M:setCurve(pathPoints, _closed, _pause)
     curX, curY = app.getPosition(pointA[1], pointA[2])
     curLX, curLY = app.getPosition(pointA[3], pointA[4])
     curRX, curRY = app.getPosition(pointA[5], pointA[6])
+
+    curX, curY = curX + self.layerOptions.deltaX, curY + self.layerOptions.deltaY
+    curLX, curLY = curLX + self.layerOptions.deltaX, curLY + self.layerOptions.deltaY
+    curRX, curRY = curRX + self.layerOptions.deltaX, curRY + self.layerOptions.deltaY
+
+
     if i == 1 then
       firstY = curY
       --saves for closed paths
@@ -615,6 +631,12 @@ function M:setCurve(pathPoints, _closed, _pause)
       nextX, nextY = app.getPosition(pointB[1], pointB[2]) -- anchor[0] anchor[1]
       nextLX, nextLY = app.getPosition(pointB[3], pointB[4]) -- leftDirection[0] leftDirection[1]
       nextRX, nextRY = app.getPosition(pointB[5], pointB[6]) -- rightDirection[0] rightDirection[1]
+
+      nextX,  nextY =  nextX + self.layerOptions.deltaX,  nextY + self.layerOptions.deltaY
+      nextLX, nextLY = nextLX + self.layerOptions.deltaX, nextLY + self.layerOptions.deltaY
+      nextRX, nextRY = nextRX + self.layerOptions.deltaX, nextRY + self.layerOptions.deltaY
+
+
       --builds the pathCurve
       pathCurve[#pathCurve + 1] = {x = curX, y = curY} --regular curve
       pathCurve[#pathCurve + 1] = {x = curLX, y = curLY}

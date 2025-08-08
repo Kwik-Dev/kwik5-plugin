@@ -97,7 +97,7 @@ M.to = {
 M.actions = { onComplete = "{{actionName}}" }
 
 
-{{#breadcrumb}}
+{{#breadcrumbs}}
 M.breadcrumbs = {
     dispose  = {{dispose}},
     shape    = {{shape}},
@@ -109,7 +109,7 @@ M.breadcrumbs = {
     width  = {{width}},
     height = {{height}},
 }
-{{/breadcrumb}}
+{{/breadcrumbs}}
 
 {{#path}}
 if M.animation.Class == "path" then

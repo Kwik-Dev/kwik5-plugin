@@ -66,7 +66,7 @@ function M:init(UI)
     -- as same position as breadcrumbs
   filterProps   : init(UI, self.x + self.width-12, self.y+240,  self.width+30, self.height)
   ---
-  pathProps:init(UI, self.x + self.width, self.y+240,  self.width, self.height)
+  pathProps:init(UI, self.x + self.width, self.y+360,  self.width, self.height)
   --
   -- pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)
   pointABbox   : init(UI,  self.x + self.width/2 + 10,  display.contentHeight*0.78,  self.width, self.height)

@@ -89,13 +89,17 @@ local function tapListenerURL(event, classProps)
   if event.target.class == "path" then
     -- print(event.target.class)
     local UI = classProps.UI
-    local path = system.pathForFile("App/" .. UI.book .. "/assets/images/" .. UI.page)
+    local path = system.pathForFile("App/" .. UI.book .. "/assets/" .. UI.page)
     local tfd = require("plugin.tinyfiledialogs")
+    --
+    -- https://ggcrunchy.github.io/corona-plugin-docs/DOCS/tinyfiledialogs/api.html#Functions
+    --
+    print("tapListenerURL", path)
     local pathFile =
       tfd.openFileDialog(
       {
         title = "select .json",
-        default_path = path,
+        default_path_and_file = path,
         filter_description = "json path data"
         -- filter_patterns = {"*.json"},
       }
