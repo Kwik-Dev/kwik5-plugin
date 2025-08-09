@@ -395,6 +395,17 @@ local function tapListenerGotoName(event)
   -- filters:show()
 end
 
+local function tapListenerCheckbox(event)
+  local checkboxGroup = require(kwikGlobal.ROOT.."editor.picker.checkbox_responsive")
+  local obj = event.target
+  local listener = function(value)
+    -- print(name)
+    obj.field.text = value
+    checkboxGroup:destroy()
+  end
+  checkboxGroup:create(listener, obj.field.text)
+end
+
 -- used in actionCommandPropsStore:listener
 M.CommandForTapSet = table:mySet {"audio", "group", "timer", "variable", "action"}
 --
@@ -413,8 +424,8 @@ M.handler = {
   filters = tapListenerFilters,
   pageEffect = tapListenerGotoEffect, -- gotoPage in page action
   pageName = tapListenerGotoName, -- gotoPage in page action
-  referencePoint = tapListenerReferencePoint
-
+  referencePoint = tapListenerReferencePoint,
+  attachToEdge = tapListenerCheckbox -- simple responsive
 }
 
 function M.buttonContextListener(name, actionbox)

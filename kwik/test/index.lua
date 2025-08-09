@@ -73,6 +73,9 @@ local M = {
     set("kwikTheCat", "page4_physics")
     set("kwikTheCat", "page12_canvas")
 
+    set("snowMan", "page2")
+
+
     -- lunatest.suite("test.book.suite_new_book_page_layer", props)
     -- lunatest.suite("test.book.suite_new_shape_transform", props)
     -- lunatest.suite("test.book.suite_new_timer", props)

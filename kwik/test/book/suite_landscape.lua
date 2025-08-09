@@ -222,4 +222,13 @@ function M.xtest_action()
   }
 end
 
+function M.xtest_editLayerProps()
+  local name = "copyright"
+  layerTable.altDown = true
+  helper.selectLayer(name) -- right click
+  layerTable.altDown = false
+
+end
+
+
 return M

@@ -250,10 +250,84 @@ end
 local prevHover, hoverObj
 local mouseHover = require("sg.btn.mouseHover") -- the plugin is activated by default.
 --
+function M:setHandler(UI, prop, obj)
+  local alphaObj, imageObj
+  -- show asset table
+  -- print("", prop.name)
+  if prop.name == '_effect' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'filters')end)
+  elseif prop.name == 'easing' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'easing')end)
+  elseif prop.name == 'referencePoint' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'referencePoint')end)
+  elseif prop.name == 'url' or prop.name == '_filename' or prop.name == 'sheetInfo' then
+      obj.class = self.class
+      obj:addEventListener("tap", function(event) self:tapListener(event, 'url')end)
+  elseif self.onTapActionSet[prop.name] then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'action')end)
+  elseif prop.name == "variable" then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'variable')end)
+  elseif prop.name == "others" then
+      obj:addEventListener("tap", function(event) self:tapListener(event, 'group')end)
+  elseif self.onTapLayerSet[prop.name] then
+    -- print(self.onTapLayerSet[prop.name])
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
+  elseif self.onTapPosXYSet[prop.name] then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
+  elseif prop.name == 'alpha' then
+    alphaObj = obj
+  elseif prop.name == 'color' or prop.name:find("color")  then --  or prop.name == 'imageFile'
+    -- obj.fieldAlpha = alphaObj.field
+    imageObj = obj
+    obj.targetObject = self.targetObject
+    obj.page = "*"..UI.page .."*"
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'color') end)
+  elseif  prop.name == 'imageFile' then
+    -- obj.fieldAlpha = alphaObj.field
+    imageObj = obj
+    obj.targetObject = self.targetObject
+    obj.page = "*"..UI.page .."*"
+    obj:addEventListener("tap", function(event) self:tapListener(event, prop.name)end)
+  elseif prop.name  == "attachToEdge" then
+     obj:addEventListener("tap", function(event) self:tapListener(event, 'attachToEdge')end)
+  elseif prop.name == "imageFolder" then
+      local onMouseHover = function(event)
+        local hoverText = event.target.field.text
+        -- print("hover", hoverText)
+        if hoverObj == nil and prevHover ~= hoverText then
+          local textOptions = {
+            --   parent = group,
+            text = hoverText,
+            x = event.x,
+            --display.contentCenterX,
+            y = event.y -20,
+            width = hoverText:len() * 10,
+            font = native.systemFont,
+            fontSize = 10,
+            align = "left" -- Alignment parameter
+          }
+          hoverObj = display.newText(textOptions)
+          hoverObj:setFillColor(1, 0, 1)
+          prevHover = hoverText
+          timer.performWithDelay(
+            1500,
+            function()
+              hoverObj:removeSelf()
+              hoverObj = nil
+              prevHover = nil
+            end
+          )
+        end
+        --for k, v in pairs (event.target) do print(k ,v ) end
+      end
+    obj:addEventListener("mouseHover", onMouseHover)
+  end
+  return alphaObj, imageObj
+end
+--
 function M:createTable(props)
   local UI = self.UI
   local objs = {}
-  local alphaObj, imageObj
 
   option.parent = self.group
 
@@ -276,74 +350,11 @@ function M:createTable(props)
     local obj = newText(option)
     obj.rect = rect
     objs[#objs + 1] = obj
-    -- show asset table
-    -- print("", prop.name)
-    if prop.name == '_effect' then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'filters')end)
-    elseif prop.name == 'easing' then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'easing')end)
-    elseif prop.name == 'referencePoint' then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'referencePoint')end)
-    elseif prop.name == 'url' or prop.name == '_filename' or prop.name == 'sheetInfo' then
-       obj.class = self.class
-       obj:addEventListener("tap", function(event) self:tapListener(event, 'url')end)
-    elseif self.onTapActionSet[prop.name] then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'action')end)
-    elseif prop.name == "variable" then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'variable')end)
-    elseif prop.name == "others" then
-        obj:addEventListener("tap", function(event) self:tapListener(event, 'group')end)
-    elseif self.onTapLayerSet[prop.name] then
-      -- print(self.onTapLayerSet[prop.name])
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
-    elseif self.onTapPosXYSet[prop.name] then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
-    elseif prop.name == 'alpha' then
-      alphaObj = obj
-    elseif prop.name == 'color' or prop.name:find("color")  then --  or prop.name == 'imageFile'
-      -- obj.fieldAlpha = alphaObj.field
-      imageObj = obj
-      obj.targetObject = self.targetObject
-      obj.page = "*"..UI.page .."*"
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'color') end)
-    elseif  prop.name == 'imageFile' then
-      -- obj.fieldAlpha = alphaObj.field
-      imageObj = obj
-      obj.targetObject = self.targetObject
-      obj.page = "*"..UI.page .."*"
-      obj:addEventListener("tap", function(event) self:tapListener(event, prop.name)end)
-    elseif prop.name == "imageFolder" then
-        local onMouseHover = function(event)
-          local hoverText = event.target.field.text
-          -- print("hover", hoverText)
-          if hoverObj == nil and prevHover ~= hoverText then
-            local textOptions = {
-              --   parent = group,
-              text = hoverText,
-              x = event.x,
-              --display.contentCenterX,
-              y = event.y -20,
-              width = hoverText:len() * 10,
-              font = native.systemFont,
-              fontSize = 10,
-              align = "left" -- Alignment parameter
-            }
-            hoverObj = display.newText(textOptions)
-            hoverObj:setFillColor(1, 0, 1)
-            prevHover = hoverText
-            timer.performWithDelay(
-              1500,
-              function()
-                hoverObj:removeSelf()
-                hoverObj = nil
-                prevHover = nil
-              end
-            )
-          end
-          --for k, v in pairs (event.target) do print(k ,v ) end
-        end
-      obj:addEventListener("mouseHover", onMouseHover)
-    end
+    --
+    --
+    local alphaObj, imageObj = self:setHandler(UI, prop, obj)
+    --
+    --
     -- Edit
     option.x =rect.x + rect.width/2
     option.y = rect.y
