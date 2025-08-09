@@ -99,12 +99,13 @@ M.actions = { onComplete = "{{actionName}}" }
 
 {{#breadcrumbs}}
 M.breadcrumbs = {
+    enable  = {{enable}},
     dispose  = {{dispose}},
-    shape    = {{shape}},
+    shape    = "{{shape}}",
     {{#color}}
     color    =  { {{r}}, {{g}}, {{b}}, {{a}} },
     {{/color}}
-    interval = {{bInterval}},
+    interval = {{interval}},
     time     = {{time}},
     width  = {{width}},
     height = {{height}},
