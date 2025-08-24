@@ -149,7 +149,7 @@ function M:init(UI, x, y, w, h)
   buttonContext:init(UI, basePropsControl.buttonContextListener)
 end
 --
-local yamlArray = table:mySet{"color", "brushColor", "canvasColor", "boundaries"}
+--local yamlArray = table:mySet{"color", "brushColor", "canvasColor", "boundaries"}
 local yamlHash = table:mySet{}
 -- use props instead of model because it has been sorted for view
 
@@ -172,7 +172,7 @@ local function _getValue(name, fieldText, currentValue, assetValue)
   elseif yamlHash[name] then
     value = '{ '..fieldText..' }'
     value = yaml.eval(value)
-  elseif yamlArray[name] then
+  elseif name:find("color") or name:find("Color")  then
     value = '[ '..fieldText..' ]'
     value = yaml.eval(value)
   else
@@ -276,7 +276,7 @@ function M:setHandler(UI, prop, obj)
     obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
   elseif prop.name == 'alpha' then
     alphaObj = obj
-  elseif prop.name == 'color' or prop.name:find("color")  then --  or prop.name == 'imageFile'
+  elseif prop.name == 'color' or prop.name:find("color") or prop.name:find("Color")  then --  or prop.name == 'imageFile'
     -- obj.fieldAlpha = alphaObj.field
     imageObj = obj
     obj.targetObject = self.targetObject

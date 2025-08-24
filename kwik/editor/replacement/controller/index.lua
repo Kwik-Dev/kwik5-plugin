@@ -137,7 +137,7 @@ function M:useClassEditorProps(UI)
       end
     elseif name == "sheetType" and (value == NIL or value == "") then
       value = sheetType
-    elseif name  == "color" then
+    elseif name:find("color") or name:find("Color") then
       if type(value) == "table" then
         value = {r= tonumber(value[1])/255, g=tonumber(value[2])/255, b=tonumber(value[3])/255, a=(tonumber(value[4]) or 1)}
       else

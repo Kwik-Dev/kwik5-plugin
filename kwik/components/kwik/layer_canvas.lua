@@ -15,6 +15,7 @@ function M:setCanvas(obj)
   self.brushAlpha = 1
   self.lineTable = {}
   self.undone = {}
+  self.obj.enableFillColor = false
 
   self.obj:setFillColor(unpack(self.properties.canvasColor))
   -- sceneGroup:insert( self)

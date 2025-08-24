@@ -28,6 +28,7 @@ local M = {
     set("asset", "video")
 
 
+    set("interaction", "canvas")
     set("interaction", "swipe")
     set("interaction", "spin")
     set("interaction", "shake")

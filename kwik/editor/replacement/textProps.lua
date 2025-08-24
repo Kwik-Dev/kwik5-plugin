@@ -49,6 +49,14 @@ function M:getValue()
     local key, value = v.text,  v.field.text
     if key == "_filename" then
       key = "filename"
+    elseif key:find("color") or key:find("Color") then
+      if type(value) == "table" then
+        value = {r= tonumber(value[1])/255, g=tonumber(value[2])/255, b=tonumber(value[3])/255, a=(tonumber(value[4]) or 1)}
+      else
+        local nums = libUtil.split(value, ',')
+        value = {r= tonumber(nums[1])/255, g=tonumber(nums[2])/255, b=tonumber(nums[3])/255, a=(tonumber(nums[4]) or 1)}
+      end
+
     end
     ret[key] = value
     print("", key, value)

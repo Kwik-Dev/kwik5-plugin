@@ -40,12 +40,19 @@ function M._yamlValue(k, v, params)
       -- for k, v in pairs (yaml.eval(test)) do
       -- print(k, v, type(v))
       -- end
-      if key == "color" or key == "canvasColor" or key =="brushColor" then
-        -- print(v[1], v[2], v[3], v[4])
-        value, yamltype =
-          yaml.getYaml(
-          {math.floor(v[1] * 255), math.floor(v[2] * 255), math.floor(v[3] * 255), math.ceil(v[4] * 1000) / 1000}
-        )
+      if key:find("color") or key:find("Color") then
+        print(v[1], v[2], v[3], v[4])
+        if v[4] == nil then
+          value, yamltype =
+            yaml.getYaml(
+            {math.floor(v[1] * 255), math.floor(v[2] * 255), math.floor(v[3] * 255)}
+          )
+        else
+          value, yamltype =
+            yaml.getYaml(
+            {math.floor(v[1] * 255), math.floor(v[2] * 255), math.floor(v[3] * 255), math.ceil(v[4] * 1000) / 1000}
+          )
+        end
       elseif key == "boundaries" then
         value, yamltype = yaml.getYaml({v.xMin, v.xMax, v.yMin, v.yMax})
       else
@@ -224,7 +231,7 @@ local function tapListenerColor(event)
       -- obj.field.text = M._yamlValue("color", {RGB[1],RGB[2], RGB[3], a})
       obj.field.text = M._yamlValue("color", {r, g, b, a})
     end
-    if M.enableFillColor and obj.targetObject then
+    if M.enableFillColor and obj.targetObject and obj.targetObject.enableFillColor then
       obj.targetObject:setFillColor(r, g, b, a)
     end
   end

@@ -21,7 +21,7 @@ local textProps = require(parent.."textProps")
 
 local headers = {}
 -- for sync
-headers.line = {"name", "start", "out", "dur", "file", "action", "newLine"}
+headers.line = {"name", "start", "out", "dur", "file", "action", "newline"}
 -- for spritesheet
 headers.sequenceData = {"name", "start", "count", "frames", "loopCount", "loopDirection", "time", "pause"}
 
@@ -51,8 +51,8 @@ function M:getValue()
       if obj.name == "dur" and obj.text == "" then
         entry.dur = 0
       end
-      if obj.name == "newLine" and obj.text == "" then
-        entry.newLine = "false"
+      if obj.name == "newline" and obj.text == "" then
+        entry.newline = "false"
       end
     end
   end
