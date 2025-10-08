@@ -354,6 +354,10 @@ local function createAnimationFunc(self, UI, tool)
       --
       animObjTo = gtween.new(layer, self.properties.duration / 1000, propsTo, options)
       animObjTo:pause()
+
+      if self.breadcrumbs and self.breadcrumbs.enable  and animObjTo.crumbGroup then
+        sceneGroup:insert(animObjTo.crumbGroup)
+      end
       return {to = animObjTo}
     else -- linear
       self.properties.duration = self.properties.duration or 1000
@@ -385,6 +389,9 @@ local function createAnimationFunc(self, UI, tool)
         --options.delay = 0.5 -- notice
         animObjTo = gtween.new(layer, self.properties.duration / 1000, propsTo, options)
         animObjTo:pause()
+        if self.breadcrumbs and self.breadcrumbs.enable  and animObjTo.crumbGroup then
+          sceneGroup:insert(animObjTo.crumbGroup)
+        end
       end
       -- for k, v in pairs(animObj) do print(k, v) end
       -- return {to = animObjTo, from = animObjFrom}
@@ -397,6 +404,9 @@ local function createAnimationFunc(self, UI, tool)
     animObj = btween.new(layer, self.properties.duration / 1000, self.curve, extraValues, options)
     animObj.pathAnim = true
     animObj:pause()
+    if self.breadcrumbs and animObj.crumbGroup then
+      sceneGroup:insert(animObj.crumbGroup)
+    end
     return {to = animObj}
   else
     print("Error")
