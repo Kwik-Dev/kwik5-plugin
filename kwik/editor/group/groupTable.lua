@@ -2,21 +2,18 @@ local name = ...
 local parent,root = newModule(name)
 
 local props = require(root.."model").pageTools.group
-props.anchorName = "selectGroup"
+props.eventName = "selectGroup"
 props.icons      = {"groups", "trash"}
 props.type       = "groups"
 
 local M = setmetatable({name="groupTable"}, {__index=require(root.."parts.layerTable")})
-
-local bt = require(root .. "controller.BTree.btree")
-local tree = require(root .. "controller.BTree.selectorsTree")
 
 local actionCommandPropsTable = require(kwikGlobal.ROOT.."editor.action.actionCommandPropsTable")
 local buttons                 = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local classProps              = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local classPropsPhysics         = require(kwikGlobal.ROOT.."editor.physics.classProps")
 
-M.anchorName = "selectGroup"
+M.eventName = "selectGroup"
 M.icons      = {"groups", "trash"}
 M.type       = "groups"
 M.id         = "group"
@@ -77,18 +74,16 @@ function M:commandHandler(eventObj, event)
     if layerTableCommands.showLayerProps(self, target) then
       -- print("@@@@@TODO show group props", target.id, target.text)
       -- print(target[self.id])
-      tree.backboard = {
-        show = true,
+      UI:dispatchEvent {
+        name = "editor.selector.selecGroup",
+        UI = UI,
         class = "group",
         group = target.text
       }
+
       -- for instance, obj.animation = "animA", obj.group = "grouA"
       --  see obj[self.id] = name in render
       --
-      --tree.backboard[self.id] = target[self.id],
-      tree:setConditionStatus("select component", bt.SUCCESS, true)
-      tree:setActionStatus("load "..self.id, bt.RUNNING, true)
-      tree:setConditionStatus("select "..self.id, bt.SUCCESS)
     end
   elseif self.controlDown then -- mutli selections
     layerTableCommands.multiSelections(self, target)

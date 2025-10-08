@@ -167,7 +167,7 @@ function M:storeListener(foo, fooValue, render)
        self.class = asset.class
        self.lastClass= asset.class
       --
-      -- local anchor = self.rootGroup[self.anchorName].rect
+      -- local anchor = self.rootGroup[self.eventName].rect
       render(fooValue.value.decoded or {}, asset.class )
       if asset then
         self:createIcons(asset.icons, asset.class, asset.tool)

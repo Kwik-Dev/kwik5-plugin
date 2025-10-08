@@ -11,7 +11,7 @@ M.weight = 1
 local Props =  {
   name = "group",
   commandClass = "properties",
-  anchorName = "selectLayer",
+  eventName = "selectLayer",
   model = {
   -- {name="copy",   label="Copy"},
   -- {name= "paste", label="Paste"},

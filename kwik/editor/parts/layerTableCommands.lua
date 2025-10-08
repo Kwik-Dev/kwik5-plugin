@@ -2,8 +2,6 @@ local name = ...
 local parent, root = newModule(name)
 
 local M = {} -- layerTable
-local bt = require(kwikGlobal.ROOT .. "editor.controller.BTree.btree")
-local tree = require(kwikGlobal.ROOT .. "editor.controller.BTree.selectorsTree")
 
 local propsTable = require(kwikGlobal.ROOT.."editor.parts.propsTable")
 local actionCommandPropsTable = require(kwikGlobal.ROOT.."editor.action.actionCommandPropsTable")
@@ -221,24 +219,14 @@ function M.commandHandler(layerTable, target, event)
   if layerTable:isAltDown() then
     if showLayerProps(layerTable, target) then
       --
-      tree.backboard = {
+      UI.editor:setCurrnetSelection(target.layer)
+      UI:dispatchEvent {
+        name = "editor.selector.selectLayer",
+        UI = UI,
         layer = target.layer,
         path = path,
         isIndex = target.isIndex,
-        -- class = target.class
       }
-      -- print("###", target.layer)
-      tree:setConditionStatus("select layer", bt.SUCCESS, true)
-      tree:setActionStatus("load layer", bt.RUNNING, true)
-      tree:setConditionStatus("select props", bt.SUCCESS)
-
-      UI.editor:setCurrnetSelection(target.layer)
-      -- UI:dispatchEvent {
-      --   name = "editor.selector.selectLayer",
-      --   UI = UI,
-      --   layer = target.layer,
-      --   class = target.class
-      -- }
       --
     end
   elseif layerTable:isControlDown() then -- mutli selections
@@ -374,23 +362,6 @@ local function showClassProps(layerTable, target)
       layer = layerName,
     }
 
-    --[[
-    -- for load layer
-    tree.backboard = {
-      layer = layerName,
-      class = target.class,
-      path = path
-    }
-      tree:setConditionStatus("select "..type, bt.SUCCESS, true)
-      tree:setActionStatus("load "..type, bt.RUNNING) -- need tick to process load layer with tree.backboard
-      tree:setConditionStatus("select props", bt.FAILED, true)
-
-      -- For editor compoent. this fires selectTool event with backboard params
-      tree.backboard.isNew = false
-
-      tree:setConditionStatus("modify component", bt.SUCCESS)
-      tree:setActionStatus("editor component", bt.RUNNING, true)
-    --]]
   end
 end
 
@@ -466,38 +437,6 @@ function M.commandHandlerClass(layerTable, target, event)
 
   return true
 end
---
--- UI.scene.app:dispatchEvent {
-  --   name = "editor.selector.selectTool",
-  --   UI = UI,
-  --   class = target.class,
-  --   isNew = false,
-  --   layer = target.layer
-  -- }
-
-  --[[
-
-     print("==== cond")
-     tree.tree.conditions:forEach(function(____, c)
-       for i=1, #c do
-         if c[i].nodeStatus == 1 then
-           print("", c[i].name)
-         end
-       end
-     end)
-
-     print("==== action")
-     tree.tree.actions:forEach(function(____, a)
-       for i=1, #a do
-         if a[i].nodeStatus > 0 then
-           -- for k, v in pairs(a[i]) do
-           --   print("",k, v)
-           -- end
-           print("", a[i].name, a[i].nodeStatus, a[i]._active)
-         end
-       end
-     end)
-     --]]
 --
 M.singleSelection = singleSelection
 M.clearSelections = clearSelections

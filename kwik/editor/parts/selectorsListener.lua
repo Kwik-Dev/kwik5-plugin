@@ -1,8 +1,6 @@
 local name = ...
 local parent,root, M = newModule(name)
 
-local bt = require(kwikGlobal.ROOT .. "editor.controller.BTree.btree")
-local tree = require(kwikGlobal.ROOT .. "editor.controller.BTree.selectorsTree")
 local buttons  = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local selectLayerFilter = require(kwikGlobal.ROOT.."editor.parts.selectLayerFilter")
 local json = require("json")
@@ -26,13 +24,6 @@ local function componentHandler(UI, storeTable, isActiveProp)
   UI.editor.jointStore:set{isActiveProp = isActiveProp, value=nil}
 
   bookTable:hide()
-
-
-  tree:setConditionStatus("select audio", bt.FAILED)
-  tree:setConditionStatus("select group", bt.FAILED)
-  tree:setConditionStatus("select timer", bt.FAILED)
-  tree:setConditionStatus("select variable", bt.FAILED)
-  tree:setConditionStatus("select joint", bt.FAILED)
 
   --
   --
@@ -102,7 +93,6 @@ function M:addListener(UI, buttons, propsTable)
 
     if isVisible then
       --
-      tree:setConditionStatus("select page", bt.SUCCESS)
 
       projectPageSelector:hide()
       keyboardNavigation:removeEventListener(UI)
@@ -167,11 +157,6 @@ function M:addListener(UI, buttons, propsTable)
     if isVisible then
       componentSelector:hide()
       UI.editor.assets = require(kwikGlobal.ROOT.."editor.asset.index").controller:read(UI.editor.currentBook)
-      --
-      tree:setConditionStatus("select asset props", bt.FAILED)
-      tree:setConditionStatus("add asset", bt.FAILED)
-      tree:setConditionStatus("modify asset", bt.FAILED)
-      tree:setConditionStatus("delete asset", bt.FAILED)
       --
       if assetName then
         -- print(assetName, print(json.encode(UI.editor.assets[assetName])))

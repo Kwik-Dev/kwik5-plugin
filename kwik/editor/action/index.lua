@@ -32,20 +32,13 @@ local toolbar        = require(root .."parts.toolbar")
 local selectors      = require(root.."parts.selectors")
 local picker = require(kwikGlobal.ROOT.."editor.picker.name")
 -- --
-local bt = require(kwikGlobal.ROOT..'editor.controller.BTree.btree')
-local tree = require(kwikGlobal.ROOT.."editor.controller.BTree.selectorsTree")
-
 
 selectbox.name = "actionName"
 selectbox.create = function(UI) end -- see createSelectbox below
 
 ---[[
-
-
 function M:init(UI)
 end
-
-
 
 M.commandMap = {}
   -- local acton = {"command":"audio.play", "params":{
@@ -60,39 +53,18 @@ M.commandMap = {}
   --   "trigger" : "eventTwo"
   -- }}
 
-
-
 function M.iconHander()
   local self = M
   self.isVisible = not self.isVisible
   local UI = self.UI
     if self.isVisible then
-
-      tree:setConditionStatus("select layer", bt.FAILED, false)
-      -- tree:setActionStatus("load layer", bt.RUNNING, true)
-      -- tree:setConditionStatus("select props", bt.FAILED)
-
       selectors.componentSelector:onClick(self.isVisible, "actionTable")
-
-      --UI.editor.actionStore:set(UI.scene.model.commands)
-
-      -- self.UI.scene.app:dispatchEvent(
-      --   {
-      --     name = "editor.action.selectAction",
-      --     UI = self.UI,
-      --   }
-      -- )
-
-
       self:show()
     else
       UI.editor.actionStore:set{value = {}}
       self:hide()
     end
 end
-
-
-
 
 local buttons            = require(kwikGlobal.ROOT.."editor.action.buttons")
 local partsButtons       = require(kwikGlobal.ROOT.."editor.parts.buttons")

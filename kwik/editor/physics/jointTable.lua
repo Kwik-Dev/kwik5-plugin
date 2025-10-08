@@ -10,7 +10,7 @@ local parent,root = newModule(name)
 local props = {
   name = "Joint",
   id = "joint",
-  anchorName = "selectJoint",
+  eventName = "selectJoint",
   icons      = {"phyJoint", "trash"},
   type       = "joints",
 }

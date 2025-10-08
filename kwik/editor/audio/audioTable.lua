@@ -3,14 +3,14 @@ local parent,root = newModule(name)
 local mui = require("materialui.mui")
 
 local props = require(root.."model").pageTools.audio
-props.anchorName = "selectAudio"
+props.eventName = "selectAudio"
 props.icons      = {"addAudio", "trash"}
 props.objs       = {}
 
 ------------
 -- baseTable
 -----------
-local M, bt, tree = require(root.."parts.baseTable").new(props)
+local M = require(root.."parts.baseTable").new(props)
 
 local propsTable = require(root .. "parts.propsTable")
 
@@ -51,15 +51,15 @@ function M:commandHandler(target, event)
       print("TODO show audio props")
       print(target.audio)
       --
-      tree.backboard = {
+      UI:dispatchEvent {
+        name = "editor.selector.selectAudio",
+        UI = UI,
         audio = target.audio,
         show = true,
         class = target.class,
         subclass = target.subclass
       }
-      tree:setConditionStatus("select component", bt.SUCCESS, true)
-      tree:setConditionStatus("select audio", bt.SUCCESS)
-      tree:setActionStatus("load audio", bt.RUNNING, true)
+
     end
   elseif self:isControlDown() then -- mutli selections
     layerTableCommands.multiSelections(self, target)

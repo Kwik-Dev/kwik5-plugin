@@ -3,7 +3,7 @@ local parent,  root = newModule(name)
 
 local Props = {
   name = "layerTable",
-  anchorName = "selectLayer",
+  eventName = "selectLayer",
   id = "layer"
 }
 

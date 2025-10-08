@@ -201,7 +201,7 @@ end
 
 M.new = function(instance)
   instance.isInstance = true
-	return setmetatable(instance, {__index=M}), bt, tree
+	return setmetatable(instance, {__index=M})
 end
 
 --

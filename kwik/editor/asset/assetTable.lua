@@ -14,7 +14,7 @@ local json = require("json")
 local AudioSet = table:mySet{"short","long"}
 
 local props = require(root.."model").assetTool
-props.anchorName = "selectAction"
+props.eventName = "selectAction"
 props.icons      = {"repVideo", "trash"}
 props.objs       = {}
 props.marginX = nil-- display.contentCenterX
@@ -22,7 +22,7 @@ props.marginX = nil-- display.contentCenterX
 ------------
 -- baseTable
 -----------
-local M, bt, tree = require(root.."parts.baseTable").new(props)
+local M = require(root.."parts.baseTable").new(props)
 --
 M.x = 22 -- display.contentCenterX + 480*0.75
 M.y = 22
@@ -40,7 +40,7 @@ function M:setClassProps(classProps)
 end
 
 function M:createIcons (icons, class, tool)
-  -- print("createIcons", class, self.anchorName, self.x, self.y, _marginX, _marginY)
+  -- print("createIcons", class, self.eventName, self.x, self.y, _marginX, _marginY)
   local marginX = _marginX or self.marginX
   local marginY = _marginY or 0
   ---

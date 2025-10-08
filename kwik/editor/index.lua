@@ -4,8 +4,6 @@ local parent,  root, M = newModule(current)
 -- local root = parent:sub(1, parent:len() - 1):match("(.-)[^%.]+$")
 
 local json = require("json")
-local bt = require(parent .. "controller.BTree.btree")
-local tree = require(parent .. "controller.BTree.selectorsTree")
 local util = require(kwikGlobal.ROOT.."lib.util")
 local guides = require(parent .. "parts.guides")
 M.clipboard = require(kwikGlobal.ROOT.."editor.clipboard")
@@ -44,58 +42,23 @@ M.viewStore = {}
 -- editor is singleton
 --
 M.commands = {
-  {name = "selectApp", btree = nil},
-  {name = "selectBook", btree = "load book"},
-  {name = "selectPage", btree = "load page"},
-  {name = "selectLayer", btree = "load layer"},
-  {name = "selectPageIcons", btree = nil},
-  {name = "lockPage", btree = nil},
-  -- {name="selectAction", btree=""},
-  {name = "selectTool", btree = "editor component"},
-  -- {name="selectActionCommand", btree=""}
-  {name = "selectAudio", btree = "load audio"},
-  {name = "selectGroup", btree = "load group"},
-  {name = "selectTimer", btree = "load timer"},
-  {name = "selectVariable", btree = "load variable"},
-  {name = "selectJoint", btree = "load joint"}
-
+  {name = "selectApp"},
+  {name = "selectBook"},
+  {name = "selectPage"},
+  {name = "selectLayer"},
+  {name = "selectPageIcons"},
+  {name = "lockPage"},
+  -- {name="selectAction"},
+  {name = "selectTool"},
+  -- {name="selectActionCommand""}
+  {name = "selectAudio"},
+  {name = "selectGroup"},
+  {name = "selectTimer"},
+  {name = "selectVariable"},
+  {name = "selectJoint"}
   -- {name="selectVideo", btree="load video"},
 }
 
--- connects with BTree ----
-local BTMap = {}
-for i = 1, #M.commands do
-  if M.commands[i].btree then
-    BTMap[M.commands[i].btree] = {eventName = "editor.selector." .. M.commands[i].name, name = M.commands[i].name}
-  end
-end
--- BTree calls this when activating actionNode
-M.BThandler = function(name, status)
-  -- print(debug.traceback())
-
-  -- print("#BTHandler: dispathEvent")
-  --  print("", name,  bt.getFriendlyStatus( nil,status ))
-  local target = BTMap[name]
-  -- print("", target)
-  if target and M.UI then
-    --print("", target.eventName)
-    --local obj = M.UI.editor.rootGroup[target.name]
-    local params = {
-      name = target.eventName,
-      UI = M.UI -- beaware UI is belonged to a page
-      -- show = not obj.isVisible,
-    }
-    if tree.backboard then
-      for k, v in pairs(tree.backboard) do
-        -- print("", k, v)
-        params[k] = v
-      end
-    end
-    -- print("@@@", M.UI.scene.app.props.appName)
-    M.UI.scene.app:dispatchEvent(params)
-  end
-  return bt.SUCCESS
-end
 --
 -- See selects.lua selectorBase.new, store = "xxxTable"
 --
@@ -276,11 +239,6 @@ function M:init(UI)
   -- display.setDefault( "fillColor", 1, 0, 0 )
   -- display.setDefault( "background", 1, 1, 1, 0.01 )
   mui.init(nil, {parent = self.rootGroup, useSvg = true})
-
-  tree:init(self.BThandler)
-  tree:setConditionStatus("select book", bt.SUCCESS, true)
-  tree:tick()
-
   -- end
 end
 --

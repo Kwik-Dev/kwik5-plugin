@@ -8,7 +8,7 @@ local App = require("Application")
 local Props = {
   name = "asset",
   commandClass = "asset",
-  anchorName = "selectAsset",
+  eventName = "selectAsset",
   model = {
       {name="save",   label="Save"},
       {name="cancel", label="Cancel"}}

@@ -44,18 +44,12 @@ M.eventMap = {
   trash      = "selectPageIcons"
 }
 
-function M.btHandler(target)
-  local self = M
+function M:btHandler(target)
   if self.selection and self.selection.rect then
     self.selection.rect:setFillColor(0.8)
     if self.selection.page ~= target.page then
       self.selection.rect:setFillColor(0.8)
-      tree:setConditionStatus(btNodeName, bt.FAILED, true)
-      tree:setActionStatus("load page", bt.RUNNING) -- need a tick to call self.group:tick()
     end
-  else
-    tree:setConditionStatus(btNodeName, bt.FAILED, true)
-    tree:setActionStatus("load page", bt.RUNNING) -- need a tick to call self.group:tick()
   end
 
   self.selection = target
@@ -63,15 +57,11 @@ function M.btHandler(target)
     self.selection.rect:setFillColor(0,1,0)
   end
 
-  tree.backboard = {
+  self.UI.scene.app:dispatchEvent {
+    name = "editor.selector.selectPage",
+    UI = self.UI,
       page = target.page,
   }
-  tree:setConditionStatus("select page", bt.SUCCESS)
-  -- UI.scene.app:dispatchEvent {
-  --   name = "editor.selector.selectPage",
-  --   UI = self.UI,
-  --   page = eventObj.page
-  -- }
 end
 
 local function mouseHandler(event)
@@ -90,16 +80,14 @@ end
 ---[[
 function M.commandHandler(target, event, isReload)
   -- local target = event.target
-  local UI = M.UI
   local self = M
   -- print("touch", event.phase)
   buttons:hide()
   if event and (event.phase == "began" or event.phase == "moved") then  return end
-
   -- print("commandHandler", self.objs)
   -- print("", debug.traceback())
   self.isReload = isReload -- we will take if off when reload is ended
-  self.btHandler(target)
+  self:btHandler(target)
   if isReload then
     -- print("###### isReload")
     self.lockPage = target.page

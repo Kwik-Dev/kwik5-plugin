@@ -6,7 +6,7 @@ local App = require("Application")
 local Props = {
   name = "group",
   commandClass = "group",
-  anchorName = "selectGroup",
+  eventName = "selectGroup",
   model = {
       {name="add",   label="->"},
       {name="remove",   label="<-"},

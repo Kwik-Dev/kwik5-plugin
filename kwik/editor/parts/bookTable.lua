@@ -17,28 +17,9 @@ local Props = {
 
 local horizontal = false
 
-local M, bt, tree = require(parent .."baseTable").new(Props)
+local M = require(parent .."baseTable").new(Props)
 
-local btNodeName = "select book"
-
-function M.btHandler(target)
-  local UI = M.UI
-  local books = UI.editor.bookStore.value
-  for i=1, #books do
-    if books[i].name == target.book then
-      print(i, books[i].name)
-      UI.editor.currentBook = target.book
-      tree:setConditionStatus(btNodeName, bt.FAILED, true)
-      tree:setConditionStatus("select page", bt.FAILED, true)
-      tree:setConditionStatus("select layer", bt.FAILED, true)
-      tree:setActionStatus("load page", bt.RUNNING) -- need a tick to call self.group:tick()
-      --
-      tree:setConditionStatus(btNodeName, bt.SUCCESS)
-      break
-    end
-  end
-end
----
+--
 --local muiTable = require(kwikGlobal.ROOT.."components.mui.table").new()
 ---
 function M:init(UI)
@@ -82,9 +63,6 @@ function M.commandHandler(target, event, isReload)
   end
 
   -- print(target.book,self.UI.editor.currentBook)
-  -- if target.book == UI.editor.currentBook then
-  --   M.btHandler(target)
-  -- else
     UI.scene.app:dispatchEvent {
       name = "editor.selector.selectBook",
       UI = UI,
