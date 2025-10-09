@@ -10,6 +10,7 @@ local propsTable = require(kwikGlobal.ROOT.."editor.parts.propsTable")
 
 local function getFileName(layerName, class)
   if class then
+
     return layerName.."_"..class
   else
     return layerName
@@ -82,6 +83,18 @@ local command = function (params)
       --UI.editor.propsStore:set(decoded)
     else
       print( "props is decoded!" )
+      -- this is layer propoerties, let's merge defaults.properties
+      if params.class == nil then
+          local path = kwikGlobal.RESOUCES.."template.components.pageX.layer.defaults.properties"
+          local decodeded_properties = require(path:gsub("/", "."))
+
+          for k, v in pairs(decodeded_properties.properties) do
+            print(k, v)
+            if decoded.layerProps[k] == nil then
+              decoded.layerProps[k] = v
+            end
+          end
+      end
       -- print(json.prettify(decoded))
       propsTable:didHide(UI)
       propsTable:destroy(UI)
