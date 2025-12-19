@@ -6,6 +6,7 @@ local isWindows = archInfo == "x86" or archInfo == "x64" or
 
 M = {}
 
+
 local json = require("json")
 local keyEventManager = require(kwikGlobal.ROOT.."editor.keyEventManager")
 

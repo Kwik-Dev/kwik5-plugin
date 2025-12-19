@@ -3,11 +3,13 @@ local M = {}
 local app = require "controller.Application"
 local util = require "lib.util"
 
+local scale = 0.25
+
 function M:setProps(layerProps)
-  self.imageWidth  = layerProps.width/4
-  self.imageHeight = layerProps.height/4
-  local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight -320
-  self.mX, self.mY   = layerProps.x*0.25 + editorWidth/2 , layerProps.y*0.25 + editorHeight/2
+  self.imageWidth  = layerProps.width*scale
+  self.imageHeight = layerProps.height*scale
+  local editorWidth, editorHeight = display.contentWidth - 480*scale/0.25, display.contentHeight -320*scale/0.25
+  self.mX, self.mY   = layerProps.x*scale + editorWidth/2 , layerProps.y*scale + editorHeight/2
 
   -- Use app.getPosition for consistent positioning
   -- self.mX, self.mY = app.getPosition(layerProps.x, layerProps.y)

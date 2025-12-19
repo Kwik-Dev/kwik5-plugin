@@ -1,17 +1,19 @@
 local M = {}
 
+local scale = 0.25
+
 function M:create(UI)
   local group = display.newGroup()
 
   -- Calculate center point and dimensions of the 360x480 area
   local centerX = display.contentCenterX
   local centerY = display.contentCenterY
-  local areaWidth = 480
-  local areaHeight = 320
+  local areaWidth = 480 * scale*4
+  local areaHeight = 320 * scale*4
 
   if system.orientation == "portrait" then
-    areaWidth = 320
-    areaHeight = 480
+    areaWidth = 320 * scale*4
+    areaHeight = 480 * scale*4
   end
   -- Create horizontal guide lines
   local topGuideLine = display.newLine(centerX- areaWidth / 2, centerY - areaHeight / 2, centerX + areaWidth / 2, centerY - areaHeight / 2)

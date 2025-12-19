@@ -8,6 +8,8 @@ local handlerComponentLocal = require(kwikGlobal.ROOT.."controller.componentLoca
 --
 local uiHandler = require("App.uiHandler")
 local bookstore = require("App.bookstore")
+local util = require(kwikGlobal.ROOT.."lib.util")
+
 
 function M.create(scene, model)
     local UI = {}

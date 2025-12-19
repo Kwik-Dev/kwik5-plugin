@@ -42,6 +42,7 @@ function lib.bootstrap(Props)
         kBidi       = false,
         gotoPage      = Props.gotoPage, -- sceneIndex,
         scenes       = require("App."..Props.name..".index"),
+        behaviorTree = Props.loadBehaviorTree,
         kAutoPlay   = 0,
         lang        = Props.language or getLang(Props.name) or "",
         position    = Props.position,
