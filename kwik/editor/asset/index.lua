@@ -177,7 +177,62 @@ end
 function controller:read(book, _model)
   -- print("read assets.model in ", book)
   local assets = {audios={}}
-  local model = _model or require("App." ..book..".assets.model")
+
+  -- Safely load or create the asset model with proper error handling
+  local model
+  if _model then
+    model = _model
+  else
+    local modelPath = "App." .. book .. ".assets.model"
+    local success, loadedModel = pcall(require, modelPath)
+
+    if success then
+      model = loadedModel
+    else
+      -- Create default model structure if missing
+      model = {
+        audios = {},
+        sprites = {},
+        videos = {},
+        particles = {},
+        images = {},
+        www = {}
+      }
+
+      -- Ensure assets directory exists and create model.lua if possible
+      local assetsPath = system.pathForFile("App/" .. book .. "/assets", system.ResourceDirectory)
+      if assetsPath then
+        -- Try to create the directory
+        local success, err = pcall(lfs.mkdir, assetsPath)
+        if not success then
+          -- Directory might already exist, continue
+        end
+
+        -- Create model.lua file with default structure
+        local modelFilePath = system.pathForFile("App/" .. book .. "/assets/model.lua", system.ResourceDirectory)
+        if modelFilePath then
+          local defaultModelContent = [[
+local M = {
+  audios = {},
+  sprites = {},
+  videos = {},
+  particles = {},
+  images = {},
+  www = {}
+}
+return M
+]]
+          local file = io.open(modelFilePath, "w")
+          if file then
+            file:write(defaultModelContent)
+            file:close()
+            print("[Asset Editor] Created default model.lua for book: " .. book)
+          end
+        end
+      end
+    end
+  end
+
   local map = {}
   for k, v in pairs(model) do
     for i, entry in next, v do

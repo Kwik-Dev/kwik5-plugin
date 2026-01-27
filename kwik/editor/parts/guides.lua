@@ -1,6 +1,6 @@
 local M = {}
 
-local scale = 0.25
+local scale = kwikGlobal.scale
 
 function M:create(UI)
   local group = display.newGroup()

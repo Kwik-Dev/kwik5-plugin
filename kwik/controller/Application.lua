@@ -213,7 +213,14 @@ local useModelJSON = false
 
 function M.loadPage(UI)
   --
-  local bookName = UI.book
+  local bookName = UI.book or ""
+
+  -- Guard: Don't try to load pages if bookName is empty
+  if bookName == "" then
+    print("loadPage: bookName is empty, skipping")
+    return
+  end
+
   local path =system.pathForFile( "App/"..bookName.."/models", system.ResourceDirectory)
   if useModelJSON and path then
     local success = lfs.chdir( path ) -- isDir works with current dir
@@ -275,6 +282,7 @@ function M.new(Props)
   app.audios    = {}
   --
   M.apps[#M.apps+1] = app
+  M.scale = Props.scale or 0.25
 
   function app:getView(viewName)
     return self.context.Router[viewName]

@@ -2,8 +2,7 @@ local M = {}
 --
 local app = require "controller.Application"
 local util = require "lib.util"
-
-local scale = 0.25
+local scale = kwikGlobal.scale
 
 function M:setProps(layerProps)
   self.imageWidth  = layerProps.width*scale
