@@ -285,16 +285,10 @@ function M.new(Props)
   M.scale = Props.scale or 0.25
 
   local function normalizeViewName(viewName)
-    if app.context and app.context.Router[viewName] then
-      return viewName
-    end
+    -- Always convert legacy format (components.page.index) to new format (page)
     local page = viewName and viewName:match("^components%.(.+)%.index$")
-    if page and app.context and app.context.Router[page] then
+    if page then
       return page
-    end
-    local legacy = "components."..tostring(viewName)..".index"
-    if app.context and app.context.Router[legacy] then
-      return legacy
     end
     return viewName
   end
