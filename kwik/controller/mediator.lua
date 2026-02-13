@@ -12,7 +12,11 @@ M.new = function(appDir, name)
   --
   --local appDir = mediatorName:match('(App%.%a+%.)')
   --print(appDir, Class.name)
-  local scene = require(appDir .. "components." .. Class.name .. ".index")
+  local scenePath = appDir .. Class.name
+  local ok, scene = pcall(require, scenePath)
+  if not ok or scene == nil then
+    scene = require(appDir .. "components." .. Class.name .. ".index")
+  end
   --
   function Class:new()
     local mediator = {}
