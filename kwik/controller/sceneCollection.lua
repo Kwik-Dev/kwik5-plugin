@@ -38,7 +38,7 @@ M.new = function(_props)
           if count <= #app.props.scenes then
             local sceneName = app.props.scenes[count]
             --print("", sceneName)
-            local page = app.context.Router["components."..sceneName..".index"]
+            local page = app.context.Router[sceneName] or app.context.Router["components."..sceneName..".index"]
             --print("@UI:create", page)
             -- printKeys(page)
             page.UI:create(event.params)
@@ -57,7 +57,7 @@ M.new = function(_props)
     function scene:show(event)
         local sceneGroup = self.view
         for i, sceneName in next, self.app.props.scenes do
-          local page = self.app.context.Router["components."..sceneName..".index"]
+          local page = self.app.context.Router[sceneName] or self.app.context.Router["components."..sceneName..".index"]
           if event.phase == "will" then
               page.UI:willShow(event.params)
           elseif event.phase == "did" then
@@ -72,7 +72,7 @@ M.new = function(_props)
     --
     function scene:hide(event)
       for i, sceneName in next, self.app.props.scenes do
-        local page = self.app.context.Router["components."..sceneName..".index"]
+        local page = self.app.context.Router[sceneName] or self.app.context.Router["components."..sceneName..".index"]
         if event.phase == "will" then
         elseif event.phase == "did" then
           page.UI.sceneGroup:scale(4, 4)
@@ -85,14 +85,14 @@ M.new = function(_props)
     --
     function scene:destroy(event)
       for i, sceneName in next, self.app.props.scenes do
-        local page = self.app.context.Router["components."..sceneName..".index"]
+        local page = self.app.context.Router[sceneName] or self.app.context.Router["components."..sceneName..".index"]
         page.UI:destroy(event.params)
       end
     end
 
     function scene:init(event)
       for i, sceneName in next, self.app.props.scenes do
-        local page = self.app.context.Router["components."..sceneName..".index"]
+        local page = self.app.context.Router[sceneName] or self.app.context.Router["components."..sceneName..".index"]
         page.UI:init()
       end
     end
