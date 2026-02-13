@@ -32,11 +32,16 @@ M.new = function(sceneName, model)
     ------------------------------------------------------------
     function scene:create(event)
       if self.UI.props.appName == nil then
-        self.calssType = event.params.sceneProps.classType
-        self.UI = event.params.sceneProps.UI
-        self.model = event.params.sceneProps.model
-        self.getCommands = event.params.sceneProps.getCommands
-        self.app = event.params.sceneProps.app
+        -- Check if params exist before accessing
+        if event.params and event.params.sceneProps then
+          self.calssType = event.params.sceneProps.classType
+          self.UI = event.params.sceneProps.UI
+          self.model = event.params.sceneProps.model
+          self.getCommands = event.params.sceneProps.getCommands
+          self.app = event.params.sceneProps.app
+        else
+          print("Warning: scene:create - event.params or event.params.sceneProps is nil")
+        end
       end
       --
       -- local sceneGroup = self.view -- this comes from composer
