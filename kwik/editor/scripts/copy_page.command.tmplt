@@ -5,5 +5,6 @@ cp {{newIndex}} App/{{book}}/index.lua
 cp -r App/{{book}}/assets/images/{{page}} App/{{book}}/assets/images/{{newName}}
 cp -r App/{{book}}/commands/{{page}} App/{{book}}/commands/{{newName}}
 cp -r App/{{book}}/components/{{page}} App/{{book}}/components/{{newName}}
+cp App/{{book}}/{{page}}.lua App/{{book}}/{{newName}}.lua
 
 exit

@@ -5,5 +5,6 @@ cp "{{newIndex}}" App/{{book}}/
 mv App/{{book}}/assets/images/{{page}} App/{{book}}/assets/images/{{newName}}
 mv App/{{book}}/commands/{{page}} App/{{book}}/commands/{{newName}}
 mv App/{{book}}/components/{{page}} App/{{book}}/components/{{newName}}
+mv App/{{book}}/{{page}}.lua App/{{book}}/{{newName}}.lua
 
 exit

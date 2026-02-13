@@ -32,9 +32,8 @@ mkdir -p models/$page
 
 cp ../../template/components/pageX/layer/bg.lua components/$page/layers/bg.lua
 
-cd components/$page
-#cp $newPageIndex index.lua
-cat << EOF > index.lua
+#cp $newPageIndex $page.lua
+cat << EOF > $page.lua
 local sceneName = ...
 --
 local scene = require('controller.scene').new(sceneName, {
@@ -52,8 +51,6 @@ local scene = require('controller.scene').new(sceneName, {
 --
 return scene
 EOF
-cd ..
-cd ..
 done
 
 echo $tmp

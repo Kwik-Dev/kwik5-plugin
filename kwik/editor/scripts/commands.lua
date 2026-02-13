@@ -297,6 +297,7 @@ function M.removePages(book, pages, _dst)
     table.insert(files, "App/" .. book .. "/commands/"..page)
     table.insert(files, "App/" ..book.."/assets/images/"..page)
     table.insert(files, "App/" ..book.."/models/"..page)
+    table.insert(files, "App/" ..book.."/"..page..".lua")
   end
   --
   --
