@@ -824,8 +824,8 @@ function M.publishForSelections(UI, args, controller, decoded)
   -- end
 
   ---------
-  --- Update components/pageX/index.lua modelBase/pageX/index.json
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  --- Update App/book/pageX.lua modelBase/pageX/index.json
+  local scene = require("App." .. book .. "." .. page)
   local updatedModel = scene.model
   -- print(json.encode(updatedModel))
   local selections = UI.editor.selections or {}
@@ -867,13 +867,13 @@ function M.publishForSelections(UI, args, controller, decoded)
       local asset = nil
       local isNew = false -- notice this!      --
       models[i] = controller:loadLua(
-        UI.editor.currentBook, 
-        UI.page, 
-        layer, 
-        class, 
-        isNew, 
-        UI.editor.currentType, 
-        UI.editor.currentClassSuffix) 
+        UI.editor.currentBook,
+        UI.page,
+        layer,
+        class,
+        isNew,
+        UI.editor.currentType,
+        UI.editor.currentClassSuffix)
       -- models[i].properties needs to be overwritten with modelBase.properties
       if models[i] and modelBase.properties then
         for k, v in pairs(modelBase.properties) do
@@ -884,7 +884,7 @@ function M.publishForSelections(UI, args, controller, decoded)
       else
         -- setting a class to selections
         models[i] = modelBase
-      end 
+      end
     else
       -- case of singale selection
       models[i] = modelBase
@@ -1015,7 +1015,7 @@ function M.openEditorForLayer(book, page, layer, class, type)
       path = path .. "/components/" .. page .. "/layers/" .. layer .. "_" .. class .. ".lua"
     end
   elseif layer == "index" then
-    path = path .. "/components/" .. page .. "/index.lua"
+    path = path .. "/" .. page .. ".lua"
   else
     if type == "group" then
       path = path .. "/components/" .. page .. "/groups/" .. layer .. ".lua"
