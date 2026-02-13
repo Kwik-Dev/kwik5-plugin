@@ -398,7 +398,7 @@ end
 
 function M.createLayer(book, page, index, layer, _props)
   local files = {}
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
   local updatedModel = util.createIndexModel(scene.model)
   local entry = {}
   entry[layer] = {}
@@ -425,8 +425,8 @@ function M.createLayerWithClass(book, page, layer, class, _dst)
 end
 
 local function renameInIndex(book, page, oldName, newName, _dst)
-  local newFile = system.pathForFile("App/" ..book.. "/components/"..page.."/index.lua", system.TemporaryDirectory)
-  local path    = system.pathForFile("App/" ..book.. "/components/"..page.."/index.lua", system.ResourceDirectory)
+  local newFile = system.pathForFile("App/" ..book.. "/"..page..".lua", system.TemporaryDirectory)
+  local path    = system.pathForFile("App/" ..book.. "/"..page..".lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
   if file then
@@ -442,7 +442,7 @@ local function renameInIndex(book, page, oldName, newName, _dst)
   -- contents = contents:gsub('"' .. oldName .. '"', '"' .. newName .. '"')
   contents = contents:gsub(oldName, newName)
   --
-  util.mkdir("App", book, "components", page)
+  util.mkdir("App", book)
 --
   local nfile = io.open(newFile, "w+")
   if nfile then
@@ -462,7 +462,7 @@ function M.renameLayer(book, page, layer, newName, _dst)
   -- layer.lua and layer_xxx.lua
   --
   local classEntries = {}
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
   local model = util.selectFromIndexModel(scene.model, {layer})
 
   if model and model.value then
