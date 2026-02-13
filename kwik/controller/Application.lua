@@ -284,11 +284,27 @@ function M.new(Props)
   M.apps[#M.apps+1] = app
   M.scale = Props.scale or 0.25
 
+  local function normalizeViewName(viewName)
+    if app.context and app.context.Router[viewName] then
+      return viewName
+    end
+    local page = viewName and viewName:match("^components%.(.+)%.index$")
+    if page and app.context and app.context.Router[page] then
+      return page
+    end
+    local legacy = "components."..tostring(viewName)..".index"
+    if app.context and app.context.Router[legacy] then
+      return legacy
+    end
+    return viewName
+  end
+
   function app:getView(viewName)
     return self.context.Router[viewName]
   end
   -- viewName == "components"..page...".index"
   function app:showView(viewName, _options)
+      viewName = normalizeViewName(viewName)
       -- print(debug.traceback())
       -- print("-------------- showView ------------------", self.props.appName.."."..viewName, ", currentViewName:", self.currentViewName)
       if self.scene and self.scene.UI.editor then
@@ -304,7 +320,7 @@ function M.new(Props)
 
       self.currentViewName = viewName
       local scene = self.context.Router[viewName]
-      if scene == ni then
+      if scene == nil then
         print("ERROR showView "..self.props.appName, viewName, "not found in")
         for k, v in pairs(self.context.Router) do print("", k) end
         return
@@ -338,7 +354,7 @@ function M.new(Props)
       end
     end
     app.autoPlayTimer = timer.performWithDelay(delay*1000, function()
-        app:showView("components."..scene..".index", _options)
+      app:showView(scene, _options)
     end, -1)
   end
   --
@@ -348,6 +364,7 @@ function M.new(Props)
 
   --
   function app:showOverlay(viewName, _options)
+    viewName = normalizeViewName(viewName)
     print("showView", viewName, ", currentViewName:", self.currentViewName)
     self.currentViewName = viewName
     local scene = self.context.Router[viewName]
@@ -358,6 +375,7 @@ function M.new(Props)
   end
   --
   function app:trigger(viewName, params)
+      viewName = normalizeViewName(viewName)
       if viewName == self.currentViewName then
           print("same scene")
           return true
@@ -383,9 +401,9 @@ function M.new(Props)
 
       if #self.props.scenes > 0 then
         if type(self.props.gotoPage) == "number" then
-          self.startSceneName = "components." .. self.props.scenes[self.props.gotoPage]..".index"
+          self.startSceneName = self.props.scenes[self.props.gotoPage]
         else
-          self.startSceneName = "components." .. self.props.gotoPage..".index"
+          self.startSceneName = self.props.gotoPage
         end
         --
         self:dispatchEvent({name = "app.statsuBar", event = "init"})
