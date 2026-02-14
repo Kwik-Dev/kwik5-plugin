@@ -71,7 +71,7 @@ function M:gotoPage(pageName, effect, delay, duration)
          options =  { effect = effect,  time= duration*1000}
       end
       -- print(debug.traceback())
-      app:showView("components."..scene..".index", options)
+      app:showView(scene, options)
   end
   if delay > 0 then
     -- print("#### gotoPage performWithDelay")

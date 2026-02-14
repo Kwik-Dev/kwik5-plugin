@@ -79,7 +79,7 @@ do
   sed -i '' "s/emitter_gemini\.lua/${page}.json/g" "$book_path/components/$page/layers/${layer}_${class}.lua"
 
   #cd "components/$page" || exit
-  cat << EOF > $book_path/components/$page/index.lua
+  cat << EOF > $book_path/$page.lua
 local sceneName = ...
 --
 local scene = require('controller.scene').new(sceneName, {

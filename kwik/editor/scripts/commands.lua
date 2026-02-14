@@ -297,6 +297,7 @@ function M.removePages(book, pages, _dst)
     table.insert(files, "App/" .. book .. "/commands/"..page)
     table.insert(files, "App/" ..book.."/assets/images/"..page)
     table.insert(files, "App/" ..book.."/models/"..page)
+    table.insert(files, "App/" ..book.."/"..page..".lua")
   end
   --
   --
@@ -398,7 +399,7 @@ end
 
 function M.createLayer(book, page, index, layer, _props)
   local files = {}
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
   local updatedModel = util.createIndexModel(scene.model)
   local entry = {}
   entry[layer] = {}
@@ -425,8 +426,8 @@ function M.createLayerWithClass(book, page, layer, class, _dst)
 end
 
 local function renameInIndex(book, page, oldName, newName, _dst)
-  local newFile = system.pathForFile("App/" ..book.. "/components/"..page.."/index.lua", system.TemporaryDirectory)
-  local path    = system.pathForFile("App/" ..book.. "/components/"..page.."/index.lua", system.ResourceDirectory)
+  local newFile = system.pathForFile("App/" ..book.. "/"..page..".lua", system.TemporaryDirectory)
+  local path    = system.pathForFile("App/" ..book.. "/"..page..".lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
   if file then
@@ -442,7 +443,7 @@ local function renameInIndex(book, page, oldName, newName, _dst)
   -- contents = contents:gsub('"' .. oldName .. '"', '"' .. newName .. '"')
   contents = contents:gsub(oldName, newName)
   --
-  util.mkdir("App", book, "components", page)
+  util.mkdir("App", book)
 --
   local nfile = io.open(newFile, "w+")
   if nfile then
@@ -462,7 +463,7 @@ function M.renameLayer(book, page, layer, newName, _dst)
   -- layer.lua and layer_xxx.lua
   --
   local classEntries = {}
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
   local model = util.selectFromIndexModel(scene.model, {layer})
 
   if model and model.value then
@@ -824,8 +825,8 @@ function M.publishForSelections(UI, args, controller, decoded)
   -- end
 
   ---------
-  --- Update components/pageX/index.lua modelBase/pageX/index.json
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  --- Update App/book/pageX.lua modelBase/pageX/index.json
+  local scene = require("App." .. book .. "." .. page)
   local updatedModel = scene.model
   -- print(json.encode(updatedModel))
   local selections = UI.editor.selections or {}
@@ -867,13 +868,13 @@ function M.publishForSelections(UI, args, controller, decoded)
       local asset = nil
       local isNew = false -- notice this!      --
       models[i] = controller:loadLua(
-        UI.editor.currentBook, 
-        UI.page, 
-        layer, 
-        class, 
-        isNew, 
-        UI.editor.currentType, 
-        UI.editor.currentClassSuffix) 
+        UI.editor.currentBook,
+        UI.page,
+        layer,
+        class,
+        isNew,
+        UI.editor.currentType,
+        UI.editor.currentClassSuffix)
       -- models[i].properties needs to be overwritten with modelBase.properties
       if models[i] and modelBase.properties then
         for k, v in pairs(modelBase.properties) do
@@ -884,7 +885,7 @@ function M.publishForSelections(UI, args, controller, decoded)
       else
         -- setting a class to selections
         models[i] = modelBase
-      end 
+      end
     else
       -- case of singale selection
       models[i] = modelBase
@@ -1015,7 +1016,7 @@ function M.openEditorForLayer(book, page, layer, class, type)
       path = path .. "/components/" .. page .. "/layers/" .. layer .. "_" .. class .. ".lua"
     end
   elseif layer == "index" then
-    path = path .. "/components/" .. page .. "/index.lua"
+    path = path .. "/" .. page .. ".lua"
   else
     if type == "group" then
       path = path .. "/components/" .. page .. "/groups/" .. layer .. ".lua"
