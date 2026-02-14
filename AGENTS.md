@@ -290,6 +290,3 @@ Example template syntax:
 - Template files (`.tmplt`) are source; generated scripts are runtime
 
 
-## GitButler MCP
-
-- **Instruction**: "Whenever you modify files or create new code, you MUST immediately call the GitButler MCP 'update-virtual-branches' tool. Do not wait for me to ask. Ensure all changes are correctly categorized into their respective virtual lanes. Report what files are notified to GitButtler"
