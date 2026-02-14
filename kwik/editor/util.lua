@@ -798,11 +798,11 @@ M.setSelection = function(self, obj)
 end
 
 function M.renderIndex(book, page, model)
-  local dst = "App/" .. book .. "/components/" .. page .. "/index.lua"
+  local dst = "App/" .. book .. "/" .. page .. ".lua"
   --local dst = "index.lua"
-  local tmplt = kwikGlobal.RESOUECES_PATH.."template/components/pageX/index.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/pageX.lua"
 
-  M.mkdir("App", book, "components", page)
+  M.mkdir("App", book)
 
   local n = ""
   local function getRecursive(n)

@@ -44,7 +44,7 @@ function M:setValue(selectedValue)
   local page = UI.editor.currentPage or UI.page
   print("linkbox", book, page, self.type)
 
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
 
   self.model = editorUtil.updateIndexModel(scene.model)
   local class = typeMap[self.type]
