@@ -13,6 +13,8 @@ function M.createModule()
 
     -- Objects reference (to be set by initialize)
     actionModule.objects = {}
+    -- Backward compatibility: older action modules reference sceneObjects
+    actionModule.sceneObjects = actionModule.objects
 
     -- Action registry (to be populated by child module)
     actionModule.ACTIONS = {}
@@ -23,6 +25,7 @@ function M.createModule()
     -- Default initialize function
     function actionModule.initialize(objects)
         actionModule.objects = objects
+        actionModule.sceneObjects = objects
     end
 
     -- Reset completion tracking (call when tree restarts)
