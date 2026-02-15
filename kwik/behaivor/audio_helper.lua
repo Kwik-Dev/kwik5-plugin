@@ -221,34 +221,64 @@ local function showVoToast(message, duration, sceneObjects)
 end
 
 -- Helper function to show a toast notification
-local function showToast(message, duration)
+local function showToast(message, duration, sceneObjects)
     duration = duration or 3000
+    print("Audio Toast: " .. tostring(message))
+
+    local parentGroup = nil
+    if sceneObjects and sceneObjects.uiGroup then
+        parentGroup = sceneObjects.uiGroup
+    end
+
+    local anchorY = display.contentHeight - 100
+    if sceneObjects and sceneObjects.dialogueText and sceneObjects.dialogueText.y then
+        anchorY = sceneObjects.dialogueText.y - 30
+    end
 
     -- Calculate Y position based on number of active toasts
     -- Position toasts above dialogue area (which is at contentHeight - 120)
     -- Start at 250 pixels from bottom to avoid narration field
-    local yOffset = 250 + (#activeToasts * 60)  -- Stack toasts 60 pixels apart
+    local yOffset = (#activeToasts * 40)  -- Stack toasts 40 pixels apart
 
     local toast = display.newText({
+        parent = parentGroup,
         text = message,
         x = display.contentCenterX,
-        y = display.contentHeight - yOffset,
+        y = anchorY - yOffset,
         font = native.systemFontBold,
         fontSize = 18,
         align = "center"
     })
     toast:setFillColor(1, 1, 1)
 
-    local background = display.newRoundedRect(
-        toast.x,
-        toast.y,
-        toast.width + 40,
-        toast.height + 20,
-        10
-    )
+    local background
+    if parentGroup then
+        background = display.newRoundedRect(
+            parentGroup,
+            toast.x,
+            toast.y,
+            toast.width + 40,
+            toast.height + 20,
+            10
+        )
+    else
+        background = display.newRoundedRect(
+            toast.x,
+            toast.y,
+            toast.width + 40,
+            toast.height + 20,
+            10
+        )
+    end
     background:setFillColor(0, 0, 0, 0.8)
-    background:toBack()
+    background:toFront()
     toast:toFront()
+
+    if sceneObjects and sceneObjects.uiGroup and sceneObjects.uiGroup.toFront then
+        sceneObjects.uiGroup:toFront()
+        background:toFront()
+        toast:toFront()
+    end
 
     -- Store background reference
     toast.background = background
@@ -286,6 +316,30 @@ local function showToast(message, duration)
             end
         })
     end)
+end
+
+local function forceShowNextButton(sceneObjects, source)
+    if not (sceneObjects and sceneObjects.nextButton) then
+        return
+    end
+
+    local nextButton = sceneObjects.nextButton
+    transition.cancel(nextButton)
+    nextButton.isVisible = true
+    nextButton.alpha = 1.0
+
+    if nextButton.setEnabled then
+        nextButton:setEnabled(true)
+    end
+
+    if sceneObjects.uiGroup and sceneObjects.uiGroup.toFront then
+        sceneObjects.uiGroup:toFront()
+    end
+    if nextButton.toFront then
+        nextButton:toFront()
+    end
+
+    print("Audio Helper: Forced next button visible from " .. tostring(source))
 end
 
 -- Helper function to load audio with error handling
@@ -329,6 +383,7 @@ function M.new(modelPath, logPrefix)
 
     -- Completion tracking: stores which audio actions have already played this run
     local _completedAudio = {}
+    local _missingToastShown = {}
 
     -- Override initialize to handle audio preloading
     function audioModule.initialize(objects)
@@ -375,6 +430,7 @@ function M.new(modelPath, logPrefix)
     -- Reset completion tracking (call when tree restarts)
     function audioModule.reset()
         _completedAudio = {}
+        _missingToastShown = {}
     end
 
     -- Override execute to handle audio playback
@@ -423,7 +479,11 @@ function M.new(modelPath, logPrefix)
                 showVoToast(voTexts[action], nil, audioModule.sceneObjects)
             end
 
-            showToast("Missing audio: " .. fileName)
+            if not _missingToastShown[action] then
+                showToast("Missing audio: " .. tostring(action) .. " -> " .. tostring(fileName), 3500, audioModule.sceneObjects)
+                _missingToastShown[action] = true
+            end
+            forceShowNextButton(audioModule.sceneObjects, "missing audio " .. tostring(action))
             -- Mark as completed even if missing (to avoid repeated warnings)
             _completedAudio[action] = true
             return bt.SUCCESS  -- Return success to not block the tree execution

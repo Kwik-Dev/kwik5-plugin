@@ -898,6 +898,10 @@ function Fallback.prototype.tick(self)
     while i <= #self.children do
       local s = self.children[i]:tick()
       self:setStatus(s)
+      if s == RUNNING then
+        local child = self.children[i]
+        print("[TRACE bt.parent.running] Fallback[" .. tostring(self.name) .. "] child#" .. tostring(i) .. " [" .. tostring(child and child.name) .. "] -> RUNNING")
+      end
       if s == RUNNING or s == SUCCESS then
         return self:status()
       end
@@ -932,6 +936,8 @@ function Sequence.prototype.tick(self)
       local s = self.children[i]:tick()
       self:setStatus(s)
       if s == RUNNING then
+        local child = self.children[i]
+        print("[TRACE bt.parent.running] Sequence[" .. tostring(self.name) .. "] child#" .. tostring(i) .. " [" .. tostring(child and child.name) .. "] -> RUNNING")
         self.currentChildIndex = i  -- Remember where we paused
         return self:status()
       elseif s == FAILED then
@@ -978,6 +984,9 @@ function Parallel.prototype.tick(self)
     st = SUCCESS
   elseif failed > kidCount - self.successCount then
     st = FAILED
+  end
+  if st == RUNNING then
+    print("[TRACE bt.parent.running] Parallel[" .. tostring(self.name) .. "] running with succeeded=" .. tostring(succeeded) .. "/" .. tostring(kidCount) .. ", failed=" .. tostring(failed) .. ", needSuccess=" .. tostring(self.successCount))
   end
   self:setStatus(st)
   return st
@@ -1181,7 +1190,11 @@ end
 function BehaviorTree.prototype.tick(self)
   -- print("tick 1")
   if self.root then
-    return self.root:tick()
+    local result = self.root:tick()
+    if result == RUNNING then
+      print("[TRACE bt.parent.running] Root[" .. tostring(self.root.name) .. "] -> RUNNING")
+    end
+    return result
   end
 end
 SAMPLE_TREE =

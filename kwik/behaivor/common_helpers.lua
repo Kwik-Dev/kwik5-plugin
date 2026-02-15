@@ -117,14 +117,16 @@ function M.createCharacter(objectName, model, layout, parentGroup, overrides)
         print("@@@@@", display.contentWidth, display.contentHeight)
         obj.isVisible = modelData.visible
         -- Apply position from modelData if provided
-        if modelData.x then obj.x = modelData.x end
-        if modelData.y then obj.y = modelData.y end
+        -- if modelData.x then obj.x = modelData.x end
+        -- if modelData.y then obj.y = modelData.y end
         -- Store reference to model data
         obj.modelData = modelData
+        obj.collected = modelData.collected == true
+        obj.usedOnChest = modelData.usedOnChest == true
         print("DEBUG createCharacter: Returning UI object, isVisible=" .. tostring(obj.isVisible) .. ", new position x=" .. tostring(obj.x) .. ", y=" .. tostring(obj.y))
       else
         print("DEBUG createCharacter: Object not found, creating via DisplayBase")
-        local DisplayBase = require("views.display_base")
+        local DisplayBase = require("Behavior.display_base")
         obj = DisplayBase:create(parentGroup, modelData)
         print("DEBUG createCharacter: Created DisplayBase object, type=" .. type(obj) .. ", isVisible=" .. tostring(obj and obj.isVisible))
       end
@@ -136,8 +138,10 @@ function M.createCharacter(objectName, model, layout, parentGroup, overrides)
       return obj
     else
       print("DEBUG createCharacter: Using pure BehaviorTree mode (no UI)")
-      local DisplayBase = require("views.display_base")
+    local DisplayBase = require("Behavior.display_base")
       local obj =  DisplayBase:create(parentGroup, modelData)
+          obj.collected = modelData.collected == true
+          obj.usedOnChest = modelData.usedOnChest == true
           obj.x = modelData.x + (display.contentWidth - 480)/2
           obj.y = modelData.y + (display.contentHeight - 320)/2
       return obj
@@ -690,6 +694,18 @@ end
 -- conditionController: controller with evaluate function (optional, can be set later)
 function M.loadBehaviorTree(treeFileName, actionController, conditionController)
     local bt = require("behaivor.btree")
+
+    local function statusName(status)
+        if status == bt.SUCCESS then
+            return "SUCCESS"
+        elseif status == bt.RUNNING then
+            return "RUNNING"
+        elseif status == bt.FAILED or status == bt.FAILURE then
+            return "FAILED"
+        end
+        return "UNKNOWN"
+    end
+
     local treeFilePath = system.pathForFile(treeFileName, system.ResourceDirectory)
 
     if not treeFilePath then
@@ -719,13 +735,15 @@ function M.loadBehaviorTree(treeFileName, actionController, conditionController)
         tree:onActionActivation(function(_, actionNode)
             if actionNode and actionNode:active() then
                 local actionName = actionNode.name
-                -- print("BTree: Executing action [" .. actionName .. "]")
+                print("[TRACE bt.action] executing [" .. tostring(actionName) .. "]")
                 local result = actionController.execute(actionName)
+                print("[TRACE bt.action] result [" .. tostring(actionName) .. "] = " .. statusName(result) .. " (" .. tostring(result) .. ")")
 
                 -- Convert result to bt status
                 if result == bt.SUCCESS then
                     actionNode:setStatus(bt.SUCCESS)
                 elseif result == bt.RUNNING then
+                    print("[TRACE bt.running] node [" .. tostring(actionName) .. "] returned RUNNING")
                     actionNode:setStatus(bt.RUNNING)
                 else
                     actionNode:setStatus(bt.FAILED)
@@ -747,6 +765,17 @@ end
 function M.createManualBehaviorTree(behaviorTree, conditionController)
     local bt = require("behaivor.btree")
 
+    local function statusName(status)
+        if status == bt.SUCCESS then
+            return "SUCCESS"
+        elseif status == bt.RUNNING then
+            return "RUNNING"
+        elseif status == bt.FAILED or status == bt.FAILURE then
+            return "FAILED"
+        end
+        return "UNKNOWN"
+    end
+
     if not behaviorTree then
         print("ERROR: Cannot create manual behavior tree - tree not provided")
         return nil
@@ -755,6 +784,7 @@ function M.createManualBehaviorTree(behaviorTree, conditionController)
     local controller = {
         tree = behaviorTree,
         conditionController = conditionController,
+        conditionTrace = {},
         failureCount = 0,
         MAX_FAILURES = 10,
         isComplete = false,
@@ -775,6 +805,12 @@ function M.createManualBehaviorTree(behaviorTree, conditionController)
                     local condition = conditionList[i]
                     local conditionName = condition.name
                     local result = self.conditionController.evaluate(conditionName)
+                    local previous = self.conditionTrace[conditionName]
+
+                    if previous ~= result or conditionName == "searched floorboard" then
+                        print("[TRACE bt.condition] [" .. tostring(conditionName) .. "] = " .. tostring(result))
+                    end
+                    self.conditionTrace[conditionName] = result
 
                     if result then
                         self.tree:setConditionStatus(conditionName, bt.SUCCESS)
@@ -800,6 +836,7 @@ function M.createManualBehaviorTree(behaviorTree, conditionController)
         local result = self.tree:tick()
         self.lastResult = result
         print("Controller: Tree returned " .. tostring(result))
+        print("[TRACE bt.tick] tree result = " .. statusName(result) .. " (" .. tostring(result) .. ")")
 
         -- Check the result
         if result == bt.SUCCESS then
