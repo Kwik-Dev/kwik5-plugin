@@ -39,7 +39,13 @@ local controller = require(parent.."controller")
 ----------
 local M = require(root.."parts.baseClassEditor").new(model, controller)
 
-M.x				= display.contentCenterX + 480/2
+local function getPanelAnchorX()
+  local panelRightExtent = 233
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x				= getPanelAnchorX()
 M.y				= 20
 -- M.y				= (display.actualContentHeight-1280/4 )/2
 M.width = 80
@@ -50,8 +56,12 @@ function M:init(UI)
   -- UI.editor.editorTools["animation"] = self
 
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   UI.editor.viewStore.animation = self.group
+
+  local actionY = self.y + 400
+  local pointABY = math.min(self.y + 729, display.contentHeight * 0.78)
 
   selectbox     : init(UI, self.x + self.width/2, self.y, self.width*0.74, self.height)
   classProps   : init(UI, self.x + self.width, self.y,  self.width, self.height)
@@ -69,11 +79,11 @@ function M:init(UI)
   pathProps:init(UI, self.x + self.width, self.y+360,  self.width, self.height)
   --
   -- pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)
-  pointABbox   : init(UI,  self.x + self.width/2 + 10,  display.contentHeight*0.78,  self.width, self.height)
+  pointABbox   : init(UI,  self.x + self.width/2 + 10,  pointABY,  self.width, self.height)
   pointA       : init(UI, 0, 0,  self.width, self.height)
   pointB       : init(UI, 0, 0,  self.width, self.height)
   AtoBbutton   : init(UI, self.x + self.width * 9, self.y,  self.width, self.height)
-  actionbox: init(UI, self.x + self.width, display.contentCenterY - 60, self.width, self.height)
+  actionbox: init(UI, self.x + self.width, actionY, self.width, self.height)
   -- actionbox.props = {
   --   {name="onComplete", value=""}
   -- }

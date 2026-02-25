@@ -23,7 +23,13 @@ local textProps = require(parent.."textProps")
 
 local M          = require(root.."parts.baseClassEditor").new(model, controller)
 --
-M.x				= display.contentCenterX + 480/2
+local function getPanelAnchorX()
+  local panelRightExtent = 230
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x				= getPanelAnchorX()
 M.y				= 20
 -- M.y				= (display.actualContentHeight-1280/4 )/2
 M.width = 80
@@ -34,6 +40,7 @@ function M:init(UI)
   if self.group then return end
   ---
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   -- UI.editor.viewStore = self.group
 
