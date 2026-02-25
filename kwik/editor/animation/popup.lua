@@ -1,7 +1,15 @@
 local M = {}
 local group = require("com.gieson.PopUp") -- this is display.newGroup()
 
-local editorWidth, editorHeight = (960 - 480)/2, (590 - 320)/2
+local function getEditorOffsets()
+  local designWidth, designHeight = 480, 320
+  if display.contentHeight > display.contentWidth then
+    designWidth, designHeight = 320, 480
+  end
+  local editorWidth = (display.contentWidth - designWidth) * 0.5
+  local editorHeight = (display.contentHeight - designHeight) * 0.5
+  return editorWidth, editorHeight
+end
 
 local transitionTime = 500
 --local transitionKillerOff = nil
@@ -41,6 +49,7 @@ function M:tap(event, target)
         self.pointA.activeEntryY.field.text = self.bodyName ..".y" ..getValue(self.pointA.newY)
       else
         -- print( self.pointA.oriX,  self.pointA.oriX, self.pointA.newX, self.pointA.newY)
+        local editorWidth, editorHeight = getEditorOffsets()
         if self.pointA.newX == nil then
           self.pointA.activeEntryX.text = self.pointA.oriX - editorWidth
         else

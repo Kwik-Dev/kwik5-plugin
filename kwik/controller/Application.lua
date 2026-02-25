@@ -137,10 +137,25 @@ function M:cancelAllTransitions()
 end
 --
 function M.getPosition(x, y)
-  local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight -320
-  local mX = x and (x * 0.25 + editorWidth * 0.5) or 0
-  local mY = y and (y * 0.25 + editorHeight * 0.5 ) or 0
+  local mX = x or 0
+  local mY = y or 0
   return mX, mY
+end
+
+function M.getNormalizedPosition(x, y)
+  local baseWidth, baseHeight = 960, 590
+  if display.contentHeight > display.contentWidth then
+    baseWidth, baseHeight = 590, 960
+  end
+
+  local posX, posY = x, y
+  if type(posX) == "number" then
+    posX = posX * (display.contentWidth / baseWidth)
+  end
+  if type(posY) == "number" then
+    posY = posY * (display.contentHeight / baseHeight)
+  end
+  return posX, posY
 end
 
 function M.getCenter(x, y)

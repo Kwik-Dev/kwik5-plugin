@@ -28,6 +28,36 @@ M.new = function(sceneName, model)
         self.UI.numberOfPages = #Props.scenes
         -- UI.currentBook       = Porps.appName
     end
+
+    local function addCenterDebugOverlay(targetScene)
+      if targetScene._centerOverlay then
+        return
+      end
+
+      local screenCrossH = display.newLine(display.contentCenterX - 20, display.contentCenterY, display.contentCenterX + 20, display.contentCenterY)
+      local screenCrossV = display.newLine(display.contentCenterX, display.contentCenterY - 20, display.contentCenterX, display.contentCenterY + 20)
+      screenCrossH:setStrokeColor(0.2, 1, 0.2, 0.9)
+      screenCrossV:setStrokeColor(0.2, 1, 0.2, 0.9)
+      screenCrossH.strokeWidth = 2
+      screenCrossV.strokeWidth = 2
+      targetScene.view:insert(screenCrossH)
+      targetScene.view:insert(screenCrossV)
+
+      targetScene._centerOverlay = {
+        screenCrossH,
+        screenCrossV
+      }
+    end
+
+    local function removeCenterDebugOverlay(targetScene)
+      if targetScene._centerOverlay == nil then
+        return
+      end
+      for i = 1, #targetScene._centerOverlay do
+        display.remove(targetScene._centerOverlay[i])
+      end
+      targetScene._centerOverlay = nil
+    end
     ------------------------------------------------------------
     ------------------------------------------------------------
     function scene:create(event)
@@ -57,6 +87,9 @@ M.new = function(sceneName, model)
       self.view:insert(self.UI.sceneGroup)
 
       self.UI:create(event.params)
+      if self.UI.props and self.UI.props.editor then
+        addCenterDebugOverlay(self)
+      end
       if self.model.onInit then self.model.onInit(self.UI) end
       self.app:dispatchEvent({name = "onRobotlegsViewCreated", target = self, UI=self.UI})
 
@@ -84,6 +117,7 @@ M.new = function(sceneName, model)
     end
     --
     function scene:destroy(event)
+      removeCenterDebugOverlay(self)
         self.UI:destroy(event.params)
         self.app:dispatchEvent({name = "onRobotlegsViewDestroyed", target = self,UI=self.UI})
     end
@@ -158,43 +192,21 @@ M.new = function(sceneName, model)
     --
     -- orientation
     --
-    local ratio = display.contentCenterX/display.contentCenterY
-    local function onOrientationChange (event)
-      if scene.view then
-        local sceneGroup = scene.UI.sceneGroup
-        local currentOrientation = event.type
-        local ratio = 480/320
-        local reverse = 320/480
+    local function applySceneGroupTransform(sceneGroup)
+      local scale = kwikGlobal.scale or 0.25
+      sceneGroup.xScale = scale
+      sceneGroup.yScale = scale
+      sceneGroup.x = display.contentCenterX * (1 - scale)
+      sceneGroup.y = display.contentCenterY * (1 - scale)
+    end
 
-        sceneGroup.x, sceneGroup.y = display.contentCenterX, display.contentCenterY
-
-        if event.type =="portrait" and event.delta == -90  then
-          sceneGroup:scale(ratio, ratio)
-          --sceneGroup.x, sceneGroup.y = -(display.contentHeight/2-display.contentCenterX), -(display.contentWidth/2-display.contentCenterY)
-        elseif event.type =="portraitUpsideDown" and event.delta == -90  then
-          sceneGroup:scale(ratio, ratio)
-          --sceneGroup.x, sceneGroup.y = -(display.contentHeight/2-display.contentCenterX), -(display.contentWidth/2-display.contentCenterY)
-        elseif event.type =="portrait" and event.delta == 90  then
-         sceneGroup:scale(ratio, ratio)
-
-         print("center @2x", display.contentCenterX*2, display.contentCenterY*2)
-          --sceneGroup:rotate(event.delta)
-
-          --sceneGroup.x, sceneGroup.y = 0,0
-          print("updated scene", sceneGroup.x, sceneGroup.y)
-          print("scene bounds",sceneGroup.contentBounds.xMin, sceneGroup.contentBounds.xMax, sceneGroup.contentBounds.yMin, sceneGroup.contentBounds.yMax)
-          print("updated anchor", sceneGroup.anchorX, sceneGroup.anchorY)
-        elseif event.type =="portraitUpsideDown" and event.delta == 90  then
-          sceneGroup:scale(ratio, ratio)
-         -- sceneGroup.x, sceneGroup.y = -(display.contentHeight/2-display.contentCenterX), -(display.contentWidth/2-display.contentCenterY)
-        elseif event.type =="landscapeLeft"  then
-          --sceneGroup.x, sceneGroup.y = 0,0 ---(display.contentHeight/2-display.contentCenterX), -(display.contentWidth/2-display.contentCenterY)
-          sceneGroup:scale(reverse, reverse)
-        elseif event.type =="landscapeRight"  then
-          --sceneGroup.x, sceneGroup.y = 0,0 ---(display.contentHeight/2-display.contentCenterX), -(display.contentWidth/2-display.contentCenterY)
-          sceneGroup:scale(reverse, reverse)
-        end
-        print("view",sceneGroup.x, sceneGroup.y)
+    local function onOrientationChange(event)
+      if scene.view and scene.UI and scene.UI.sceneGroup then
+        applySceneGroupTransform(scene.UI.sceneGroup)
+        print("[center:orientation]", event.type, event.delta,
+          "cw/ch", display.contentWidth, display.contentHeight,
+          "group x/y", scene.UI.sceneGroup.x, scene.UI.sceneGroup.y,
+          "group s", scene.UI.sceneGroup.xScale, scene.UI.sceneGroup.yScale)
       end
     end
     Runtime:addEventListener ("orientation", onOrientationChange)

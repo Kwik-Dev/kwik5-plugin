@@ -2,16 +2,34 @@ local M = {}
 --
 local app = require "controller.Application"
 local util = require "lib.util"
-local scale = kwikGlobal.scale
+
+local function getContentNormalizedPosition(x, y)
+  local mX, mY = app.getPosition(x, y)
+  local contentWidth = display.contentWidth
+  local contentHeight = display.contentHeight
+  local baseWidth, baseHeight = 1920, 1280
+
+  if contentHeight > contentWidth then
+    baseWidth, baseHeight = 1280, 1920
+  end
+
+  local xScale = contentWidth / baseWidth
+  local yScale = contentHeight / baseHeight
+
+  if type(mX) == "number" then
+    mX = mX * xScale
+  end
+  if type(mY) == "number" then
+    mY = mY * yScale
+  end
+
+  return mX, mY
+end
 
 function M:setProps(layerProps)
-  self.imageWidth  = layerProps.width*scale
-  self.imageHeight = layerProps.height*scale
-  local editorWidth, editorHeight = display.contentWidth - 480*scale/0.25, display.contentHeight -320*scale/0.25
-  self.mX, self.mY   = layerProps.x*scale + editorWidth/2 , layerProps.y*scale + editorHeight/2
-
-  -- Use app.getPosition for consistent positioning
-  -- self.mX, self.mY = app.getPosition(layerProps.x, layerProps.y)
+  self.imageWidth  = layerProps.width*0.25
+  self.imageHeight = layerProps.height*0.25
+  self.mX, self.mY = getContentNormalizedPosition(layerProps.x, layerProps.y)
 
   layerProps.mX, layerProps.mY = self.mX, self.mY
   layerProps.attachToEdge= ""
@@ -28,10 +46,10 @@ function M:setProps(layerProps)
     layerProps.font = nil
   end
   --
-  self.randXStart  = app.getPosition(layerProps.randXStart)
-  self.randXEnd    = app.getPosition(layerProps.randXEnd)
-  self.dummy, self.randYStart = app.getPosition(0, layerProps.randYStart)
-  self.dummy, self.randYEnd   = app.getPosition(0, layerProps.randYEnd)
+  self.randXStart  = getContentNormalizedPosition(layerProps.randXStart)
+  self.randXEnd    = getContentNormalizedPosition(layerProps.randXEnd)
+  self.dummy, self.randYStart = getContentNormalizedPosition(0, layerProps.randYStart)
+  self.dummy, self.randYEnd   = getContentNormalizedPosition(0, layerProps.randYEnd)
   --
   self.name = layerProps.name
   self.oriAlpha  = layerProps.alpha

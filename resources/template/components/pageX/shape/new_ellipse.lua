@@ -37,8 +37,8 @@ function M:create(UI)
   self.imagePath = layerProps.name.."." .. (layerProps.type or ".png")
   local path = UI.props.imgDir..self.imagePath
   -- local path = system.pathForFile(UI.props.imgDir..self.imagePath, system.ResourceDirectory)
-  -- local x, y = app.getCenter(layerProps.x, layerProps.y)
-  local x, y = layerProps.x, layerProps.y
+  local x, y = app.getNormalizedPosition(layerProps.x, layerProps.y)
+  layerProps.x, layerProps.y = x, y
   --
   local obj = shape.createCircle(layerProps)
   --
