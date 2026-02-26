@@ -65,18 +65,17 @@ function M:create(UI)
 
 
   local function getPosition(x, y)
-    -- local x, y = app.getPosition(x, y)
-    --local x, y = x or 0, y or 0
-
-    -- local x = x and (x  - 480 * 0.5) or 0
-    -- local y = y and (y  - 320 * 0.5) or 0
-
-    -- if UI.props.editor  then
-    --   print("getPosition", x, y, UI.sceneGroup.x/2, UI.sceneGroup.y/2)
-    --   x = x + UI.sceneGroup.x/2
-    --   y = y + UI.sceneGroup.y/2
-    -- end
     return x, y
+  end
+
+  -- Debug: draw a small circle in sceneGroup at a raw anchor position.
+  -- r,g,b default to red (1,0,0). Pass g=1 for green (bodyB anchors).
+  local function debugAnchor(x, y, r, g, b)
+    if x == nil or y == nil then return end
+    local c = display.newCircle(sceneGroup, x, y, 6)
+    c:setFillColor(r or 1, g or 0, b or 0, 0.8)
+    c.strokeWidth = 1
+    c:setStrokeColor(1, 1, 1, 0.9)
   end
   --
   local obj
@@ -86,16 +85,19 @@ function M:create(UI)
   --
   if props.type == "friction" then
     local axisX, axisY = getPosition(props.axisX, props.axisY)
+    debugAnchor(anchor_x, anchor_y)
     obj = physics.newJoint(props.type, bodyA, bodyB, anchor_x, anchor_y)
     obj.maxForce = props.maxForce
     obj.maxTorque = props.maxTorque
   elseif props.type == "weld" then
     local axisX, axisY = getPosition(props.axisX, props.axisY)
+    debugAnchor(anchor_x, anchor_y)
     obj = physics.newJoint(props.type, bodyB, bodyA, anchor_x, anchor_y)
     obj.frequency = props.frequency
     obj.dampingRatio = props.dampingRatio
   elseif props.type == "piston" then
     -- local axisX, axisY = getPosition(props.axisX, props.axisY)
+    debugAnchor(anchor_x, anchor_y)
     obj = physics.newJoint(props.type, bodyA, bodyB, anchor_x, anchor_y, props.axisX, props.axisY)
 
     -- obj.isLimitEnabled = true
@@ -117,6 +119,7 @@ function M:create(UI)
   elseif props.type == "wheel" then
     -- local axisX, axisY = getPosition(props.axisX, props.axisY)
     -- print("@@@@@ wheel")
+    debugAnchor(anchor_x, anchor_y)
     obj = physics.newJoint(props.type, bodyA, bodyB, anchor_x, anchor_y, props.axisX, props.axisY)
     obj.springDampingRatio = props.springDampingRatio
     obj.springFrequency    = props.springFrequency
@@ -125,12 +128,18 @@ function M:create(UI)
     -- print("bodyA anchor",bodyA.anchorX, bodyA.anchorY)
     local anchorA_x, anchorA_y= getPosition(props.anchorA_x, props.anchorA_y)
     local anchorB_x, anchorB_y= getPosition(props.anchorB_x, props.anchorB_y)
+    debugAnchor(anchorA_x, anchorA_y)        -- red  = bodyA anchor
+    debugAnchor(anchorB_x, anchorB_y, 0, 1) -- green= bodyB anchor
     obj = physics.newJoint(props.type, bodyA, bodyB, anchorA_x, anchorA_y, anchorB_x, anchorB_y)
   elseif props.type == "pulley" then
     local statA_x, statA_y = getPosition(props.statA_x, props.statA_y)
     local statB_x, statB_y = getPosition(props.statB_x, props.statB_y)
     local bodyA_x, bodyA_y = getPosition(props.bodyA_x, props.bodyA_y)
     local bodyB_x, bodyB_y = getPosition(props.bodyB_x, props.bodyB_y)
+    debugAnchor(statA_x, statA_y)        -- red   = static anchor A
+    debugAnchor(statB_x, statB_y, 0, 1) -- green = static anchor B
+    debugAnchor(bodyA_x, bodyA_y, 1, 1) -- yellow= body anchor A
+    debugAnchor(bodyB_x, bodyB_y, 0, 0, 1) -- blue = body anchor B
     -- print("@@@@ pulley",      statA_x, statA_y,
     --   statB_x, statB_y,
     --   bodyA_x, bodyA_y,
@@ -154,6 +163,8 @@ function M:create(UI)
   elseif props.type == "rope" then
     local offsetA_x, offsetA_y = getPosition(props.offsetA_x, props.offsetA_y)
     local offsetB_x, offsetB_y = getPosition(props.offsetB_x, props.offsetB_y)
+    debugAnchor(offsetA_x, offsetA_y)
+    debugAnchor(offsetB_x, offsetB_y, 0, 1)
     obj = physics.newJoint( "rope", bodyA, bodyB, offsetA_x, offsetA_y, offsetB_x, offsetB_y )
   elseif props.type == "gear" then
     local joint1 = UI.joints[props.joint1]
@@ -162,12 +173,14 @@ function M:create(UI)
     obj = physics.newJoint( "gear", bodyA, bodyB, joint1, joint2, props.ratio )
     if obj then print("Gear is created!!") end
   elseif props.type == "touch" then
+    debugAnchor(anchor_x, anchor_y)
     obj = physics.newJoint(props.type, body, anchor_x, anchor_y)
     obj.maxForce = props.maxForce
     obj.frequency = props.frequency
     obj.dampingRatio = props.dampingRatio
   else -- pivot
     -- print(props.type, bodyA, bodyB, anchor_x, anchor_y)
+    debugAnchor(anchor_x, anchor_y)
     obj = physics.newJoint(props.type, bodyA, bodyB, anchor_x, anchor_y)
     if props.rotationX or props.rotationY then
       local rotX, rotY =getPosition( props.rotationX, props.rotationY)
