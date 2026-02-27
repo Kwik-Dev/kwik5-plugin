@@ -143,13 +143,13 @@ function M:create(UI)
       radius =  obj.width/2
     end
     radius = radius * averageScale
-    debugBody(self, obj, props, parentScaleX, parentScaleY,
-      "radius=" .. tostring(radius) .. " localCenter=0,0" ..
-      " parentOffset=" .. tostring(offsetX) .. "," .. tostring(offsetY) ..
-      " localCenterOffset=" .. tostring(localCenterOffsetX) .. "," .. tostring(localCenterOffsetY) ..
-      " fixtureOffset=" .. tostring(fixtureOffsetX) .. "," .. tostring(fixtureOffsetY) ..
-      " centerParent=" .. tostring(centerParentX) .. "," .. tostring(centerParentY) ..
-      " centerContent=" .. tostring(centerContentX) .. "," .. tostring(centerContentY))
+    -- debugBody(self, obj, props, parentScaleX, parentScaleY,
+    --   "radius=" .. tostring(radius) .. " localCenter=0,0" ..
+    --   " parentOffset=" .. tostring(offsetX) .. "," .. tostring(offsetY) ..
+    --   " localCenterOffset=" .. tostring(localCenterOffsetX) .. "," .. tostring(localCenterOffsetY) ..
+    --   " fixtureOffset=" .. tostring(fixtureOffsetX) .. "," .. tostring(fixtureOffsetY) ..
+    --   " centerParent=" .. tostring(centerParentX) .. "," .. tostring(centerParentY) ..
+    --   " centerContent=" .. tostring(centerContentX) .. "," .. tostring(centerContentY))
     physics.addBody(obj, props.type, {
       density=props.density,
       friction=props.friction,
@@ -161,13 +161,13 @@ function M:create(UI)
   elseif props.shape == "rectangle" then
     local rectOffsetX = localCenterOffsetX
     local rectOffsetY = localCenterOffsetY
-    debugBody(self, obj, props, parentScaleX, parentScaleY,
-      "centeredBounds=" .. tostring(-bounds.halfW) .. "," .. tostring(-bounds.halfH) .. " -> " .. tostring(bounds.halfW) .. "," .. tostring(bounds.halfH) ..
-      " parentOffset=" .. tostring(offsetX) .. "," .. tostring(offsetY) ..
-      " localCenterOffset=" .. tostring(localCenterOffsetX) .. "," .. tostring(localCenterOffsetY) ..
-      " appliedRectOffset=" .. tostring(rectOffsetX) .. "," .. tostring(rectOffsetY) ..
-      " centerParent=" .. tostring(centerParentX) .. "," .. tostring(centerParentY) ..
-      " centerContent=" .. tostring(centerContentX) .. "," .. tostring(centerContentY))
+    -- debugBody(self, obj, props, parentScaleX, parentScaleY,
+    --   "centeredBounds=" .. tostring(-bounds.halfW) .. "," .. tostring(-bounds.halfH) .. " -> " .. tostring(bounds.halfW) .. "," .. tostring(bounds.halfH) ..
+    --   " parentOffset=" .. tostring(offsetX) .. "," .. tostring(offsetY) ..
+    --   " localCenterOffset=" .. tostring(localCenterOffsetX) .. "," .. tostring(localCenterOffsetY) ..
+    --   " appliedRectOffset=" .. tostring(rectOffsetX) .. "," .. tostring(rectOffsetY) ..
+    --   " centerParent=" .. tostring(centerParentX) .. "," .. tostring(centerParentY) ..
+    --   " centerContent=" .. tostring(centerContentX) .. "," .. tostring(centerContentY))
     physics.addBody(obj, props.type, {
       density=props.density,
       friction=props.friction,
@@ -181,12 +181,12 @@ function M:create(UI)
       }
     })
   elseif props.shape == "path" then
-    debugBody(self, obj, props, parentScaleX, parentScaleY,
-      "pathPoints=" .. tostring(#(self.dataShape or {})) .. " offset=" .. tostring(fixtureOffsetX) .. "," .. tostring(fixtureOffsetY) ..
-      " parentOffset=" .. tostring(offsetX) .. "," .. tostring(offsetY) ..
-      " localCenterOffset=" .. tostring(localCenterOffsetX) .. "," .. tostring(localCenterOffsetY) ..
-      " centerParent=" .. tostring(centerParentX) .. "," .. tostring(centerParentY) ..
-      " centerContent=" .. tostring(centerContentX) .. "," .. tostring(centerContentY))
+    -- debugBody(self, obj, props, parentScaleX, parentScaleY,
+    --   "pathPoints=" .. tostring(#(self.dataShape or {})) .. " offset=" .. tostring(fixtureOffsetX) .. "," .. tostring(fixtureOffsetY) ..
+    --   " parentOffset=" .. tostring(offsetX) .. "," .. tostring(offsetY) ..
+    --   " localCenterOffset=" .. tostring(localCenterOffsetX) .. "," .. tostring(localCenterOffsetY) ..
+    --   " centerParent=" .. tostring(centerParentX) .. "," .. tostring(centerParentY) ..
+    --   " centerContent=" .. tostring(centerContentX) .. "," .. tostring(centerContentY))
     physics.addBody(obj, props.type, {
       density=props.density,
       friction=props.friction,
@@ -195,7 +195,7 @@ function M:create(UI)
     })
   else -- physicsEditor data
     if self.dataPath ~= NIL then
-      debugBody(self, obj, props, parentScaleX, parentScaleY, "physicsDataScale=" .. tostring(averageScale) .. " dataPath=" .. tostring(self.dataPath))
+      -- debugBody(self, obj, props, parentScaleX, parentScaleY, "physicsDataScale=" .. tostring(averageScale) .. " dataPath=" .. tostring(self.dataPath))
       local physicsData = require(self.dataPath).physicsData(averageScale)
       physics.addBody(obj, physicsData:get(self.name))
     end
