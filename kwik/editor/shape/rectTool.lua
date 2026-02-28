@@ -10,6 +10,14 @@ local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
 
+local function updateBoundsText(obj)
+  popup:text(string.format("xMin: %d xMax: %d \n yMin: %d yMax: %d",
+    tools:round(obj.contentBounds.xMin, 2),
+    tools:round(obj.contentBounds.xMax, 2),
+    tools:round(obj.contentBounds.yMin, 2),
+    tools:round(obj.contentBounds.yMax, 2)))
+end
+
 function M:setActiveEntry(obj)
   self.activeEntry = obj
   local value = editorUtil.split(obj.text, ",") -- 0, 1920, 0, 1280
@@ -152,6 +160,7 @@ function M:move()
   self.moveOn = true
 
   local obj = self.obj
+  local originalX, originalY = obj.x, obj.y
   local layerProps = {
     blendMode = "normal",
     height    =  obj.height,
@@ -230,14 +239,18 @@ function M:move()
         if event.phase == "ended" or event.phase == "cancelled" then
           self:removeEventListener()
           self.moveOn = false
+          popup:confirmApply(
+            function()
+              updateBoundsText(obj)
+            end,
+            function()
+              obj.x, obj.y = originalX, originalY
+              updateBoundsText(obj)
+            end
+          )
         else
           if obj then
-            -- popup:pos(x, y)
-            popup:text(string.format("xMin: %d xMax: %d \n yMin: %d yMax: %d",
-              tools:round(obj.contentBounds.xMin, 2),
-              tools:round(obj.contentBounds.xMax, 2),
-              tools:round(obj.contentBounds.yMin, 2),
-              tools:round(obj.contentBounds.yMax, 2)))
+            updateBoundsText(obj)
           end
         end
       end
@@ -260,6 +273,7 @@ function M:scale()
   if self.scaleOn then return end
   self.scaleOn = true
   local obj = self.obj
+  local originalXScale, originalYScale = obj.xScale, obj.yScale
 
   -- local obj = display.newRect( 100, 100, 50, 50 )
   local startDragX, startDragY
@@ -283,17 +297,22 @@ function M:scale()
           event.target.yScale = startScaleY * scaleAmount
 
           -- popup:pos(x, y)
-          popup:text(string.format("xMin: %d xMax: %d \n yMin: %d yMax: %d",
-            tools:round(obj.contentBounds.xMin, 2),
-            tools:round(obj.contentBounds.xMax, 2),
-            tools:round(obj.contentBounds.yMin, 2),
-            tools:round(obj.contentBounds.yMax, 2)))
+          updateBoundsText(obj)
 
       elseif ( event.phase == "ended" or event.phase == "cancelled" ) then
           display.getCurrentStage():setFocus( nil )
           event.target.isFocus = false
           self:removeEventListener()
           self.scaleOn = false
+          popup:confirmApply(
+            function()
+              updateBoundsText(obj)
+            end,
+            function()
+              obj.xScale, obj.yScale = originalXScale, originalYScale
+              updateBoundsText(obj)
+            end
+          )
 
       end
       return true
@@ -302,6 +321,64 @@ function M:scale()
   obj:addEventListener( "touch", scaleShape )
   self.removeEventListener = function()
     obj:removeEventListener( "touch", scaleShape )
+  end
+end
+
+function M:rotate()
+  if self.rotateOn then return end
+  self.rotateOn = true
+  local obj = self.obj
+  local originalRotation = obj.rotation
+  local startDragX
+  local startRotation
+
+  local function rotateShape(event)
+    local target = event.target
+    if event.phase == "began" then
+      display.getCurrentStage():setFocus(target)
+      target.isFocus = true
+      startDragX = event.x
+      startRotation = target.rotation
+    elseif event.phase == "moved" then
+      local rotationDelta = event.x - startDragX
+      target.rotation = startRotation + rotationDelta
+      popup:text(string.format("rotation: %d\n xMin: %d xMax: %d \n yMin: %d yMax: %d",
+        tools:round(target.rotation, 2),
+        tools:round(target.contentBounds.xMin, 2),
+        tools:round(target.contentBounds.xMax, 2),
+        tools:round(target.contentBounds.yMin, 2),
+        tools:round(target.contentBounds.yMax, 2)))
+    elseif event.phase == "ended" or event.phase == "cancelled" then
+      display.getCurrentStage():setFocus(nil)
+      target.isFocus = false
+      self:removeEventListener()
+      self.rotateOn = false
+      popup:confirmApply(
+        function()
+          popup:text(string.format("rotation: %d\n xMin: %d xMax: %d \n yMin: %d yMax: %d",
+            tools:round(target.rotation, 2),
+            tools:round(target.contentBounds.xMin, 2),
+            tools:round(target.contentBounds.xMax, 2),
+            tools:round(target.contentBounds.yMin, 2),
+            tools:round(target.contentBounds.yMax, 2)))
+        end,
+        function()
+          target.rotation = originalRotation
+          popup:text(string.format("rotation: %d\n xMin: %d xMax: %d \n yMin: %d yMax: %d",
+            tools:round(target.rotation, 2),
+            tools:round(target.contentBounds.xMin, 2),
+            tools:round(target.contentBounds.xMax, 2),
+            tools:round(target.contentBounds.yMin, 2),
+            tools:round(target.contentBounds.yMax, 2)))
+        end
+      )
+    end
+    return true
+  end
+
+  obj:addEventListener("touch", rotateShape)
+  self.removeEventListener = function()
+    obj:removeEventListener("touch", rotateShape)
   end
 end
 
