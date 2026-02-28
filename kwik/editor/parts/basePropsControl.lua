@@ -168,6 +168,7 @@ end
 -- posXY
 local pointA = require(kwikGlobal.ROOT.."editor.animation.pointA")
 local pointB = require(kwikGlobal.ROOT.."editor.animation.pointB")
+local anchorPopupController = require(kwikGlobal.ROOT.."editor.parts.anchorPopupController")
 --
 local function tapListenerPosXY(event, classProps)
   -- print("show pointA pointB with popup", event.target.text)
@@ -208,6 +209,16 @@ local function tapListenerPosXY(event, classProps)
       pointA:setActiveEntry(objX, objY)
     end
   end
+end
+
+function M.hideAnchorPopup(classProps)
+  anchorPopupController.hide(classProps)
+end
+
+M.destroyAnchorPopup = anchorPopupController.destroy
+
+local function tapListenerAnchor(event, classProps)
+  anchorPopupController.show(event, classProps)
 end
 
 -- color
@@ -413,6 +424,24 @@ local function tapListenerCheckbox(event)
   checkboxGroup:create(listener, obj.field.text)
 end
 
+local function tapListenerBoolean(event)
+  local obj = event.target
+  if obj == nil or obj.field == nil then
+    return
+  end
+
+  local current = tostring(obj.field.text or ""):lower()
+  local toggled = "true"
+  if current == "true" then
+    toggled = "false"
+  end
+  obj.field.text = toggled
+
+  if obj.targetObject and obj.text then
+    obj.targetObject[obj.text] = toggled == "true"
+  end
+end
+
 -- used in actionCommandPropsStore:listener
 M.CommandForTapSet = table:mySet {"audio", "group", "timer", "variable", "action"}
 --
@@ -429,10 +458,12 @@ M.handler = {
   boundaries = tapListenerShape,
   easing = tapListenerEasing,
   filters = tapListenerFilters,
+  anchor = tapListenerAnchor,
   pageEffect = tapListenerGotoEffect, -- gotoPage in page action
   pageName = tapListenerGotoName, -- gotoPage in page action
   referencePoint = tapListenerReferencePoint,
-  attachToEdge = tapListenerCheckbox -- simple responsive
+  attachToEdge = tapListenerCheckbox, -- simple responsive
+  boolean = tapListenerBoolean
 }
 
 function M.buttonContextListener(name, actionbox)
