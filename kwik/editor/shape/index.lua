@@ -66,6 +66,18 @@ local function getProps(obj, index)
   return _props
 end
 
+local function confirmApply(onYes, onNo)
+  native.showAlert("Confirm", "Apply changes?", {"No", "Yes"}, function(event)
+    if event.action == "clicked" and event.index == 2 then
+      if onYes then
+        onYes()
+      end
+    elseif onNo then
+      onNo()
+    end
+  end)
+end
+
 
 function M.drawRect(UI, listener)
   local onCreate = listener
@@ -502,6 +514,7 @@ end
 --
 function M.move(UI, obj, listener)
   local onMove = listener
+  local originalX, originalY = obj.x, obj.y
   local layerProps = {
     blendMode = "normal",
     height    =  obj.height,
@@ -576,20 +589,27 @@ function M.move(UI, obj, listener)
         --
         for k, v in pairs(event) do print(k, v) end
         --
-        if event.phase == "ended" then
+        if event.phase == "ended" or event.phase == "cancelled" then
           local obj = event.target
-          print("@@@@@", obj.name, obj.shapedWith)
-          local _props = getProps(obj, #UI.layers)
-          print(json.prettify( _props ))
-          UI.scene.app:dispatchEvent {
-            name = "editor.classEditor.save",
-            UI = UI,
-            decoded = nil, --selectbox.decoded,
-            props = _props
-          }
-          if onMove then
-            onMove("ended", _props)
-          end
+          confirmApply(function()
+            print("@@@@@", obj.name, obj.shapedWith)
+            local _props = getProps(obj, #UI.layers)
+            print(json.prettify( _props ))
+            UI.scene.app:dispatchEvent {
+              name = "editor.classEditor.save",
+              UI = UI,
+              decoded = nil, --selectbox.decoded,
+              props = _props
+            }
+            if onMove then
+              onMove("ended", _props)
+            end
+          end, function()
+            obj.x, obj.y = originalX, originalY
+            if onMove then
+              onMove("cancelled", nil)
+            end
+          end)
         end
       end
     },
@@ -710,6 +730,7 @@ end
 -- Bing scale
 function M.scale(UI, obj, listener)
   local onScale = listener
+  local originalXScale, originalYScale = obj.xScale, obj.yScale
 
   -- local obj = display.newRect( 100, 100, 50, 50 )
   local startDragX, startDragY
@@ -734,11 +755,9 @@ function M.scale(UI, obj, listener)
           display.getCurrentStage():setFocus( nil )
           event.target.isFocus = false
 
-          if event.phase == "ended" then
-            local obj = event.target
-            -- print("@@@@@", obj.name, obj.shapedWith)
+          local obj = event.target
+          confirmApply(function()
             local _props = getProps(obj, #UI.layers)
-
             print(json.prettify( _props ))
             UI.scene.app:dispatchEvent {
               name = "editor.classEditor.save",
@@ -749,7 +768,12 @@ function M.scale(UI, obj, listener)
             if onScale then
               onScale("ended", _props)
             end
-          end
+          end, function()
+            obj.xScale, obj.yScale = originalXScale, originalYScale
+            if onScale then
+              onScale("cancelled", nil)
+            end
+          end)
       end
       return true
   end
@@ -779,6 +803,7 @@ end
 
 M.rotate = function(UI, obj, listener)
   local onRotate = listener
+  local originalRotation = obj.rotation
   -- local obj = display.newRect( 100, 100, 50, 50 )
   local startDragX, startDragY, startAnchorX, startAnchorY
   local startRotation
@@ -808,13 +833,12 @@ M.rotate = function(UI, obj, listener)
       elseif ( event.phase == "ended" or event.phase == "cancelled" ) then
           display.getCurrentStage():setFocus( nil )
           event.target.isFocus = false
-          if event.phase == "ended" then
-            local obj = event.target
-            -- print("@@@@@", obj.name, obj.shapedWith)
+          local obj = event.target
+          obj.anchorX = startAnchorX
+          obj.anchorY = startAnchorY
+          confirmApply(function()
             local _props = getProps(obj, #UI.layers)
             print(json.prettify( _props ))
-            obj.anchorX = startAnchorX
-            obj.anchorY = startAnchorY
             UI.scene.app:dispatchEvent {
               name = "editor.classEditor.save",
               UI = UI,
@@ -824,7 +848,12 @@ M.rotate = function(UI, obj, listener)
             if onRotate then
               onRotate("ended", _props)
             end
-          end
+          end, function()
+            obj.rotation = originalRotation
+            if onRotate then
+              onRotate("cancelled", nil)
+            end
+          end)
 
       end
 

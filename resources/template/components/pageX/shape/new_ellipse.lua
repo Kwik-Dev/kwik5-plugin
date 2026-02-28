@@ -39,6 +39,10 @@ function M:create(UI)
   -- local path = system.pathForFile(UI.props.imgDir..self.imagePath, system.ResourceDirectory)
   local x, y = app.getNormalizedPosition(layerProps.x, layerProps.y)
   layerProps.x, layerProps.y = x, y
+  local width = tonumber(layerProps.width) or 0
+  local height = tonumber(layerProps.height) or 0
+  local fallbackRadius = math.min(width, height) * 0.5
+  layerProps.radius = tonumber(layerProps.radius) or fallbackRadius
   --
   local obj = shape.createCircle(layerProps)
   --
