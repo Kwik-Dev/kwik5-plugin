@@ -3,8 +3,8 @@ local parent,root, M = newModule(name)
 -- local actionbox = require(root.."parts.actionbox")
 --
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 
 local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
@@ -38,12 +38,20 @@ function M:onKeyEvent(event)
   -- print("controlDown", self.controlDown)
 end
 
-local posX = display.contentCenterX*0.75
+local function getContextMenuPosition(target, event)
+  local anchorX, anchorY = target:localToContent(0, 0)
+  local width = target.width or ((target.rect and target.rect.width) or 0)
+  local offsetX = (width * 0.5) + 20
+  local posX = anchorX + offsetX
+  local posY = event.y or anchorY
+  return posX, posY
+end
 
 function M:mouseHandler(event)
   if event.isSecondaryButtonDown and event.target.isSelected then
     -- print("@@@@selected")
-    buttons:showContextMenu(posX, event.y,  {class="action", selections=self.selections})
+    local posX, posY = getContextMenuPosition(event.target, event)
+    buttons:showContextMenu(posX, posY,  {class="action", selections=self.selections})
   else
     -- print("@@@@not selected")
   end

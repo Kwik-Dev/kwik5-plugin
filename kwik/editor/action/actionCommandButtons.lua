@@ -15,8 +15,53 @@ local keyEventManager = require(kwikGlobal.ROOT .. "editor.keyEventManager")
 M.commands = {"delete", "save", "cancel"}
 M.objs = {}
 
-M.x = display.contentCenterX + 480/2
+M.x = display.contentWidth - 55
 M.y = display.actualContentHeight-10
+
+function M:updatePosition()
+  if not (self.objs and self.objs.delete and self.objs.save and self.objs.cancel) then
+    return
+  end
+
+  local propsTable = self.UI and self.UI.editor and self.UI.editor.viewStore and self.UI.editor.viewStore.actionCommandPropsTable
+  local startX = self.x
+  if propsTable and propsTable.x then
+    startX = propsTable.x
+  end
+
+  local posY = display.actualContentHeight - 10
+  local gap = 10
+
+  local deleteObj = self.objs.delete
+  local saveObj = self.objs.save
+  local cancelObj = self.objs.cancel
+
+  local deleteW = (deleteObj.rect and deleteObj.rect.width) or deleteObj.width
+  local saveW = (saveObj.rect and saveObj.rect.width) or saveObj.width
+  local cancelW = (cancelObj.rect and cancelObj.rect.width) or cancelObj.width
+
+  local deleteX = startX
+  local saveX = deleteX + deleteW + gap
+  local cancelX = saveX + saveW
+
+  local rightMost = cancelX + cancelW * 0.5
+  local maxRight = display.contentWidth - 8
+  if rightMost > maxRight then
+    local shift = rightMost - maxRight
+    deleteX = deleteX - shift
+    saveX = saveX - shift
+    cancelX = cancelX - shift
+  end
+
+  deleteObj.x, deleteObj.y = deleteX, posY
+  deleteObj.rect.x, deleteObj.rect.y = deleteX, posY
+
+  saveObj.x, saveObj.y = saveX, posY
+  saveObj.rect.x, saveObj.rect.y = saveX, posY
+
+  cancelObj.x, cancelObj.y = cancelX, posY
+  cancelObj.rect.x, cancelObj.rect.y = cancelX, posY
+end
 
 
 local isCancel = function(event)
@@ -41,6 +86,7 @@ end
 --
 function M:create(UI)
   -- print("create", self.name)
+  self.UI = UI
   self.group = display.newGroup()
 
   local posX = self.x
@@ -142,6 +188,8 @@ function M:create(UI)
     eventName = "cancel"
   }
 
+  self:updatePosition()
+
   UI.editor.viewStore.actionCommandButtons = self
   self:hide()
 end
@@ -171,6 +219,7 @@ function M:toggle()
 end
 
 function M:show()
+  self:updatePosition()
   for k, obj in pairs(self.objs) do
     obj.isVisible = true
     obj.rect.isVisible = obj.isVisible

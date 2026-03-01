@@ -9,10 +9,17 @@ local classProps = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local util = require(kwikGlobal.ROOT.."editor.util")
 
-local posX = display.contentCenterX * 0.4
-
 local isLastSelection = "class"
 local isMultiSelection = false
+
+local function getContextMenuPosition(target, event)
+  local anchorX, anchorY = target:localToContent(0, 0)
+  local width = target.width or ((target.rect and target.rect.width) or 0)
+  local offsetX = (width * 0.5) + 20
+  local posX = anchorX + offsetX
+  local posY = event.y or anchorY
+  return posX, posY
+end
 
 function M.mouseHandler(event)
   if event.isSecondaryButtonDown and event.target.isSelected then
@@ -25,7 +32,8 @@ function M.mouseHandler(event)
     -- local posX, posY = event.target:contentToLocal(event.x, event.y)
     -- local posX, posY = event.target:localToContent(event.x, event.y)
     -- print(posX, posY)
-    buttons:showContextMenu(posX, event.y, {layer = event.target.layer, class = event.target.class, isMultiSelection = isMultiSelection, shapedWith=event.target.shapedWith})
+    local posX, posY = getContextMenuPosition(event.target, event)
+    buttons:showContextMenu(posX, posY, {layer = event.target.layer, class = event.target.class, isMultiSelection = isMultiSelection, shapedWith=event.target.shapedWith})
   else
     -- print("@@@@not selected")
   end
