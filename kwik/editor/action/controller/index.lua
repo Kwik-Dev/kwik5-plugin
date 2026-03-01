@@ -31,7 +31,7 @@ M.commandGroupHandler = function(event)
     for k,v in pairs(M.commandMap) do print(k, v) end
   end
 
-  if obj.model.commandClass then
+  if obj and obj.model.commandClass then
     UI.scene.app:dispatchEvent {
       name = "editor.action.selectActionCommand",
       UI = UI,

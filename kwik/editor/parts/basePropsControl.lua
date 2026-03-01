@@ -169,9 +169,13 @@ end
 local pointA = require(kwikGlobal.ROOT.."editor.animation.pointA")
 local pointB = require(kwikGlobal.ROOT.."editor.animation.pointB")
 local anchorPopupController = require(kwikGlobal.ROOT.."editor.parts.anchorPopupController")
+local valuePopupController = require(kwikGlobal.ROOT.."editor.parts.valuePopupController")
 --
 local function tapListenerPosXY(event, classProps)
   -- print("show pointA pointB with popup", event.target.text)
+  if not (event and event.target and event.target.text and classProps and classProps.objs) then
+    return
+  end
   local objX, objY = event.target, nil
   local name = event.target.text:gsub("_x", "_y")
   for i, v in next, classProps.objs do
@@ -181,14 +185,25 @@ local function tapListenerPosXY(event, classProps)
     end
   end
 
+  if not (objX and objX.field and objY and objY.field) then
+    return
+  end
+
   local bodyA, bodyB, type = classProps.objs[1], classProps.objs[2], classProps.objs[3]
   local UI = classProps.UI
+  if not (UI and UI.sceneGroup) then
+    return
+  end
   -- use bodyB
   if objX.text:find("B") ~= nil or (type and type.field.text == "wheel") then
-    if objX.field.text:len() > 0 then
+    if objX.field.text:len() > 0 and bodyB and bodyB.field and bodyB.field.text and bodyB.field.text:len() > 0 then
       -- pointA:setValue(objX.field.text)
       -- print("", objX.field.text)
       local obj = UI.sceneGroup[bodyB.field.text]
+      if obj == nil then
+        print("WARNING: tapListenerPosXY bodyB object is nil", bodyB.field.text)
+        return
+      end
       -- for k, v in pairs(UI.sceneGroup) do print("", k) end
       local x = objX.field.text:gsub(bodyB.field.text .. ".x", tostring(obj.x))
       local y = objY.field.text:gsub(bodyB.field.text .. ".y", tostring(obj.y))
@@ -197,10 +212,14 @@ local function tapListenerPosXY(event, classProps)
       pointB:setActiveEntry(objX, objY)
     end
   else -- use bodyA
-    if objX.field.text:len() > 0 then
+    if objX.field.text:len() > 0 and bodyA and bodyA.field and bodyA.field.text and bodyA.field.text:len() > 0 then
       -- pointA:setValue(objX.field.text)
       -- print("", objX.field.text)
       local obj = UI.sceneGroup[bodyA.field.text]
+      if obj == nil then
+        print("WARNING: tapListenerPosXY bodyA object is nil", bodyA.field.text)
+        return
+      end
       -- for k, v in pairs(UI.sceneGroup) do print("", k) end
       local x = objX.field.text:gsub(bodyA.field.text .. ".x", tostring(obj.x))
       local y = objY.field.text:gsub(bodyA.field.text .. ".y", tostring(obj.y))
@@ -213,12 +232,20 @@ end
 
 function M.hideAnchorPopup(classProps)
   anchorPopupController.hide(classProps)
+  valuePopupController.hide(classProps)
 end
 
-M.destroyAnchorPopup = anchorPopupController.destroy
+M.destroyAnchorPopup = function(classProps)
+  anchorPopupController.destroy(classProps)
+  valuePopupController.destroy(classProps)
+end
 
 local function tapListenerAnchor(event, classProps)
   anchorPopupController.show(event, classProps)
+end
+
+local function tapListenerValuePopup(event, classProps)
+  valuePopupController.show(event, classProps)
 end
 
 -- color
@@ -459,6 +486,7 @@ M.handler = {
   easing = tapListenerEasing,
   filters = tapListenerFilters,
   anchor = tapListenerAnchor,
+  valuePopup = tapListenerValuePopup,
   pageEffect = tapListenerGotoEffect, -- gotoPage in page action
   pageName = tapListenerGotoName, -- gotoPage in page action
   referencePoint = tapListenerReferencePoint,

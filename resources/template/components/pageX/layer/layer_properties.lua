@@ -1,5 +1,6 @@
 local parent,root, M = newModule(...)
 local layerMod = require(M.layerMod)
+local app = require "controller.Application"
 --
 local infinity = require("components.kwik.layer_image_infinity")
 --
@@ -47,14 +48,15 @@ M.properties = {
   {{/infinity}}
   ---
   {{#imagePath}}
-  imagePath   = {{imagePath}},
+  imagePath   = "{{imagePath}}",
   imageHeight = {{imageHeight}},
   imageWidth  = {{imageWidth}}
   {{/imagePath}}
   {{/properties}}
 }
 
-if M.properties.name:find("/") > 0 then -- pageX/bg.png for shared asset
+local slash_pos = M.properties.name:find("/")
+if slash_pos and slash_pos > 0 then -- pageX/bg.png for shared asset
   if M.properties.kind:len() > 0 then -- use if to jpg
         M.properties.imagePath   = M.properties.name .."."..M.properties.kind
   else
@@ -86,8 +88,32 @@ function M:create(UI)
   --
   -- obj.imagePath = self.imagePath
   local props = self.properties
-  -- obj.x         = props.x/4
-  -- obj.y         = props.y/4
+  local function getContentNormalizedPosition(x, y)
+    local mX, mY = app.getPosition(x, y)
+    local contentWidth = display.contentWidth
+    local contentHeight = display.contentHeight
+    local baseWidth, baseHeight = 1920, 1280
+
+    if contentHeight > contentWidth then
+      baseWidth, baseHeight = 1280, 1920
+    end
+
+    local xScale = contentWidth / baseWidth
+    local yScale = contentHeight / baseHeight
+
+    if type(mX) == "number" then
+      mX = mX * xScale
+    end
+    if type(mY) == "number" then
+      mY = mY * yScale
+    end
+
+    return mX, mY
+  end
+  if type(props.x) == "number" or type(props.y) == "number" then
+      obj.x = props.x
+      obj.y = props.y
+  end
   -- obj.height    = props.height/4
   -- obj.width     = props.width/4
   if props.alpha then
@@ -137,7 +163,7 @@ function M:create(UI)
   -- print("@@@@", self.name, obj)
 
   --
-  if props.layerAsBg then
+  if props.layerAsBg == true then
     UI.sceneGroup:insert( 1, obj)
   else
     UI.sceneGroup:insert( obj)

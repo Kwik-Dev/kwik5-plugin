@@ -159,6 +159,8 @@ function M:create(UI)
           obj.fieldAlpha = alphaObj.field
         end
         obj:addEventListener("tap", function(event) basePropsControl.handler.color(event) end)
+      elseif type(entry.value) == "boolean" then
+        obj:addEventListener("tap", function(event) basePropsControl.handler.boolean(event) end)
       end
       option.x = posX + option.width
       local value = entry.value

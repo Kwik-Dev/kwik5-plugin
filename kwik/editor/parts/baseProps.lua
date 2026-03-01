@@ -151,6 +151,7 @@ end
 --
 --local yamlArray = table:mySet{"color", "brushColor", "canvasColor", "boundaries"}
 local yamlHash = table:mySet{}
+local ignoredProps = table:mySet{"mX", "mY"}
 -- use props instead of model because it has been sorted for view
 
 local function _getValue(name, fieldText, currentValue, assetValue)
@@ -211,13 +212,15 @@ function M:setValue(fooValue)
 
   if params.layerProps then
     for k, v in pairs(params.layerProps) do
-      local prop = {name=k, value=basePropsControl._yamlValue(k, v, params.layerProps)}
-      props[#props+1] = prop
+      if not ignoredProps[k] then
+        local prop = {name=k, value=basePropsControl._yamlValue(k, v, params.layerProps)}
+        props[#props+1] = prop
+      end
     end
   else
     for k, v in pairs(params) do
       --
-      if not basePropsControl.filter(k) then
+      if not basePropsControl.filter(k) and not ignoredProps[k] then
         -- print("", k, v)
         local prop = {name=k, value=basePropsControl._yamlValue(k, v, params)}
         if Prefix_Layers[k] then
@@ -253,6 +256,21 @@ end
 --
 local prevHover, hoverObj
 local mouseHover = require("sg.btn.mouseHover") -- the plugin is activated by default.
+local onTapValuePopupSet = table:mySet{
+  "alpha",
+  "blendMode",
+  "height",
+  "width",
+  "x",
+  "y",
+  "rotation",
+  "xScale",
+  "yScale",
+  "randXStart",
+  "randXEnd",
+  "randYStart",
+  "randYEnd"
+}
 --
 function M:setHandler(UI, prop, obj)
   local alphaObj, imageObj
@@ -280,6 +298,9 @@ function M:setHandler(UI, prop, obj)
     obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
   elseif prop.name == 'anchorX' or prop.name == 'anchorY' then
     obj:addEventListener("tap", function(event) self:tapListener(event, 'anchor')end)
+  elseif onTapValuePopupSet[prop.name] then
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'valuePopup')end)
   elseif type(prop.value) == 'boolean' then
     obj.targetObject = self.targetObject
     obj:addEventListener("tap", function(event) self:tapListener(event, 'boolean')end)
