@@ -86,6 +86,39 @@ local function toDisplayValue(propName, actualValue)
   return actualValue
 end
 
+local function toInteger(value)
+  if value >= 0 then
+    return math.floor(value + 0.5)
+  end
+  return math.ceil(value - 0.5)
+end
+
+local function getRelativeReference(classProps)
+  if not (classProps and classProps.UI and classProps.UI.sceneGroup) then
+    return nil
+  end
+  local sceneGroup = classProps.UI.sceneGroup
+  local referenceObj = sceneGroup.cat
+  if referenceObj == nil then
+    return nil
+  end
+  local baseCenterX, baseCenterY = 480, 320
+  if display.contentHeight > display.contentWidth then
+    baseCenterX, baseCenterY = 320, 480
+  end
+  local scaleX = display.contentCenterX / baseCenterX
+  local scaleY = display.contentCenterY / baseCenterY
+  if scaleX <= 0 or scaleY <= 0 then
+    return nil
+  end
+  return {
+    x = referenceObj.x,
+    y = referenceObj.y,
+    baseX = referenceObj.x / scaleX,
+    baseY = referenceObj.y / scaleY
+  }
+end
+
 local function getCurrentValue(classProps, propName, cfg)
   local propObj = findPropObj(classProps, propName)
   local targetObject = classProps.targetObject
@@ -124,11 +157,24 @@ local function setFieldAndObject(classProps, propName, value)
   local targetObject = classProps.targetObject
 
   if type(value) == "number" then
-    local numericText = toText(value)
     local actualValue = toActualValue(propName, value)
-    if scaledAt1xSet[propName] then
-      numericText = toText(actualValue)
+    local saveValue = actualValue
+
+    if propName == "x" or propName == "y" then
+      local ref = getRelativeReference(classProps)
+      if ref then
+        if propName == "x" then
+          saveValue = ref.baseX + (actualValue - ref.x)
+        else
+          saveValue = ref.baseY + (actualValue - ref.y)
+        end
+      end
     end
+
+    actualValue = toInteger(actualValue)
+    saveValue = toInteger(saveValue)
+
+    local numericText = tostring(saveValue)
     if propObj and propObj.field then
       propObj.field.text = numericText
     end

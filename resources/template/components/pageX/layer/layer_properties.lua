@@ -1,6 +1,5 @@
 local parent,root, M = newModule(...)
 local layerMod = require(M.layerMod)
-local app = require "controller.Application"
 --
 local infinity = require("components.kwik.layer_image_infinity")
 --
@@ -84,35 +83,37 @@ end
 function M:create(UI)
   local obj = UI.sceneGroup[self.properties.name]
   self.obj = obj
+  print("###", self.properties.name)
+  for k, v in pairs(UI.sceneGroup) do print(k ,v) end
   --
   --
   -- obj.imagePath = self.imagePath
   local props = self.properties
-  local function getContentNormalizedPosition(x, y)
-    local mX, mY = app.getPosition(x, y)
-    local contentWidth = display.contentWidth
-    local contentHeight = display.contentHeight
-    local baseWidth, baseHeight = 1920, 1280
-
-    if contentHeight > contentWidth then
-      baseWidth, baseHeight = 1280, 1920
-    end
-
-    local xScale = contentWidth / baseWidth
-    local yScale = contentHeight / baseHeight
-
-    if type(mX) == "number" then
-      mX = mX * xScale
-    end
-    if type(mY) == "number" then
-      mY = mY * yScale
-    end
-
-    return mX, mY
-  end
   if type(props.x) == "number" or type(props.y) == "number" then
-      obj.x = props.x
-      obj.y = props.y
+    local catObj = UI.sceneGroup and UI.sceneGroup.cat
+    local baseCenterX, baseCenterY = 480, 320
+    if display.contentHeight > display.contentWidth then
+      baseCenterX, baseCenterY = 320, 480
+    end
+    local scaleX = display.contentCenterX / baseCenterX
+    local scaleY = display.contentCenterY / baseCenterY
+    if catObj and scaleX > 0 and scaleY > 0 then
+      local catBaseX = catObj.x / scaleX
+      local catBaseY = catObj.y / scaleY
+      if type(props.x) == "number" then
+        obj.x = catObj.x + (props.x - catBaseX)
+      end
+      if type(props.y) == "number" then
+        obj.y = catObj.y + (props.y - catBaseY)
+      end
+    else
+      if type(props.x) == "number" then
+        obj.x = props.x
+      end
+      if type(props.y) == "number" then
+        obj.y = props.y
+      end
+    end
   end
   -- obj.height    = props.height/4
   -- obj.width     = props.width/4
