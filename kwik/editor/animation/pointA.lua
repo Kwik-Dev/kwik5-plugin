@@ -42,7 +42,15 @@ function M:setValueXY(x, y)
   -- self.oriX = y
 end
 ---
-local editorWidth, editorHeight = (960 - 480)/2, (590 - 320)/2
+local function getEditorOffsets()
+  local designWidth, designHeight = 480, 320
+  if display.contentHeight > display.contentWidth then
+    designWidth, designHeight = 320, 480
+  end
+  local editorWidth = (display.contentWidth - designWidth) * 0.5
+  local editorHeight = (display.contentHeight - designHeight) * 0.5
+  return editorWidth, editorHeight
+end
 ---
 function M:setValue(fromOrTo, layerProps)
   if fromOrTo == nil then
@@ -131,6 +139,8 @@ function M:create(UI)
     ptAlabel.y = 0
     table.insert(self.objs, ptAdot)
     table.insert(self.objs, ptAlabel)
+
+    local editorWidth, editorHeight = getEditorOffsets()
 
     local ptA = dragger:newDragger{
         img = self.group,

@@ -3,15 +3,31 @@ local M = {}
 local app = require "controller.Application"
 local util = require "lib.util"
 local scale = kwikGlobal.scale
+if type(scale) ~= "number" or scale <= 0 then
+  scale = 0.25
+elseif scale >= 1 then
+  scale = 0.25
+end
+
+local function getContentNormalizedPosition(x, y)
+  local mX = x
+  local mY = y
+  local editorWidth, editorHeight = display.contentWidth - 480*scale/0.25, display.contentHeight -320*scale/0.25
+
+  if type(mX) == "number" then
+    mX = mX*scale + editorWidth/2
+  end
+  if type(mY) == "number" then
+    mY = mY*scale + editorHeight/2
+  end
+
+  return mX, mY
+end
 
 function M:setProps(layerProps)
   self.imageWidth  = layerProps.width*scale
   self.imageHeight = layerProps.height*scale
-  local editorWidth, editorHeight = display.contentWidth - 480*scale/0.25, display.contentHeight -320*scale/0.25
-  self.mX, self.mY   = layerProps.x*scale + editorWidth/2 , layerProps.y*scale + editorHeight/2
-
-  -- Use app.getPosition for consistent positioning
-  -- self.mX, self.mY = app.getPosition(layerProps.x, layerProps.y)
+  self.mX, self.mY = getContentNormalizedPosition(layerProps.x, layerProps.y)
 
   layerProps.mX, layerProps.mY = self.mX, self.mY
   layerProps.attachToEdge= ""

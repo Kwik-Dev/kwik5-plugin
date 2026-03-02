@@ -143,6 +143,28 @@ function M.getPosition(x, y)
   return mX, mY
 end
 
+function M.getNormalizedPosition(x, y)
+  local isEditor = kwikGlobal and kwikGlobal.editor
+  local baseWidth, baseHeight
+  if isEditor then
+    baseWidth, baseHeight = 960, 590
+    if display.contentHeight > display.contentWidth then
+      baseWidth, baseHeight = 590, 960
+    end
+  else
+    baseWidth, baseHeight = display.contentWidth, display.contentHeight
+  end
+
+  local posX, posY = x, y
+  if type(posX) == "number" then
+    posX = posX * (display.contentWidth / baseWidth)
+  end
+  if type(posY) == "number" then
+    posY = posY * (display.contentHeight / baseHeight)
+  end
+  return posX, posY
+end
+
 function M.getCenter(x, y)
   local mX = x and (x + display.contentWidth * 0.5) or display.contentCenterX
   local mY = y and (y + display.contentHeight * 0.5) or display.contentCenterY

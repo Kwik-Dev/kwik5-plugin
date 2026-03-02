@@ -278,6 +278,7 @@ lib.bootstrap = function(props)
   kwikGlobal.unitTest = props.unitTest
   kwikGlobal.httpSever = props.httpSever
   kwikGlobal.showPageName = props.showPageName
+    kwikGlobal.editor = props.editor and true or false
   kwikGlobal.scale        = props.scale or 0.25
   --
   controller.bootstrap(props)

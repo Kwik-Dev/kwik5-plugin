@@ -264,7 +264,7 @@ function M:runTest(UI)
   timer.performWithDelay(
     500,
     function()
-      require(kwikGlobal.ROOT.."test.index").run {
+      require("Test.index").run {
         selectors = selectors,
         UI = UI,
         bookTable = bookTable,
