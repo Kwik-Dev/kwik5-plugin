@@ -144,9 +144,15 @@ function M.getPosition(x, y)
 end
 
 function M.getNormalizedPosition(x, y)
-  local baseWidth, baseHeight = 960, 590
-  if display.contentHeight > display.contentWidth then
-    baseWidth, baseHeight = 590, 960
+  local isEditor = kwikGlobal and kwikGlobal.editor
+  local baseWidth, baseHeight
+  if isEditor then
+    baseWidth, baseHeight = 960, 590
+    if display.contentHeight > display.contentWidth then
+      baseWidth, baseHeight = 590, 960
+    end
+  else
+    baseWidth, baseHeight = display.contentWidth, display.contentHeight
   end
 
   local posX, posY = x, y
