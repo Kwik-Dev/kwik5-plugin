@@ -218,8 +218,11 @@ function M:commandViewHandler(name, selectLayer)
     commandView.activeEntry = name
   end
   local group = self.UI.editor.rootGroup
-  group.commandView:removeSelf()
-  commandView:createCommandview()
+  if group.commandView then
+    group.commandView:removeSelf()
+    group.commandView = nil
+    commandView:createCommandview()
+  end
 end
 -----------------------------------------
 function M:show(editor)

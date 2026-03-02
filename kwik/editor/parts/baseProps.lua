@@ -151,6 +151,7 @@ end
 --
 --local yamlArray = table:mySet{"color", "brushColor", "canvasColor", "boundaries"}
 local yamlHash = table:mySet{}
+local ignoredProps = table:mySet{"mX", "mY"}
 -- use props instead of model because it has been sorted for view
 
 local function _getValue(name, fieldText, currentValue, assetValue)
@@ -161,10 +162,14 @@ local function _getValue(name, fieldText, currentValue, assetValue)
   elseif name == '_type' then
      value = fieldText
   elseif _type == 'boolean' then
-    if value == nil or value == "" then
+    local text = tostring(fieldText or ""):lower()
+    if text == "true" then
+      value = true
+    elseif text == "false" then
+      value = false
+    else
       value = currentValue
     end
-    value = tostring( fieldText )
   elseif _type == 'number' then
     value = tonumber( fieldText )
   elseif name == "actionName" then
@@ -207,13 +212,15 @@ function M:setValue(fooValue)
 
   if params.layerProps then
     for k, v in pairs(params.layerProps) do
-      local prop = {name=k, value=basePropsControl._yamlValue(k, v, params.layerProps)}
-      props[#props+1] = prop
+      if not ignoredProps[k] then
+        local prop = {name=k, value=basePropsControl._yamlValue(k, v, params.layerProps)}
+        props[#props+1] = prop
+      end
     end
   else
     for k, v in pairs(params) do
       --
-      if not basePropsControl.filter(k) then
+      if not basePropsControl.filter(k) and not ignoredProps[k] then
         -- print("", k, v)
         local prop = {name=k, value=basePropsControl._yamlValue(k, v, params)}
         if Prefix_Layers[k] then
@@ -249,6 +256,21 @@ end
 --
 local prevHover, hoverObj
 local mouseHover = require("sg.btn.mouseHover") -- the plugin is activated by default.
+local onTapValuePopupSet = table:mySet{
+  "alpha",
+  "blendMode",
+  "height",
+  "width",
+  "x",
+  "y",
+  "rotation",
+  "xScale",
+  "yScale",
+  "randXStart",
+  "randXEnd",
+  "randYStart",
+  "randYEnd"
+}
 --
 function M:setHandler(UI, prop, obj)
   local alphaObj, imageObj
@@ -274,6 +296,14 @@ function M:setHandler(UI, prop, obj)
     obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
   elseif self.onTapPosXYSet[prop.name] then
     obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
+  elseif prop.name == 'anchorX' or prop.name == 'anchorY' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'anchor')end)
+  elseif onTapValuePopupSet[prop.name] then
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'valuePopup')end)
+  elseif type(prop.value) == 'boolean' then
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'boolean')end)
   elseif prop.name == 'alpha' then
     alphaObj = obj
   elseif prop.name == 'color' or prop.name:find("color") or prop.name:find("Color")  then --  or prop.name == 'imageFile'
@@ -448,6 +478,7 @@ end
 --
 function M:destroy()
   -- print("destroy")
+  basePropsControl.destroyAnchorPopup(self)
   if self.objs then
     for i=1, #self.objs do
       if self.objs[i].rect then
@@ -475,6 +506,7 @@ end
 function M:hide()
   -- print("@@@hide", self.name)
   -- print(debug.traceback())
+  basePropsControl.hideAnchorPopup(self)
   if self.objs == nil then return end
   for i=1, #self.objs do
     self.objs[i].isVisible = false

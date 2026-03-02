@@ -4,9 +4,35 @@ local M = require(kwikGlobal.ROOT.."editor.parts.baseProps").new()
 M.name = "classProps"
 
 local Layer_Class = table:mySet {"variable"}
+local PosXY_Class = table:mySet {"animation", "physics"}
+local baseSetHandler = M.setHandler
 M.onTapLayerSet = table:mySet {"_target", "over", "mask", "dropArea", "_filename", "sheetInfo", "to"}
 M.onTapActionSet = table:mySet {"onComplete"}
 M.onTapPosXYSet = table:mySet {"x", "y"}
+
+function M:setHandler(UI, prop, obj)
+  local currentClass = self.class
+  if currentClass == nil and self.UI and self.UI.editor then
+    currentClass = self.UI.editor.currentClass
+  end
+  if (currentClass == nil or tostring(currentClass) == "") and self.type then
+    if tostring(self.type):find("physics") then
+      currentClass = "physics"
+    elseif tostring(self.type):find("animation") then
+      currentClass = "animation"
+    end
+  end
+  currentClass = tostring(currentClass or ""):lower()
+  if prop and self.onTapPosXYSet[prop.name] then
+    if PosXY_Class[currentClass] then
+      return baseSetHandler(self, UI, prop, obj)
+    end
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'valuePopup') end)
+    return nil, nil
+  end
+  return baseSetHandler(self, UI, prop, obj)
+end
 --
 function M:setActiveProp(layer, class, suffix)
   -- print("activeProp", self.class, class, self.activeProp, layer)
