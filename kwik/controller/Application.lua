@@ -137,8 +137,9 @@ function M:cancelAllTransitions()
 end
 --
 function M.getPosition(x, y)
-  local mX = x or 0
-  local mY = y or 0
+  local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight -320
+  local mX = x and (x * 0.25 + editorWidth * 0.5) or 0
+  local mY = y and (y * 0.25 + editorHeight * 0.5 ) or 0
   return mX, mY
 end
 
