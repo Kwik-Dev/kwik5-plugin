@@ -72,7 +72,7 @@ end
 function M:init(UI)
   -- overwrite layerMod properties by M.properties one by one if not nil
   for k, v in pairs(self.properties) do
-    if v ~= nil and v ~= "" then
+    if v ~= nil and v ~= "" and v ~= NIL then
       layerMod[k] = v
     end
   end
@@ -108,13 +108,12 @@ function M:create(UI)
   obj.randYEnd    = props.randYEnd
   -- obj.type        = props.layerProps.type
   -- obj.kind        = props.layerProps.kind
-
   --
   if type(props.randXStart) == "number" and props.randXStart > 0 then
-     obj.x = math.random( props.randXStart, props.randXEnd)
+    obj.x = math.random( props.randXStart, props.randXEnd)
   end
   if type(props.randYStart) == "number" and props.randYStart > 0  then
-     obj.y = math.random( props.randYStart, props.randYEnd)
+    obj.y = math.random( props.randYStart, props.randYEnd)
   end
   if type(props.xScale) == "number" then
     obj.xScale = props.xScale
@@ -135,7 +134,6 @@ function M:create(UI)
   --
   -- sceneGroup[self.name] = obj
   -- print("@@@@", self.name, obj)
-
   --
   if props.layerAsBg then
     UI.sceneGroup:insert( 1, obj)
@@ -162,6 +160,5 @@ end
 --
 function  M:destroy(UI)
 end
-
 --
 return M

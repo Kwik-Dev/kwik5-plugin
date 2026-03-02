@@ -278,8 +278,49 @@ function M:create(UI)
       if fooValue.isActiveProp then
         self.group.oriX = self.group.x
         self.group.oriY = self.group.y
-        self.group.x = display.contentCenterX+160
-        self.group.y = display.contentCenterY-100
+        local viewStore = UI.editor and UI.editor.viewStore or nil
+        local commandbox = viewStore and viewStore.commandbox or nil
+        local propsTable = viewStore and viewStore.actionCommandPropsTable or nil
+
+        local bounds = self.group.contentBounds
+        local localLeft, localTop = 22, 44
+        local groupWidth = 220
+        if bounds then
+          localLeft = bounds.xMin - self.group.x
+          localTop = bounds.yMin - self.group.y
+          groupWidth = bounds.xMax - bounds.xMin
+        end
+
+        local desiredLeft = display.contentCenterX + 160
+        local desiredTop = display.contentCenterY - 100
+
+        if commandbox then
+          desiredLeft = commandbox.left or desiredLeft
+
+          local commandBottom = nil
+          if commandbox.scrollView and commandbox.scrollView.contentBounds then
+            commandBottom = commandbox.scrollView.contentBounds.yMax
+          elseif commandbox.scrollView and commandbox.scrollView.y and commandbox.scrollView.height then
+            commandBottom = commandbox.scrollView.y + commandbox.scrollView.height * 0.5
+          elseif commandbox.selectedText and commandbox.selectedText.y then
+            commandBottom = commandbox.selectedText.y + 20
+          end
+
+          if commandBottom then
+            desiredTop = commandBottom + 12
+          end
+        end
+
+        if propsTable and propsTable.x then
+          local rightMargin = 16
+          local maxLeft = propsTable.x - groupWidth - rightMargin
+          if desiredLeft > maxLeft then
+            desiredLeft = maxLeft
+          end
+        end
+
+        self.group.x = desiredLeft - localLeft
+        self.group.y = desiredTop - localTop
         self.group:toFront()
       end
     end

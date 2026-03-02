@@ -111,7 +111,7 @@ function M:commandHandler(eventObj, event)
   if event.phase == "began" or event.phase == "moved" then
     return
   end
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.edtior.currentClassSuffix}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
   -- print("fromActive", fromActive.layer, fromActive.class)
 
   if UI.editor.selections then

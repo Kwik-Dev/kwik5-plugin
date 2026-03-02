@@ -24,9 +24,14 @@ local option, newText = util.newTextFactory{anchorX=0}
 local widget = require("widget")
 
 function M:setPosition()
-  -- self.x = self.rootGroup.selectAction.rect.contentBounds.xMax
-  self.x = display.contentCenterX - 480*0.95
-  self.y = 22 -- self.rootGroup.selectAction.y
+  local actionIcon = self.UI and self.UI.editor and self.UI.editor.actionIcon
+  if actionIcon then
+    self.x = actionIcon.x
+    self.y = actionIcon.y + 24
+  else
+    self.x = 54
+    self.y = 22
+  end
 
   -- self.x = self.rootGroup.selectAction.contentBounds.xMax
   -- self.y = self.rootGroup.selectAction.y
@@ -162,7 +167,7 @@ function M:create(UI)
         --   self:hide()
         -- end
         if fooValue.isActiveProp then
-          self.group.x = display.contentCenterX+160
+          self.group.x = display.contentWidth - 135
           self.group.y = display.contentCenterY-100
 
         end

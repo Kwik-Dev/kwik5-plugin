@@ -6,11 +6,11 @@ local util   = require(kwikGlobal.ROOT.."lib.util")
 local widget = require( "widget" )
 
 M.name = name
-M.x = display.contentCenterX*0.5
+M.x = display.contentWidth - 175
 M.y = display.actualContentHeight - 30
-M.width = 96
+M.width = 110
 M.top = 22
-M.left = display.contentCenterX +480/4
+M.left = display.contentWidth - 175
 ---------------------------
 -- animation = {
 --   pause = {target = ""},
@@ -24,11 +24,20 @@ local option, newText = util.newTextFactory{ x = 50}
 function M:setPosition(entries, model)
   -- self.x = self.x
   -- self.y = display.actualContentHeight- math.max(#entries, #model) * 20 -50
+  local propsTable = self.UI and self.UI.editor and self.UI.editor.viewStore and self.UI.editor.viewStore.actionCommandPropsTable
+  local gap = 12
+  if propsTable and propsTable.x then
+    self.left = propsTable.x - self.width - gap - self.width * 0.5
+  else
+    self.left = display.contentWidth - 175
+  end
+  self.x = self.left
   self.y = 22
   self.selectedText.x = self.left
   self.selectedText.y = self.y
 
   if self.scrollView then
+    self.scrollView.x = self.left + self.scrollView.width * 0.5
     self.scrollView.y = self.y + 8 + self.scrollView.height/2
   end
 end

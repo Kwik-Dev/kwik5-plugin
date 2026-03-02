@@ -89,6 +89,8 @@ function M:useClassEditorProps()
     --,
     layerAsBg     = "NIL",
     isSharedAsset = "NIL",
+    imageWidth = "NIL",
+    imageHeight = "NIL",
   }
   for k, v in pairs(initProps) do
     props.properties[#props.properties+1] = {name = k, value = v}
@@ -435,7 +437,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
     --
     -- check the path exists in system.ResourceDirectory
     local filePath = system.pathForFile( path:gsub("%.", "/")..".lua", system.ResourceDirectory)
-    local fhd = io.open( filePath ) 
+    local fhd = io.open( filePath )
     -- Determine if file exists
     if fhd then
       print( "File exists" )

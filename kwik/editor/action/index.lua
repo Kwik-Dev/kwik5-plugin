@@ -242,6 +242,15 @@ function M:hideCommandPropsTable()
   UI.editor.viewStore.actionCommandButtons.lastVisible = false
   UI.editor.viewStore.actionCommandButtons:hide()
 
+  local layerTable = require(kwikGlobal.ROOT.."editor.parts.layerTable")
+  if layerTable and layerTable.hide then
+    layerTable:hide()
+  end
+  local selectLayerFilter = require(kwikGlobal.ROOT.."editor.parts.selectLayerFilter")
+  if selectLayerFilter and selectLayerFilter.hide then
+    selectLayerFilter:hide()
+  end
+
 end
 --
 function M:didShow(UI)
