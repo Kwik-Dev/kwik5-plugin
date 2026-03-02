@@ -16,8 +16,9 @@ function M:setCanvas(obj)
   self.lineTable = {}
   self.undone = {}
   self.obj.enableFillColor = false
-
-  self.obj:setFillColor(unpack(self.properties.canvasColor))
+  if type(self.properties.canvasColor) == "table" then
+    self.obj:setFillColor(unpack(self.properties.canvasColor))
+  end
   -- sceneGroup:insert( self)
 end
 --
