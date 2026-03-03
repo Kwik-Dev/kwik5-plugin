@@ -72,7 +72,7 @@ function M:onShow(UI)
     pointA:hide()
     pointB:hide()
   end
-  if UI.editor.currentClass == "switch" or  UI.editor.currentClass == "filter" then
+  if UI.editor.currentClass == "switch" or UI.editor.currentClass == "filter" then
     pointABbox:hide()
   end
   if UI.editor.currentClass ~="path" then

@@ -179,15 +179,15 @@ end
 
 function M:show()
   -- print("@ show", self.group.x, self.group.y)
-  for i, obj in next, self.objs or {} do
-    obj.isVisible = true
+  if self.group then
+    self.group.isVisible = true
   end
 end
 
 function M:hide()
   -- print("@ hide")
-  for i, obj in next, self.objs or {} do
-    obj.isVisible = false
+  if self.group then
+    self.group.isVisible = false
   end
 end
 
