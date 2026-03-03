@@ -126,7 +126,7 @@ function M.createCharacter(objectName, model, layout, parentGroup, overrides)
         print("DEBUG createCharacter: Returning UI object, isVisible=" .. tostring(obj.isVisible) .. ", new position x=" .. tostring(obj.x) .. ", y=" .. tostring(obj.y))
       else
         print("DEBUG createCharacter: Object not found, creating via DisplayBase")
-        local DisplayBase = require("Behavior.display_base")
+        local DisplayBase = require("behaivor.display_base_common")
         obj = DisplayBase:create(parentGroup, modelData)
         print("DEBUG createCharacter: Created DisplayBase object, type=" .. type(obj) .. ", isVisible=" .. tostring(obj and obj.isVisible))
       end
@@ -138,7 +138,7 @@ function M.createCharacter(objectName, model, layout, parentGroup, overrides)
       return obj
     else
       print("DEBUG createCharacter: Using pure BehaviorTree mode (no UI)")
-    local DisplayBase = require("Behavior.display_base")
+        local DisplayBase = require("behaivor.display_base_common")
       local obj =  DisplayBase:create(parentGroup, modelData)
           obj.collected = modelData.collected == true
           obj.usedOnChest = modelData.usedOnChest == true
