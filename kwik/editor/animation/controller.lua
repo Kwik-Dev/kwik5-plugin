@@ -90,6 +90,7 @@ function M:useClassEditorProps(UI)
   print("useClassEditorProps", UI)
   local props = {
     properties = {},
+    autoPlay = "nil",
     breadcrumbs = {enable = false},
     easing="Linear",
     to = {

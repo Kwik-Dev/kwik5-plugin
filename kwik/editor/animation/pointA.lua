@@ -53,54 +53,23 @@ local function getEditorOffsets()
 end
 ---
 function M:setValue(fromOrTo, layerProps)
+  -- from.x / to.x are stored as (screen_x - editorWidth), matching what popup.lua
+  -- saves on drag: activeEntryX.text = self.pointA.newX - editorWidth
+  local editorWidth, editorHeight = getEditorOffsets()
   if fromOrTo == nil then
     self.group.alpha = 0
   else
-    -- The problem is here - we need to transform coordinates correctly
-    local x, y = fromOrTo.x, fromOrTo.y
-    -- print(self.name, x, y)
-    -- print(debug.traceback())
-    -- self.x = x - editorWidth
-    -- self.y = y - editorHeight
-    -- Get the actual transformed coordinates from the object
-    -- This is how layer_image.lua calculates positions
-
+    local x, y = fromOrTo.x or 0, fromOrTo.y or 0
     if self.group then
       self.group.alpha = 1
-
-      self.group.x = x
-      self.group.y = y
-
-      -- -- Use the same transformation as in layer_image.lua
-      -- if layerProps and layerProps.x and layerProps.y then
-      --   -- Apply the same transformation to match object coordinates
-      --   self.group.x = x
-      --   self.group.y = y
-      -- else
-      --   self.group.x = x
-      --   self.group.y = y
-      -- end
+      self.group.x = x + editorWidth
+      self.group.y = y + editorHeight
+      -- oriX/oriY = current screen position, used by popup to display value and reset on cancel
+      self.oriX = self.group.x
+      self.oriY = self.group.y
     end
-
-    -- print(self.name, "Position set:", self.group.x, self.group.y)
   end
-
-  if layerProps and layerProps.mX and layerProps.mY then
-    -- Store original position properly
-    self.oriX = layerProps.mX
-    self.oriY = layerProps.mY
-    -- print("setValue", self.oriX, self.oriY)
-  else
-    -- print("layerProps.name", layerProps.name)
-    --
-    -- group does not have layerProps.mx, my, so need this is workaround
-    --
-    local group = self.UI.sceneGroup[layerProps.name]
-    self.oriX = group.x
-    self.oriY = group.y
-
-  end
-  -- print(self.name, "Original:", self.oriX, self.oriY)
+  -- print(self.name, "setValue group.x/y:", self.group and self.group.x, self.group and self.group.y)
 end
 --
 function M:init(UI, x, y, width, height)
