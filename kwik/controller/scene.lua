@@ -29,35 +29,7 @@ M.new = function(sceneName, model)
         -- UI.currentBook       = Porps.appName
     end
 
-    local function addCenterDebugOverlay(targetScene)
-      if targetScene._centerOverlay then
-        return
-      end
-
-      local screenCrossH = display.newLine(display.contentCenterX - 20, display.contentCenterY, display.contentCenterX + 20, display.contentCenterY)
-      local screenCrossV = display.newLine(display.contentCenterX, display.contentCenterY - 20, display.contentCenterX, display.contentCenterY + 20)
-      screenCrossH:setStrokeColor(0.2, 1, 0.2, 0.9)
-      screenCrossV:setStrokeColor(0.2, 1, 0.2, 0.9)
-      screenCrossH.strokeWidth = 2
-      screenCrossV.strokeWidth = 2
-      targetScene.view:insert(screenCrossH)
-      targetScene.view:insert(screenCrossV)
-
-      targetScene._centerOverlay = {
-        screenCrossH,
-        screenCrossV
-      }
-    end
-
-    local function removeCenterDebugOverlay(targetScene)
-      if targetScene._centerOverlay == nil then
-        return
-      end
-      for i = 1, #targetScene._centerOverlay do
-        display.remove(targetScene._centerOverlay[i])
-      end
-      targetScene._centerOverlay = nil
-    end
+    local guides = require(kwikGlobal.ROOT.."editor.parts.guides")
     ------------------------------------------------------------
     ------------------------------------------------------------
     function scene:create(event)
@@ -88,7 +60,7 @@ M.new = function(sceneName, model)
 
       self.UI:create(event.params)
       if self.UI.props and self.UI.props.editor then
-        addCenterDebugOverlay(self)
+        guides:createGuides(self.view)
       end
       if self.model.onInit then self.model.onInit(self.UI) end
       self.app:dispatchEvent({name = "onRobotlegsViewCreated", target = self, UI=self.UI})
@@ -117,7 +89,7 @@ M.new = function(sceneName, model)
     end
     --
     function scene:destroy(event)
-      removeCenterDebugOverlay(self)
+      guides:removeGuides()
         self.UI:destroy(event.params)
         self.app:dispatchEvent({name = "onRobotlegsViewDestroyed", target = self,UI=self.UI})
     end
