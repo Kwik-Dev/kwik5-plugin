@@ -139,53 +139,11 @@ function M:activate(obj)
   if type(props.constrainAngle) == "number" then
     options.constrainAngle = props.constrainAngle
   end
-  -- In editor mode the content area is centered inside a larger skin window,
-  -- so design-space boundary coords must be scaled then offset to screen space.
-  local offsetX, offsetY = 0, 0
-  local editorScale = 1
-  if kwikGlobal.editor then
-    local designWidth, designHeight = 480 , 320
-    if display.contentHeight > display.contentWidth then
-      designWidth, designHeight = 320 , 480
-    end
-    offsetX = display.contentCenterX - designWidth * 0.5
-    offsetY = display.contentCenterY - designHeight * 0.5
-  end
-  if props.boundaries.xMin then
-    options.xBounds = {props.boundaries.xMin  + offsetX, props.boundaries.xMax  + offsetX}
-  end
-  if props.boundaries.yMin then
-    options.yBounds = {props.boundaries.yMin  + offsetY, props.boundaries.yMax  + offsetY}
-  end
+  M.applyBoundsOptions(options, props.boundaries)
   --
   MultiTouch.activate(obj, "move", "single", options)
   --
-  -- Debug: draw boundary rect in red (in screen space)
-  if kwikGlobal.editor and props.boundaries.xMin and props.boundaries.yMin then
-    local editorScale = kwikGlobal.scale or 1
-    local designWidth, designHeight = 480 * editorScale, 320 * editorScale
-    if display.contentHeight > display.contentWidth then
-      designWidth, designHeight = 320 * editorScale, 480 * editorScale
-    end
-    --
-    offsetX = display.contentCenterX - designWidth * 0.5
-    offsetY = display.contentCenterY - designHeight * 0.5
-    local xMin = props.boundaries.xMin * editorScale + offsetX
-    local xMax = props.boundaries.xMax * editorScale + offsetX
-    local yMin = props.boundaries.yMin * editorScale + offsetY
-    local yMax = props.boundaries.yMax * editorScale + offsetY
-    local debugGroup = display.newGroup()
-    local top    = display.newLine(xMin, yMin, xMax, yMin)
-    local bottom = display.newLine(xMin, yMax, xMax, yMax)
-    local left   = display.newLine(xMin, yMin, xMin, yMax)
-    local right  = display.newLine(xMax, yMin, xMax, yMax)
-    for _, line in ipairs({top, bottom, left, right}) do
-      line:setStrokeColor(1, 0, 0, 0.8)
-      line.strokeWidth = 2
-      debugGroup:insert(line)
-    end
-    self.debugRect = debugGroup
-  end
+  self.debugRect = M.drawDebugBoundsRect(props.boundaries)
   --
   if self.isDrop then
     obj.lock = 0
