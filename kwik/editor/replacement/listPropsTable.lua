@@ -14,7 +14,8 @@ local util = require(kwikGlobal.ROOT.."lib.util")
 local json = require("json")
 
 M.x = display.contentCenterX + 480 / 2 + 120 -- listbox.scrollView.x - option.width
-M.y = display.contentCenterY + 40 --listbox.y + 70  -- (display.actualContentHeight - display.contentHeight + option.height)/2
+-- anchor to bottom of screen: 8 rows max × 20 px + 5 px padding
+M.y = display.actualContentHeight - 8 * 20 - 50-20
 
 function M:init(UI)
 end
