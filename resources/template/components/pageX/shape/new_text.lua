@@ -19,7 +19,7 @@ local layerProps = {
   {{/fill}}
   text     = "{{text}}",
   -- width    = nil, -- {{width}},
-  font     = {{font}},
+  font     = "{{font}}",
   fontSize = {{size}}, -- {{fontSize}}
   align    = "{{align}}",  -- Alignment parameter
   shapedWith    = "new_text"
