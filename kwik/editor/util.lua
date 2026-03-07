@@ -517,11 +517,29 @@ function M.getLayerPath(obj)
   end
 end
 
+-- Normalize a font value so "{{font}}" templates render valid Lua:
+-- empty or nil falls back to "native.systemFont".
+local function normalizeFont(val)
+  if val == nil or val == "" then
+    return "native.systemFont"
+  end
+  return val
+end
+
 function M.saveLua(tmplt, dst, _model, partial)
   -- print("local tmplt='" .. tmplt .. "'")
   -- print("local dst ='" .. dst .. "'")
   local model = M.copyTable(_model)
   -- print("local model = json.decode('".. json.encode(model).. "')" )
+
+  -- Normalize font values: templates use "{{font}}" so output is always a Lua
+  -- string literal. Only fix needed is empty/nil → "native.systemFont" fallback.
+  if model.font ~= nil then
+    model.font = normalizeFont(model.font)
+  end
+  if type(model.properties) == "table" and model.properties.font ~= nil then
+    model.properties.font = normalizeFont(model.properties.font)
+  end
 
   local path = system.pathForFile(tmplt, system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
