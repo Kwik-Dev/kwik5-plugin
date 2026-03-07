@@ -1,73 +1,13 @@
 local M = {}
 local MultiTouch = require("dmc_multitouch")
+local util        = require(kwikGlobal.ROOT.."lib.util")
 
 -- ---------------------------------------------------------------------------
--- Shared helpers (also used by layer_pinch)
+-- Boundary / editor helpers — delegated to lib.util
 -- ---------------------------------------------------------------------------
-
---- Compute editor offset (design-space → screen-space) once.
-local function editorOffset()
-  local offsetX, offsetY = 0, 0
-  if kwikGlobal and kwikGlobal.editor then
-    local designWidth, designHeight = 480, 320
-    if display.contentHeight > display.contentWidth then
-      designWidth, designHeight = 320, 480
-    end
-    offsetX = display.contentCenterX - designWidth * 0.5
-    offsetY = display.contentCenterY - designHeight * 0.5
-  end
-  return offsetX, offsetY
-end
-
---- Populate `options.xBounds` / `options.yBounds` from a boundaries table.
--- @param options   table to mutate (may already have other keys)
--- @param boundaries  table with fields xMin, xMax, yMin, yMax (design-space)
--- @return options
-function M.applyBoundsOptions(options, boundaries)
-  local offsetX, offsetY = editorOffset()
-  if boundaries.xMin then
-    options.xBounds = { boundaries.xMin + offsetX, boundaries.xMax + offsetX }
-  end
-  if boundaries.yMin then
-    options.yBounds = { boundaries.yMin + offsetY, boundaries.yMax + offsetY }
-  end
-  return options
-end
-
---- Draw a red debug rectangle representing the boundary in screen space.
--- Only draws when kwikGlobal.editor is truthy and both axes are present.
--- @param boundaries  table with fields xMin, xMax, yMin, yMax (design-space)
--- @return displayGroup or nil
-function M.drawDebugBoundsRect(boundaries)
-  if not (kwikGlobal and kwikGlobal.editor
-      and boundaries.xMin and boundaries.yMin) then
-    return nil
-  end
-  local editorScale = (kwikGlobal.scale or 1)
-  local designWidth  = 480 * editorScale
-  local designHeight = 320 * editorScale
-  if display.contentHeight > display.contentWidth then
-    designWidth  = 320 * editorScale
-    designHeight = 480 * editorScale
-  end
-  local offsetX = display.contentCenterX - designWidth  * 0.5
-  local offsetY = display.contentCenterY - designHeight * 0.5
-  local xMin = boundaries.xMin * editorScale + offsetX
-  local xMax = boundaries.xMax * editorScale + offsetX
-  local yMin = boundaries.yMin * editorScale + offsetY
-  local yMax = boundaries.yMax * editorScale + offsetY
-  local debugGroup = display.newGroup()
-  local top    = display.newLine(xMin, yMin, xMax, yMin)
-  local bottom = display.newLine(xMin, yMax, xMax, yMax)
-  local left   = display.newLine(xMin, yMin, xMin, yMax)
-  local right  = display.newLine(xMax, yMin, xMax, yMax)
-  for _, line in ipairs({ top, bottom, left, right }) do
-    line:setStrokeColor(1, 0, 0, 0.8)
-    line.strokeWidth = 2
-    debugGroup:insert(line)
-  end
-  return debugGroup
-end
+M.applyBoundsOptions    = util.applyBoundsOptions
+M.contentToDesignBounds = util.contentToDesignBounds
+M.drawDebugBoundsRect   = util.drawDebugBoundsRect
 
 -- ---------------------------------------------------------------------------
 --
