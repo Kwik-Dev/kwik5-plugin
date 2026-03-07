@@ -211,7 +211,7 @@ function M:create(UI)
       sentenceDir  = self.textProps.sentenceDir,
       channel      = self.audioProps.channel,
       backgroundRectAlpha = self.properties.backgroundRectColor[4],
-      backgroundRectColor = self.properties.backgroundRectColor or {1,1,1},
+      backgroundRectColor = self.properties.backgroundRectColor ,
       lang         = lang
   }
 
