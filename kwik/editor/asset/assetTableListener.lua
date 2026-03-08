@@ -56,13 +56,15 @@ function M:iconsHandler(event, class, tool)
       end
       lastTool = tool
       lastClass = class
+      local isUpdatingAsset = self.classProps ~= nil and self.classProps.activeProp ~= nil
+      print("[TRACE][asset.iconsHandler]", "tool", tool, "class", class, "selected", self.selection.asset and self.selection.asset.name or "nil", "path", self.selection.asset and self.selection.asset.path or "nil", "isUpdatingAsset", tostring(isUpdatingAsset), "activeProp", self.classProps and tostring(self.classProps.activeProp) or "nil")
       --
       self.UI.scene.app:dispatchEvent {
         name = "editor.selector."..tool,
         UI = self.UI,
         class = class,
         asset = self.selection.asset,
-        isUpdatingAsset = true,
+        isUpdatingAsset = isUpdatingAsset,
         isNew = (name ~= "trash-icon"),
         isDelete = (name == "trash-icon")
       }
@@ -105,6 +107,7 @@ end
 
 function M:touchHandler(target, event)
   if event.phase == "began" or event.phase == "moved" then  return end
+  print("[TRACE][asset.touchHandler]", "target", target and target.text or "nil", "class", target and target.class or "nil", "assetName", target and target.asset and target.asset.name or "nil", "assetPath", target and target.asset and target.asset.path or "nil", "hasClassProps", tostring(self.classProps ~= nil))
   layerTableCommands.clearSelections(self, "asset")
   -- print(self.controlDown)
   if self:isAltDown() then
@@ -118,22 +121,8 @@ function M:touchHandler(target, event)
     print("target.text", target.text)
     self.classProps:setActiveProp(target.text)
   else
-    if layerTableCommands.singleSelection(self, target) then
-      -- TBI
-      -- dispatchEvent to the class editor
-      if target.class then
-        -- print(target.class)
-        -- printKeys(self.selection.asset)
-        self.UI.scene.app:dispatchEvent {
-          name = "editor.selector."..getClassModule(target.class),
-          UI = self.UI,
-          class = target.class,
-          asset = self.selection.asset,
-          isUpdatingAsset = false,
-          isNew = (name ~= "trash-icon"),
-          isDelete = (name == "trash-icon")
-        }
-      end
+    if layerTableCommands.singleSelection(self, target, true) then
+      -- Keep the asset selected only. Creating a new replacement is handled by the asset icon.
     end
   end
   return true

@@ -4,9 +4,7 @@ local parent,  root = newModule(current)
 --
 local AtoBbutton    = require(parent.."AtoBbutton")
 local selectbox      = require(kwikGlobal.ROOT.."editor.parts.selectbox")
--- local classProps    = require(root.."parts.classProps")
---
-local classProps    = require(kwikGlobal.ROOT.."editor.parts.baseProps").new({width=50})
+local classProps    = require(kwikGlobal.ROOT.."editor.parts.classProps")
 --
 local pointABbox    = require(parent.."pointABbox")
 local actionbox = require(kwikGlobal.ROOT.."editor.parts.linkbox").new()
@@ -29,6 +27,7 @@ function M:init(UI)
   classProps   : init(UI, self.x + self.width*1.5 + 2, self.y,  self.width, self.height)
   classProps.model = model.props
   classProps.type  = current
+  print("[TRACE][replacement.particles.init]", "classProps", classProps.name, "type", classProps.type, "hasOnTapTarget", tostring(classProps.onTapLayerSet and classProps.onTapLayerSet["_target"]))
 
   --
   pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)

@@ -23,6 +23,9 @@ function M:setHandler(UI, prop, obj)
     end
   end
   currentClass = tostring(currentClass or ""):lower()
+  if prop and prop.name == "_target" then
+    print("[TRACE][classProps.setHandler]", "prop", prop.name, "self.class", tostring(self.class), "currentClass", currentClass, "type", tostring(self.type), "hasLayerTap", tostring(self.onTapLayerSet[prop.name]))
+  end
   if prop and self.onTapPosXYSet[prop.name] then
     if PosXY_Class[currentClass] then
       return baseSetHandler(self, UI, prop, obj)
@@ -40,7 +43,7 @@ function M:setActiveProp(layer, class, suffix)
   local value = layer
   local UI = self.UI
 
-  if class and class ~= "variable" then
+  if class and class ~= "variable" and not self.onTapLayerSet[name] then
     value = layer .. "_" .. class
     if suffix then
       value = layer .. "_" .. class..suffix
@@ -98,7 +101,7 @@ function M:setActiveProp(layer, class, suffix)
       if Layer_Class[self.activeProp] then
         return self.activeProp == class
       elseif self.onTapLayerSet[self.activeProp] then
-        return class == nil
+        return true
       end
     end
 

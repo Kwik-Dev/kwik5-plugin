@@ -417,6 +417,7 @@ function M.commandHandlerClass(layerTable, target, event)
         return -- notice!
       end
 
+      local classProps = layerTable.classProps or classProps
       if classProps:setActiveProp(layer, target.class, target.suffix) then
         layerTable:hide()
         print("@@@ fromActive.class", fromActive.class)

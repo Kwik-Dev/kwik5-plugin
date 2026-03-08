@@ -494,6 +494,7 @@ function M:load(book, page, layer, class, isNew, asset, _type, suffix)
   self.class = class
   self.suffix = suffix
   self.classProps.isNew = isNew
+  print("[TRACE][controller.load]", "tool", tostring(self.tool), "class", tostring(class), "layer", tostring(layer), "isNew", tostring(isNew), "assetName", asset and asset.name or "nil", "assetPath", asset and asset.path or "nil", "suffix", tostring(suffix))
 
   if isNew then
     -- local decoded = self:read(book, page, layer, class, isNew)
@@ -506,6 +507,7 @@ function M:load(book, page, layer, class, isNew, asset, _type, suffix)
     if asset then
       model = self:mergeAsset(decoded[1], asset)
     end
+    print("[TRACE][controller.load]", "afterMerge", "tool", tostring(self.tool), "class", tostring(class), "filename", model and model.properties and tostring(model.properties.filename) or "nil", "target", model and model.properties and tostring(model.properties.target) or "nil")
     --
     -- printKeys(model.properties)
     if class == "scroll" then

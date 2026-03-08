@@ -82,6 +82,7 @@ local command = function (params)
       end
       -- should we use name of UI.editor.editor.currentClass?
       -- timer.performWithDelay( 1000, function()
+      print("[TRACE][selectTool]", "class", tostring(params.class), "layer", tostring(UI.editor.currentLayer), "isNew", tostring(params.isNew), "isUpdatingAsset", tostring(params.isUpdatingAsset), "assetName", params.asset and params.asset.name or "nil", "assetPath", params.asset and params.asset.path or "nil", "tool", tool and tool.id or "nil")
       if params.isUpdatingAsset then
         -- print("isUpdatingAsset")
         tool.controller:updateAsset(params.classField, params.asset)

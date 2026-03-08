@@ -242,15 +242,56 @@ function M:setValue(decoded, index, template)
   end
 end
 
+local function getAssetFilename(className, asset)
+  if asset == nil then
+    return nil
+  end
+
+  if className == "sprite" then
+    return "sprites/" .. asset.name
+  elseif className == "particles" then
+    local path = asset.path or ""
+    if path == "" or path == "particles" then
+      return "particles/" .. asset.name
+    end
+    if path:find("^particles/") then
+      return path .. "/" .. asset.name
+    end
+    return "particles/" .. path .. "/" .. asset.name
+  end
+
+  return asset.name
+end
+
 function M:mergeAsset(model, asset)
   -- print("mergreAsset", asset.path, asset.name, #asset.links)
   if model.class == "sprite" then
-    model.properties.filename = "sprites/"..asset.name
+    model.properties.filename = getAssetFilename(model.class, asset)
+  elseif model.class == "particles" then
+    model.properties.filename = getAssetFilename(model.class, asset)
   elseif model.class == "video" then
     model.properties.url = asset.name
   end
   -- for k, v in pairs(model.properties) do print("", k,v) end
   return model
+end
+
+function M:updateAsset(text, asset)
+  if self.classProps and self.classProps.objs and self.classProps.activeProp then
+    local value = asset and asset.name or ""
+    if self.classProps.class == "particles" and self.classProps.activeProp == "_filename" then
+      value = getAssetFilename("particles", asset) or value
+    elseif self.classProps.class == "sprite" and self.classProps.activeProp == "_filename" then
+      value = getAssetFilename("sprite", asset) or value
+    end
+
+    for i, v in next, self.classProps.objs do
+      if v.text == self.classProps.activeProp then
+        v.field.text = value
+        return
+      end
+    end
+  end
 end
 
 return M

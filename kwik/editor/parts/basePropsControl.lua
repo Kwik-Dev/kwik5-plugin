@@ -143,8 +143,35 @@ end
 -- layer
 
 local function tapListenerLayer(event, classProps)
+  local UI = classProps and classProps.UI
+  print("[TRACE][basePropsControl.tapListenerLayer]", "prop", event and event.target and event.target.text or "nil", "activeProp", classProps and tostring(classProps.activeProp) or "nil", "self.class", classProps and tostring(classProps.class) or "nil", "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
   local selectors = require(parent .. "selectors")
+  local layerTable = require(parent .. "layerTable")
+  layerTable:setClassProps(classProps)
+
+  if layerTable.group or (UI and UI.editor and UI.editor.rootGroup and UI.editor.rootGroup.layerTable) then
+    layerTable:show()
+    if layerTable.group then
+      layerTable.group:toFront()
+    elseif UI and UI.editor and UI.editor.rootGroup and UI.editor.rootGroup.layerTable then
+      UI.editor.rootGroup.layerTable:toFront()
+    end
+    return
+  end
+
   selectors.componentSelector:onClick(true, "layerTable", true)
+
+  if UI and UI.editor and UI.editor.layerStore and UI.scene and UI.scene.model and UI.scene.model.components then
+    UI.editor.layerStore:set{
+      isActiveProp = true,
+      value = UI.scene.model.components.layers
+    }
+  end
+
+  if layerTable.group then
+    layerTable:show()
+    layerTable.group:toFront()
+  end
 end
 
 -- variable
