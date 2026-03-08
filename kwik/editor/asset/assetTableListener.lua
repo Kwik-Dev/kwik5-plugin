@@ -134,10 +134,138 @@ function M:touchHandler(target, event)
           isDelete = (name == "trash-icon")
         }
       end
+      -- Create preview for particles and video when not in update/create mode
+      local class = target.class
+      if class == "particles" then
+        self:createParticlesPreview(target.asset)
+      elseif class == "video" then
+        self:createVideoPreview(target.asset)
+      end
     end
   end
   return true
 end
+--
+function M:removePreview()
+  if self.previewObj then
+    pcall(function() self.previewObj:removeSelf() end)
+    self.previewObj = nil
+    print("[PREVIEW] preview removed")
+  end
+end
+
+function M:createParticlesPreview(asset)
+  self:removePreview()
+  local UI = self.UI
+  if not UI then return end
+  local currentLayerName = UI.editor and UI.editor.currentLayer
+  if not currentLayerName then
+    print("[PREVIEW] no currentLayer for particles preview")
+    return
+  end
+  local sceneGroup = UI.sceneGroup
+  local target = sceneGroup and sceneGroup[currentLayerName]
+  if not target then
+    print("[PREVIEW] target layer not found:", currentLayerName)
+    return
+  end
+  local assetName = asset.name
+  local assetPath = asset.path or ""
+  local filename
+  if assetPath == "" or assetPath == "particles" then
+    filename = "particles/" .. assetName
+  else
+    filename = assetPath .. "/" .. assetName
+  end
+  local emitterParams
+  if filename:find("%.json") then
+    local filePath = system.pathForFile("App/" .. UI.book .. "/assets/" .. filename, UI.props.systemDir)
+    local f = filePath and io.open(filePath, "r")
+    if not f then
+      print("[PREVIEW] cannot open json:", filename)
+      return
+    end
+    local fileData = f:read("*a")
+    f:close()
+    emitterParams = json.decode(fileData)
+  elseif filename:find("%.lua") then
+    local mod = "App." .. UI.book .. ".assets." .. filename:gsub("%.lua$", "")
+    mod = mod:gsub("/", ".")
+    -- force reload in case params changed
+    package.loaded[mod] = nil
+    local ok, result = pcall(require, mod)
+    if not ok then
+      print("[PREVIEW] cannot load lua:", mod, result)
+      return
+    end
+    emitterParams = result
+  end
+  if not emitterParams then
+    print("[PREVIEW] no emitterParams for:", filename)
+    return
+  end
+  local params = {}
+  for k, v in pairs(emitterParams) do params[k] = v end
+  if UI.props and UI.props.particleDir and params.textureFileName then
+    params.textureFileName = UI.props.particleDir .. params.textureFileName
+  end
+  local ok, obj = pcall(display.newEmitter, params, UI.props and UI.props.systemDir)
+  if ok and obj then
+    obj.x = target.x
+    obj.y = target.y
+    sceneGroup:insert(obj)
+    self.previewObj = obj
+    print("[PREVIEW] particles preview created at", obj.x, obj.y, "layer", currentLayerName)
+  else
+    print("[PREVIEW] failed to create emitter:", obj)
+  end
+end
+
+function M:createVideoPreview(asset)
+  self:removePreview()
+  local UI = self.UI
+  if not UI then return end
+  if UI.props and UI.props.turnOffNativeVideo then return end
+  local currentLayerName = UI.editor and UI.editor.currentLayer
+  if not currentLayerName then
+    print("[PREVIEW] no currentLayer for video preview")
+    return
+  end
+  local sceneGroup = UI.sceneGroup
+  local target = sceneGroup and sceneGroup[currentLayerName]
+  if not target then
+    print("[PREVIEW] target layer not found:", currentLayerName)
+    return
+  end
+  local gx, gy = target:localToContent(0, 0)
+  local w = (target.width or 100) / 4
+  local h = (target.height or 80) / 4
+  local ok, obj = pcall(native.newVideo, gx, gy, w, h)
+  if not ok or not obj then
+    print("[PREVIEW] failed to create native.newVideo:", obj)
+    return
+  end
+  local assetPath = asset.path or ""
+  local url = (assetPath ~= "") and (assetPath .. "/" .. asset.name) or asset.name
+  local isLocal = not url:find("^https?://")
+  if isLocal and UI.props and UI.props.videoDir then
+    local loadOk = pcall(function()
+      obj:load(UI.props.videoDir .. url, UI.props.systemDir)
+      obj:play()
+    end)
+    if not loadOk then
+      print("[PREVIEW] video load error:", url)
+    end
+  elseif not isLocal then
+    pcall(function()
+      obj:load(url, media.RemoteSource)
+      obj:play()
+    end)
+  end
+  self.previewObj = obj
+  print("[PREVIEW] video preview created at", gx, gy, "layer", currentLayerName)
+end
+
 --
 function M:storeListener(foo, fooValue, render)
   -- print("-------------------- storeListener ---------", fooValue.class)
