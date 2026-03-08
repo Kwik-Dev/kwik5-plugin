@@ -77,7 +77,7 @@ function M:createTable(name)
       option.x = self.x + self.width*colNum + 10
       option.y = self.y + self.height*rowNum
       option.text = k:sub(ePos+2)
-      local path = "assets/images/filters/"
+      local path = "lua_modules/kwiksher/resources/images/filters/"
       local obj = newText(option)
       if name =="composite" then
         obj:setFillColor(1,0,0)
