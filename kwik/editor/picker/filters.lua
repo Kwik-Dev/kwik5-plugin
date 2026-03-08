@@ -17,14 +17,28 @@ M.y = display.contentCenterY-200
 M.width = 80
 M.height = 40
 M.buttons = {"filter", "composite", "generator", "CANCEL"}
+M.buttonTopPadding = 12
+M.tableTopPadding = 44
 --
+function M:tapButton(event)
+  local buttonLabel = event.target.buttonLabel
+
+  if buttonLabel == "CANCEL" then
+    self:destroy()
+  else
+    self:createTable(buttonLabel)
+    self:show()
+  end
+end
+
 function M:create(UI)
   -- buttons
   self.buttonObjs = {}
+  self.buttonBackgroundObjs = {}
 
   for i, v in next, self.buttons do
     local _option = {}
-    _option.y = self.y -32
+    _option.y = self.y + self.buttonTopPadding
     _option.text = v
     local obj = display.newText(_option)
     obj:setFillColor(1,1,1)
@@ -33,14 +47,23 @@ function M:create(UI)
     else
       obj.x = self.x
     end
-    obj:addEventListener("tap", function(event)
-      if event.target.text == "CANCEL" then
-        self:destroy()
-      else
-        self:createTable(event.target.text)
-        self:show()
-      end
+
+    local bg = display.newRoundedRect(obj.x, obj.y, obj.width + 20, obj.height + 10, 6)
+    bg:setFillColor(0.15, 0.15, 0.15, 0.95)
+    bg.strokeWidth = 1
+    bg:setStrokeColor(0.45, 0.45, 0.45)
+    bg.buttonLabel = v
+    bg:addEventListener("tap", function(event)
+      self:tapButton(event)
     end)
+
+    obj.buttonLabel = v
+    obj:addEventListener("tap", function(event)
+      self:tapButton(event)
+    end)
+    obj:toFront()
+
+    self.buttonBackgroundObjs[#self.buttonBackgroundObjs + 1] = bg
     self.buttonObjs[#self.buttonObjs + 1 ] = obj
 
   end
@@ -75,7 +98,7 @@ function M:createTable(name)
       colNum = colNum % 4
       -- print(colNum)
       option.x = self.x + self.width*colNum + 10
-      option.y = self.y + self.height*rowNum
+      option.y = self.y + self.tableTopPadding + self.height*rowNum
       option.text = k:sub(ePos+2)
       local path = "assets/images/filters/"
       local obj = newText(option)
@@ -118,18 +141,23 @@ function M:show(UI)
 end
 
 function M:destroy(UI)
-  for i, obj in next, self.objs do
-    obj:removeEventListener("tap", self.tapHandler)
-    if obj.image1 then
-      obj.image1:removeSelf()
+  if self.objs then
+    for i, obj in next, self.objs do
+      obj:removeEventListener("tap", self.tapHandler)
+      if obj.image1 then
+        obj.image1:removeSelf()
+      end
+      if obj.image2 then
+        obj.image2:removeSelf()
+      end
+      obj:removeSelf()
     end
-    if obj.image2 then
-      obj.image2:removeSelf()
+    for i, obj in next, self.buttonObjs do
+      obj:removeSelf()
     end
-    obj:removeSelf()
-  end
-  for i, obj in next, self.buttonObjs do
-    obj:removeSelf()
+    for i, obj in next, self.buttonBackgroundObjs or {} do
+      obj:removeSelf()
+    end
   end
   self.objs = nil
 end

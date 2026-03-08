@@ -369,10 +369,28 @@ local function tapListenerReferencePoint(event)
   referencePoint:show()
 end
 
+local function placePickerLeftOfClassProps(event, picker, popupWidth, popupHeight, yOffset, fixedTop)
+  local target = event.target
+  local margin = 16
+  yOffset = yOffset or 24
+  local leftEdge = math.max(margin, (target.x or display.contentCenterX) - popupWidth - margin)
+  local topEdge
+
+  if fixedTop ~= nil then
+    topEdge = math.max(margin, math.min(fixedTop, display.contentHeight - popupHeight - margin))
+  else
+    topEdge = math.max(margin, math.min((target.y or display.contentCenterY) - yOffset, display.contentHeight - popupHeight - margin))
+  end
+
+  picker.x = leftEdge
+  picker.y = topEdge
+end
+
 
 local function tapListenerEasing(event)
   local easing = require(kwikGlobal.ROOT.."editor.picker.easing")
   local obj = event.target
+  placePickerLeftOfClassProps(event, easing, 320, 460)
   easing:create(UI)
   easing.listener = function(name)
     -- print(name)
@@ -385,6 +403,7 @@ end
 local function tapListenerFilters(event)
   local filters = require(kwikGlobal.ROOT.."editor.picker.filters")
   local obj = event.target
+  placePickerLeftOfClassProps(event, filters, 360, 320, 80, 16)
   filters:create(UI)
   filters.listener = function(name)
     -- print(name)
