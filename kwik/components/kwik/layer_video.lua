@@ -1,4 +1,6 @@
 local M = require(kwikGlobal.ROOT.."components.kwik.layer_base").new()
+local util = require(kwikGlobal.ROOT.."lib.util")
+
 --
 function M:isSingleton(layerName)
   for i = 1, #self.singleNames do
@@ -17,10 +19,6 @@ function M:create(UI)
   local layerProps = self.layerProps
   local obj
   --
-  -- because video is native object, it interfares with editor UI
-  --
-  if UI.props.turnOffNativeVideo then return end
-  --
   --
   local options = {}
   if layerProps.shapedWith then
@@ -35,6 +33,23 @@ function M:create(UI)
     options.height = layerProps.height/4
   end
 
+    --
+  -- because video is native object, it interfares with editor UI
+  --
+  if UI.props.turnOffNativeVideo then
+    print(" ----- KWIK EDITOR: native vide is turned off ---")
+    print(" ----- KWIK EDITOR: because video is native object, it interfares with editor UI ---")
+    print(" -----    you can eanble it by turnOffNativeVideo = false -----")
+    return
+  end
+  if props.isLocal then
+    -- check video file exists or not
+    local videoPath = system.pathForFile(UI.props.videoDir .. props.url, UI.props.systemDir)
+    if not util.isFile(videoPath) then
+        print ("ERROR: video file not found :", UI.props.videoDir .. props.url)
+        return
+    end
+  end
   --
   if self:isSingleton(layerName) then
     obj = sceneGroup[layerName]
@@ -44,20 +59,18 @@ function M:create(UI)
       obj.isLoaded = false
     end
   else
-    print(options.x, options.y, options.width, options.height)
     -- local circle = display.newCircle( options.mX, options.mY ,100 )
-  --  obj = native.newVideo(0, 0, 100, 100)
-   obj = native.newVideo(options.x, options.y, options.width, options.height)
+    --  obj = native.newVideo(0, 0, 100, 100)
+    obj = native.newVideo(options.x, options.y, options.width, options.height)
     -- print(obj.x, obj.y)
   end
 
+
   --
-  if self:isSingleton(layerName) then
+  if obj and self:isSingleton(layerName) then
     if not obj.isLoaded then
       if self.isLocal then
-        -- obj:load(UI.props.videoDir .. self.url, UI.props.systemDir)
-        print ("video obj load:", UI.props.videoDir .. self.url)
-        obj:load(UI.props.videoDir .. self.url, UI.props.systemDir)
+        obj:load(UI.props.videoDir .. props.url, UI.props.systemDir)
       else
         obj:load(props.url, media.RemoteSource)
       end
@@ -67,13 +80,15 @@ function M:create(UI)
       obj:pause()
     end
   else
-    if props.isLocal then
-      print(UI.props.videoDir .. props.url)
-      obj:load(UI.props.videoDir .. props.url, UI.props.systemDir)
-    else
-      obj:load(props.url, media.RemoteSource)
-    end
+      if props.isLocal then
+        -- print("isLocal")
+        obj:load(UI.props.videoDir .. props.url, UI.props.systemDir)
+      else
+        -- print("not isLocal")
+        obj:load(props.url, media.RemoteSource)
+      end
   end
+
   if props.autoPlay then
     -- print("@@@", UI.props.videoDir .. props.url, UI.props.systemDir)
     obj:play()
