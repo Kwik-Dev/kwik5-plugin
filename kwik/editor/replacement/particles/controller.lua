@@ -111,7 +111,7 @@ end
 function M:mergeAsset(model, asset)
   if model and model.properties and asset then
     model.properties.filename = getAssetFilename(asset)
-    print("[TRACE][replacement.particles.mergeAsset]", "assetName", asset.name, "assetPath", asset.path, "filename", tostring(model.properties.filename))
+    -- print("[TRACE][replacement.particles.mergeAsset]", "assetName", asset.name, "assetPath", asset.path, "filename", tostring(model.properties.filename))
   end
   return model
 end
@@ -119,11 +119,11 @@ end
 function M:updateAsset(text, asset)
   if classProps and classProps.objs and classProps.activeProp then
     local filename = getAssetFilename(asset) or asset.name
-    print("[TRACE][replacement.particles.updateAsset]", "activeProp", tostring(classProps.activeProp), "assetName", asset and asset.name or "nil", "assetPath", asset and asset.path or "nil", "filename", tostring(filename))
+    -- print("[TRACE][replacement.particles.updateAsset]", "activeProp", tostring(classProps.activeProp), "assetName", asset and asset.name or "nil", "assetPath", asset and asset.path or "nil", "filename", tostring(filename))
     for i, v in next, classProps.objs do
       if v.text == classProps.activeProp then
         v.field.text = filename
-        print("[TRACE][replacement.particles.updateAsset]", "updatedField", v.text, "value", tostring(v.field.text))
+        -- print("[TRACE][replacement.particles.updateAsset]", "updatedField", v.text, "value", tostring(v.field.text))
         return
       end
     end
@@ -145,7 +145,7 @@ function M:setValue(decoded, index, template)
   else
     selectbox:setTemplate(decoded)  -- "linear 1", "rotation 1" ...
     classProps:setValue(decoded.properties)
-    print("[TRACE][replacement.particles.setValue]", "template", tostring(template), "filename", decoded and decoded.properties and tostring(decoded.properties.filename) or "nil", "target", decoded and decoded.properties and tostring(decoded.properties.target) or "nil")
+    -- print("[TRACE][replacement.particles.setValue]", "template", tostring(template), "filename", decoded and decoded.properties and tostring(decoded.properties.filename) or "nil", "target", decoded and decoded.properties and tostring(decoded.properties.target) or "nil")
     -- -- breadcrumbs:setValue(decoded.breadcrumbs)
     pointABbox:setValue(decoded.from, decoded.to)
     actionbox:setValue({name="onComplete", value=decoded.actionName})

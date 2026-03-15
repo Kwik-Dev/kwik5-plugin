@@ -27,7 +27,7 @@ function M:init(UI)
   classProps   : init(UI, self.x + self.width*1.5 + 2, self.y,  self.width, self.height)
   classProps.model = model.props
   classProps.type  = current
-  print("[TRACE][replacement.particles.init]", "classProps", classProps.name, "type", classProps.type, "hasOnTapTarget", tostring(classProps.onTapLayerSet and classProps.onTapLayerSet["_target"]))
+  -- print("[TRACE][replacement.particles.init]", "classProps", classProps.name, "type", classProps.type, "hasOnTapTarget", tostring(classProps.onTapLayerSet and classProps.onTapLayerSet["_target"]))
 
   --
   pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)
