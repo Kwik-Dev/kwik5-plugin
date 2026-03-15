@@ -156,7 +156,7 @@ local function tapListenerLayer(event, classProps)
     elseif UI and UI.editor and UI.editor.rootGroup and UI.editor.rootGroup.layerTable then
       UI.editor.rootGroup.layerTable:toFront()
     end
-    return
+    --return
   end
 
   selectors.componentSelector:onClick(true, "layerTable", true)
