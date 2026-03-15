@@ -106,6 +106,20 @@ local function clearSelections(layerTable, current)
   isLastSelection = current
 end
 
+local function restoreHomePosition(layerTable)
+  local group = layerTable and layerTable.group
+  if not group then
+    return
+  end
+
+  local restoreX = group.homeX
+  local restoreY = group.homeY
+  if restoreX == nil then restoreX = group.oriX end
+  if restoreY == nil then restoreY = group.oriY end
+  if restoreX ~= nil then group.x = restoreX end
+  if restoreY ~= nil then group.y = restoreY end
+end
+
 local function multiSelections(layerTable, target)
   if not target.isSelected then
     layerTable.selections[#layerTable.selections + 1] = target
@@ -310,8 +324,7 @@ function M.commandHandler(layerTable, target, event)
         UI.editor.currentLayer = fromActive.layer
         UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
       --
@@ -326,8 +339,7 @@ function M.commandHandler(layerTable, target, event)
         UI.editor.currentLayer = fromActive.layer
         UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
     end
@@ -463,8 +475,7 @@ function M.commandHandlerClass(layerTable, target, event)
         UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
 
@@ -475,8 +486,7 @@ function M.commandHandlerClass(layerTable, target, event)
         UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
 
