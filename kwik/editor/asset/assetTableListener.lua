@@ -155,7 +155,6 @@ function M:removePreview()
   if self.previewObj then
     pcall(function() self.previewObj:removeSelf() end)
     self.previewObj = nil
-    print("[PREVIEW] preview removed")
   end
 end
 
@@ -165,13 +164,11 @@ function M:createParticlesPreview(asset)
   if not UI then return end
   local currentLayerName = UI.editor and UI.editor.currentLayer
   if not currentLayerName then
-    print("[PREVIEW] no currentLayer for particles preview")
     return
   end
   local sceneGroup = UI.sceneGroup
   local target = sceneGroup and sceneGroup[currentLayerName]
   if not target then
-    print("[PREVIEW] target layer not found:", currentLayerName)
     return
   end
   local assetName = asset.name
@@ -187,7 +184,6 @@ function M:createParticlesPreview(asset)
     local filePath = system.pathForFile("App/" .. UI.book .. "/assets/" .. filename, UI.props.systemDir)
     local f = filePath and io.open(filePath, "r")
     if not f then
-      print("[PREVIEW] cannot open json:", filename)
       return
     end
     local fileData = f:read("*a")
@@ -200,13 +196,11 @@ function M:createParticlesPreview(asset)
     package.loaded[mod] = nil
     local ok, result = pcall(require, mod)
     if not ok then
-      print("[PREVIEW] cannot load lua:", mod, result)
       return
     end
     emitterParams = result
   end
   if not emitterParams then
-    print("[PREVIEW] no emitterParams for:", filename)
     return
   end
   local params = {}
@@ -220,9 +214,7 @@ function M:createParticlesPreview(asset)
     obj.y = target.y
     sceneGroup:insert(obj)
     self.previewObj = obj
-    print("[PREVIEW] particles preview created at", obj.x, obj.y, "layer", currentLayerName)
   else
-    print("[PREVIEW] failed to create emitter:", obj)
   end
 end
 
@@ -239,7 +231,6 @@ function M:createVideoPreview(asset)
 
   -- If currentLayer is nil or empty, show video at top center
   if not currentLayerName or currentLayerName == "" then
-    print("[PREVIEW] no currentLayer, showing video at top center")
     gx = display.contentCenterX
     gy = 50  -- Top center (50 pixels from top)
     w = 200  -- Fixed width
@@ -247,7 +238,6 @@ function M:createVideoPreview(asset)
   else
     target = sceneGroup and sceneGroup[currentLayerName]
     if not target then
-      print("[PREVIEW] target layer not found:", currentLayerName)
       return
     end
 
@@ -258,7 +248,6 @@ function M:createVideoPreview(asset)
     else
       gx = target.x or display.contentCenterX
       gy = target.y or display.contentCenterY
-      print("[PREVIEW] localToContent is unavailable for:", currentLayerName)
     end
 
     w = (target.width or 100) / 4
@@ -267,15 +256,8 @@ function M:createVideoPreview(asset)
 
   local ok, obj = pcall(native.newVideo, gx, gy, w, h)
   if not ok or not obj then
-    print("[PREVIEW] failed to create native.newVideo:", obj)
     return
   end
-
-  -- Debug logging for path construction
-  print("[PREVIEW][DEBUG] asset.name:", asset.name)
-  print("[PREVIEW][DEBUG] asset.path:", asset.path)
-  print("[PREVIEW][DEBUG] UI.book:", UI.book)
-  print("[PREVIEW][DEBUG] UI.props.videoDir:", UI.props and UI.props.videoDir or "nil")
 
   local assetPath = asset.path or ""
   local relativePath = (assetPath ~= "") and (assetPath .. "/" .. asset.name) or asset.name
@@ -288,8 +270,6 @@ function M:createVideoPreview(asset)
     relativePath = relativePath:sub(#videoDir + 1)
   end
   relativePath = relativePath:gsub("^/+", "")
-
-  print("[PREVIEW][DEBUG] after stripping videoDir, relativePath:", relativePath)
 
   local isLocal = not relativePath:find("^https?://")
   if isLocal and UI.props and UI.props.videoDir then
@@ -307,12 +287,8 @@ function M:createVideoPreview(asset)
       loadPath = "App/" .. UI.book .. "/assets/" .. videoFolder .. "/" .. relativePath
     end
     local expected = loadPath
-    print("[PREVIEW][DEBUG] loadPath:", loadPath)
-    print("[PREVIEW][DEBUG] expected path:", expected)
     local resolved = system.pathForFile(expected, UI.props.systemDir)
-    print("[PREVIEW][DEBUG] resolved path:", resolved or "nil")
     if not resolved then
-      print("[PREVIEW] video file not found for preview:", expected)
       pcall(function() obj:removeSelf() end)
       return
     end
@@ -322,9 +298,6 @@ function M:createVideoPreview(asset)
       obj:load(loadPath, system.ResourceDirectory)
       obj:play()
     end)
-    if not loadOk then
-      print("[PREVIEW] video load error:", loadPath)
-    end
   elseif not isLocal then
     pcall(function()
       obj:load(relativePath, media.RemoteSource)
