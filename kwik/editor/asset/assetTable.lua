@@ -111,7 +111,8 @@ function M:create(UI)
     option.y = self.y
     for i = 1, #models do
       local asset = models[i]
-      if asset.path:len() > 0 and AudioSet[asset.path] then
+      -- Show full path for assets with a folder (videos, particles, etc.)
+      if asset.path and asset.path:len() > 0 then
         option.text =  asset.path .."/"..asset.name
       else
         option.text =  asset.name

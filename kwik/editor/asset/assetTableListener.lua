@@ -116,7 +116,12 @@ function M:touchHandler(target, event)
     layerTableCommands.multiSelections(self, target)
   elseif self.classProps then
     print("target.text", target.text)
-    self.classProps:setActiveProp(target.text)
+    -- Construct full path for video/audio assets
+    local value = target.text
+    if target.asset and target.asset.path and target.asset.path ~= "" then
+      value = target.asset.path .. "/" .. target.asset.name
+    end
+    self.classProps:setActiveProp(value)
   else
     if layerTableCommands.singleSelection(self, target) then
       -- TBI
@@ -227,38 +232,102 @@ function M:createVideoPreview(asset)
   if not UI then return end
   if UI.props and UI.props.turnOffNativeVideo then return end
   local currentLayerName = UI.editor and UI.editor.currentLayer
-  if not currentLayerName then
-    print("[PREVIEW] no currentLayer for video preview")
-    return
-  end
   local sceneGroup = UI.sceneGroup
-  local target = sceneGroup and sceneGroup[currentLayerName]
-  if not target then
-    print("[PREVIEW] target layer not found:", currentLayerName)
-    return
+
+  local gx, gy, w, h
+  local target
+
+  -- If currentLayer is nil or empty, show video at top center
+  if not currentLayerName or currentLayerName == "" then
+    print("[PREVIEW] no currentLayer, showing video at top center")
+    gx = display.contentCenterX
+    gy = 50  -- Top center (50 pixels from top)
+    w = 200  -- Fixed width
+    h = 150  -- Fixed height
+  else
+    target = sceneGroup and sceneGroup[currentLayerName]
+    if not target then
+      print("[PREVIEW] target layer not found:", currentLayerName)
+      return
+    end
+
+    if type(target.localToContent) == "function" then
+      gx, gy = target:localToContent(0, 0)
+    elseif target.parent and type(target.parent.localToContent) == "function" then
+      gx, gy = target.parent:localToContent(target.x or 0, target.y or 0)
+    else
+      gx = target.x or display.contentCenterX
+      gy = target.y or display.contentCenterY
+      print("[PREVIEW] localToContent is unavailable for:", currentLayerName)
+    end
+
+    w = (target.width or 100) / 4
+    h = (target.height or 80) / 4
   end
-  local gx, gy = target:localToContent(0, 0)
-  local w = (target.width or 100) / 4
-  local h = (target.height or 80) / 4
+
   local ok, obj = pcall(native.newVideo, gx, gy, w, h)
   if not ok or not obj then
     print("[PREVIEW] failed to create native.newVideo:", obj)
     return
   end
+
+  -- Debug logging for path construction
+  print("[PREVIEW][DEBUG] asset.name:", asset.name)
+  print("[PREVIEW][DEBUG] asset.path:", asset.path)
+  print("[PREVIEW][DEBUG] UI.book:", UI.book)
+  print("[PREVIEW][DEBUG] UI.props.videoDir:", UI.props and UI.props.videoDir or "nil")
+
   local assetPath = asset.path or ""
-  local url = (assetPath ~= "") and (assetPath .. "/" .. asset.name) or asset.name
-  local isLocal = not url:find("^https?://")
+  local relativePath = (assetPath ~= "") and (assetPath .. "/" .. asset.name) or asset.name
+  local videoDir = UI.props and UI.props.videoDir or ""
+  if videoDir ~= "" and videoDir:sub(-1) ~= "/" then
+    videoDir = videoDir .. "/"
+  end
+  -- Strip videoDir from relativePath if present
+  if videoDir ~= "" and relativePath:sub(1, #videoDir) == videoDir then
+    relativePath = relativePath:sub(#videoDir + 1)
+  end
+  relativePath = relativePath:gsub("^/+", "")
+
+  print("[PREVIEW][DEBUG] after stripping videoDir, relativePath:", relativePath)
+
+  local isLocal = not relativePath:find("^https?://")
   if isLocal and UI.props and UI.props.videoDir then
+    -- The canonical path is relativePath (asset.path + "/" + asset.name)
+    -- For obj:load(), we need a path relative to UI.props.systemDir
+    -- The path should include "App/<book>/assets/" prefix since that's where files are stored
+    -- Note: asset.path is relative to assets folder, so we need to prepend the video folder
+    local loadPath = "App/" .. UI.book .. "/assets/" .. relativePath
+    -- If asset.path doesn't start with "videos/", prepend it (since videoDir is "videos/")
+    -- Also handle the case where asset.path is empty (file is directly in videos folder)
+    if assetPath ~= "" and not assetPath:find("^videos/") or assetPath == "" then
+      -- Extract the video folder name from videoDir (e.g., "videos" from "App/replacement/assets/videos/")
+      local videoFolder = videoDir:gsub("App/" .. UI.book .. "/assets/", "")
+      videoFolder = videoFolder:gsub("/$", "")
+      loadPath = "App/" .. UI.book .. "/assets/" .. videoFolder .. "/" .. relativePath
+    end
+    local expected = loadPath
+    print("[PREVIEW][DEBUG] loadPath:", loadPath)
+    print("[PREVIEW][DEBUG] expected path:", expected)
+    local resolved = system.pathForFile(expected, UI.props.systemDir)
+    print("[PREVIEW][DEBUG] resolved path:", resolved or "nil")
+    if not resolved then
+      print("[PREVIEW] video file not found for preview:", expected)
+      pcall(function() obj:removeSelf() end)
+      return
+    end
+    -- Use relative path with system.ResourceDirectory as base for obj:load()
+    -- This is the correct way to load files from the resource directory
     local loadOk = pcall(function()
-      obj:load(UI.props.videoDir .. url, UI.props.systemDir)
+      obj:load(loadPath, system.ResourceDirectory)
       obj:play()
     end)
     if not loadOk then
-      print("[PREVIEW] video load error:", url)
+      print("[PREVIEW] video load error:", loadPath)
     end
   elseif not isLocal then
     pcall(function()
-      obj:load(url, media.RemoteSource)
+      obj:load(relativePath, media.RemoteSource)
       obj:play()
     end)
   end

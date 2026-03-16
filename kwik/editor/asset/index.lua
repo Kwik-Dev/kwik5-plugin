@@ -83,7 +83,7 @@ function controller:save(book, page, class, name, model)
   return dst
 end
 
-local function readAsset(path, folder, map, parent)
+local function readAsset(path, folder, map, parent, videoDir)
   -- print(path.."/"..folder)
   local entries = {}
   local success = lfs.chdir( path.."/"..folder )
@@ -91,7 +91,7 @@ local function readAsset(path, folder, map, parent)
     for file in lfs.dir( path.."/"..folder ) do
       if util.isDir(file) and file~="." and file~=".."  then
         -- print("", "@Found dir " .. file )
-        local children = readAsset(path.."/"..folder, file, map, folder)
+        local children = readAsset(path.."/"..folder, file, map, folder, videoDir)
         for i=1, #children do
           entries[#entries + 1] = children[i]
         end
@@ -99,15 +99,35 @@ local function readAsset(path, folder, map, parent)
         and file:sub(1, 1) ~="." then
         local mapEntry = map[file]
         if mapEntry == nil then
+          local v
           if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
+            v = folder
           else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v, links={}}
+            v = parent.."/"..folder
           end
+          -- Strip videoDir from path if present
+          if videoDir and v:find("^"..videoDir.."/") then
+            v = v:sub(#videoDir + 2)
+          elseif videoDir and v == videoDir then
+            v = ""
+          end
+          entries[#entries + 1] = {name=file, path=v, links={}}
         else
           mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
+          -- Update path based on actual file location, not the old path from map
+          local v
+          if parent==nil then
+            v = folder
+          else
+            v = parent.."/"..folder
+          end
+          -- Strip videoDir from path if present
+          if videoDir and v:find("^"..videoDir.."/") then
+            v = v:sub(#videoDir + 2)
+          elseif videoDir and v == videoDir then
+            v = ""
+          end
+          entries[#entries + 1] = {name=mapEntry.name, path=v, links=mapEntry.links}
         end
       end
     end
@@ -116,7 +136,7 @@ local function readAsset(path, folder, map, parent)
   return entries
 end
 
-local function readAssetAudio(path, folder, map, parent)
+local function readAssetAudio(path, folder, map, parent, videoDir)
   -- print(path.."/"..folder)
   local entries = {}
   local success = lfs.chdir( path.."/"..folder )
@@ -124,7 +144,7 @@ local function readAssetAudio(path, folder, map, parent)
     for file in lfs.dir( path.."/"..folder ) do
       if util.isDir(file) and file~="." and file~=".."  then
         -- print("", "@Found dir " .. file )
-        local children = readAssetAudio(path.."/"..folder, file, map, folder)
+        local children = readAssetAudio(path.."/"..folder, file, map, folder, videoDir)
         for i=1, #children do
           entries[#entries + 1] = children[i]
         end
@@ -132,15 +152,35 @@ local function readAssetAudio(path, folder, map, parent)
         and file:sub(1, 1) ~="." then
         local mapEntry = map[file]
         if mapEntry == nil then
+          local v
           if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
+            v = folder
           else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v:gsub("audios/",""), links={}}
+            v = parent.."/"..folder
           end
+          -- Strip videoDir from path if present
+          if videoDir and v:find("^"..videoDir.."/") then
+            v = v:sub(#videoDir + 2)
+          elseif videoDir and v == videoDir then
+            v = ""
+          end
+          entries[#entries + 1] = {name=file, path=v:gsub("audios/",""), links={}}
         else
           mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
+          -- Update path based on actual file location, not the old path from map
+          local v
+          if parent==nil then
+            v = folder
+          else
+            v = parent.."/"..folder
+          end
+          -- Strip videoDir from path if present
+          if videoDir and v:find("^"..videoDir.."/") then
+            v = v:sub(#videoDir + 2)
+          elseif videoDir and v == videoDir then
+            v = ""
+          end
+          entries[#entries + 1] = {name=mapEntry.name, path=v:gsub("audios/",""), links=mapEntry.links}
         end
       end
     end
@@ -149,7 +189,7 @@ local function readAssetAudio(path, folder, map, parent)
   return entries
 end
 
-local function readAssetParticles(path, folder, map, parent)
+local function readAssetParticles(path, folder, map, parent, videoDir)
   -- print(path.."/"..folder)
   local entries = {}
   local success = lfs.chdir( path.."/"..folder )
@@ -157,22 +197,42 @@ local function readAssetParticles(path, folder, map, parent)
     for file in lfs.dir( path.."/"..folder ) do
       if util.isDir(file) and file~="." and file~=".."  then
         -- print("", "@Found dir " .. file )
-        local children = readAssetParticles(path.."/"..folder, file, map, folder)
+        local children = readAssetParticles(path.."/"..folder, file, map, folder, videoDir)
         for i=1, #children do
           entries[#entries + 1] = children[i]
         end
       elseif file~="." and file~=".."  and file:find(".lua") or file:find(".json") and file:sub(1, 1) ~="." then
         local mapEntry = map[file]
         if mapEntry == nil then
+          local v
           if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
+            v = folder
           else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v:gsub("particles/",""), links={}}
+            v = parent.."/"..folder
           end
+          -- Strip videoDir from path if present
+          if videoDir and v:find("^"..videoDir.."/") then
+            v = v:sub(#videoDir + 2)
+          elseif videoDir and v == videoDir then
+            v = ""
+          end
+          entries[#entries + 1] = {name=file, path=v:gsub("particles/",""), links={}}
         else
           mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
+          -- Update path based on actual file location, not the old path from map
+          local v
+          if parent==nil then
+            v = folder
+          else
+            v = parent.."/"..folder
+          end
+          -- Strip videoDir from path if present
+          if videoDir and v:find("^"..videoDir.."/") then
+            v = v:sub(#videoDir + 2)
+          elseif videoDir and v == videoDir then
+            v = ""
+          end
+          entries[#entries + 1] = {name=mapEntry.name, path=v:gsub("particles/",""), links=mapEntry.links}
         end
       end
     end
@@ -181,9 +241,19 @@ local function readAssetParticles(path, folder, map, parent)
   return entries
 end
 
-function controller:read(book, _model)
+function controller:read(book, _model, UI)
   -- print("read assets.model in ", book)
   local assets = {audios={}}
+  local videoDir = UI and UI.props and UI.props.videoDir or ""
+  -- Compute relative videoDir from assets folder (e.g., "App/replacement/assets/videos/" -> "videos")
+  if videoDir ~= "" then
+    -- Remove "App/" prefix and "/assets" suffix to get relative path
+    videoDir = videoDir:gsub("^App/" .. book .. "/assets/", "")
+    -- Remove trailing slash if present
+    if videoDir:sub(-1) == "/" then
+      videoDir = videoDir:sub(1, -2)
+    end
+  end
 
   -- Safely load or create the asset model with proper error handling
   local model
@@ -256,11 +326,11 @@ return M
 			if util.isDir(folder) and folder~="." and folder~=".."  then
 				-- print( "Found dir " .. folder )
         if folder == "particles" then
-          assets[folder] = readAssetParticles(path, folder, map)
+          assets[folder] = readAssetParticles(path, folder, map, nil, videoDir)
         elseif folder == "audios" then
-          assets[folder] = readAssetAudio(path, folder, map)
+          assets[folder] = readAssetAudio(path, folder, map, nil, videoDir)
         else
-          assets[folder] = readAsset(path, folder, map)
+          assets[folder] = readAsset(path, folder, map, nil, videoDir)
         end
 			end
 		end
