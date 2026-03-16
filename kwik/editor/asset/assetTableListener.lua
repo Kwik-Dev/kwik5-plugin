@@ -107,18 +107,14 @@ end
 
 function M:touchHandler(target, event)
   if event.phase == "began" or event.phase == "moved" then  return end
-  print("[TRACE][asset.touchHandler]", "target", target and target.text or "nil", "class", target and target.class or "nil", "assetName", target and target.asset and target.asset.name or "nil", "assetPath", target and target.asset and target.asset.path or "nil", "hasClassProps", tostring(self.classProps ~= nil))
   layerTableCommands.clearSelections(self, "asset")
   -- print(self.controlDown)
   if self:isAltDown() then
     if layerTableCommands.showLayerProps(self, target) then
-      print("---- none for assets ------?")
     end
   elseif self:isControlDown() then -- mutli selections
-    print("multi", #self.selections)
     layerTableCommands.multiSelections(self, target)
   elseif self.classProps then
-    print("target.text", target.text)
     self.classProps:setActiveProp(target.text)
   else
     if layerTableCommands.singleSelection(self, target, true) then
