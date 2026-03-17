@@ -312,7 +312,7 @@ function M:resetGotoLastSelection()
         print("Failed to remove file:", reason)
       end
     else
-      print("File does not exist, nothing to remove")
+      print("Warning GotoLastSelection: File does not exist")
     end
   end
 end

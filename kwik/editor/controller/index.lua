@@ -241,6 +241,18 @@ function M:renderAssets(book, page, layer, classFolder, class, model)
     UI.editor.assets = require(kwikGlobal.ROOT.."editor.asset.index").controller:updateAsset(book, page, layer, classFolder, class, model,  UI.editor.assets )
   end
   util.saveLua(tmplt, dst, UI.editor.assets )
+
+  -- Keep the App Support assets cache in sync so controller:read() fast-path
+  -- returns fresh link data even when asset folder mtimes have not changed.
+  local cachePath = system.pathForFile("kwik_assets_"..book..".json", system.ApplicationSupportDirectory)
+  if cachePath then
+    local file = io.open(cachePath, "w")
+    if file then
+      file:write(json.encode(UI.editor.assets))
+      file:close()
+    end
+  end
+
   return dst
 end
 
