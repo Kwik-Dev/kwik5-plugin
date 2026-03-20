@@ -124,7 +124,7 @@ function M:create(UI)
         props.page  = self.contextMenuOptions.page
         props.audio = self.contextMenuOptions.audio
         props.group  = self.contextMenuOptions.group
-        props.type = self.contextMenuOptions.type -- for audio only
+        props.subclass = self.contextMenuOptions.subclass -- for audio only
         props.selections = self.contextMenuOptions.selections -- for audio, group, timer etc
         props.target     = self.contextMenuOptions.target
 
