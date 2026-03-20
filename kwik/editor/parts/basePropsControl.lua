@@ -415,7 +415,17 @@ end
 
 local function tapListenerAction(event)
   local buttonContext = require(kwikGlobal.ROOT.."editor.parts.buttonContext")
-  buttonContext:showContextMenu(event.x - 20, event.y, event.actionbox) -- actionbox
+  local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
+
+  local target = event and event.target
+  local posX, posY
+  if target then
+    -- posX, posY = editorUtil.getActionContextMenuPosition(target, event)
+    posX, posY = editorUtil.getLayerContextMenuPosition(target, event, buttons)
+  else
+    posX, posY = (event and event.x or display.contentCenterX), (event and event.y or display.contentCenterY)
+  end
+  buttonContext:showContextMenu(posX, posY, event.actionbox) -- actionbox
   -- print("action tap listener")
   -- actionEditor:showActionTable(event.actionbox, event.isNew)
   -- local function mouseHandler(event)
