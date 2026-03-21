@@ -11,7 +11,7 @@ local model = {
     {name="isAfter", value=false},
     {name="isLocal", value=true},
     {name="isSave",  value=true},
-    {name="class",    value="string"},
+    {name="valueType",    value="string"},
     {name="value",   value=""},
   }
 }

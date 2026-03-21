@@ -131,26 +131,38 @@ function M:create(UI)
         end
       --]]
       if entry.name == "_target" then
-        M.activeProp = entry.name
         -- print("commandbox.command", commandbox.command)
         if basePropsControl.CommandForTapSet[commandbox.command] then
-          obj:addEventListener("tap", function(event) basePropsControl.handler[commandbox.command](event) end)
+          obj:addEventListener("tap", function(event)
+            M.activeProp = entry.name
+            basePropsControl.handler[commandbox.command](event)
+           end)
         else -- layer
-          obj:addEventListener("tap", function(event) basePropsControl.handler.layer(event) end)
+          obj:addEventListener("tap", function(event)
+            M.activeProp = entry.name
+            basePropsControl.handler.layer(event)
+          end)
         end
       elseif entry.name == "pageName" then -- this is gotoScene, command: "page.pageName"
         -- M.activeProp = entry.name
-        print("commandbox.command", commandbox.command)
+        -- print("commandbox.command", commandbox.command)
         obj:addEventListener("tap", function(event)
           M.activeProp = event.target.text
           basePropsControl.handler["pageName"](event)
         end)
       elseif entry.name == "effect" then -- this is gotoScene, command: "page.effect"
         -- M.activeProp = entry.name
-        print("commandbox.command", commandbox.command)
+        -- print("commandbox.command", commandbox.command)
         obj:addEventListener("tap", function(event)
           M.activeProp = event.target.text
           basePropsControl.handler["pageEffect"](event)
+        end)
+      elseif entry.name == "valueType" then -- this is gotoScene, command: "page.effect"
+        -- M.activeProp = entry.name
+        -- print("commandbox.command", commandbox.command)
+        obj:addEventListener("tap", function(event)
+          M.activeProp = event.target.text
+          basePropsControl.handler["valueType"](event)
         end)
       elseif entry.name == "alpha" then
         alphaObj = obj

@@ -45,6 +45,7 @@ local command = function (params)
     type = commandClass
     --
     if commandModel[commandClass] == nil then
+      print("Error model not found by commandClass:", commandClass)
       return
     end
 
@@ -75,7 +76,6 @@ local command = function (params)
     --commandbox.selectedObj.text  = out[2]
 
     for k, v in pairs(commandClass.params) do
-      -- print("", k, v)
       local prop = {name=k, value=v}
       properties[#properties+1] = prop
     end
@@ -90,7 +90,6 @@ local command = function (params)
   actionCommandButtons:show()
 
   UI.editor.viewStore.commandView:toFront()
-
 end
 --
 local instance = AC.new(command)

@@ -167,15 +167,20 @@ function M:commandHandler(eventObj, event)
       -- target.isSelected = true
       if target.variable then
         -- print(target.variable)
+        -- print("fromActive.class:", fromActive.class)
 
-        if fromActive.class == "button" then -- this means button > onTap > acton > editVar or if, elseif
+        if fromActive.class == "button"
+          or (fromActive.class == "" and self.isActiveProp) -- from new/edit action
+        then -- this means button > onTap > acton > editVar or if, elseif
           local actionCommandPropsTable = require(kwikGlobal.ROOT.."editor.action.actionCommandPropsTable")
            if actionCommandPropsTable:setActiveProp(target.variable) then  -- setActiveProps(layer, class) class is set nil here
             self:hide()
-            UI.editor.currentClass = fromActive.class
-            UI.editor.currentLayer = fromActive.layer
-            UI.editor.currentLayerSuffix = fromActive.suffix
-            UI.editor.selections = fromActive.selections
+            if fromActive.class then
+              UI.editor.currentClass = fromActive.class
+              UI.editor.currentLayer = fromActive.layer
+              UI.editor.currentLayerSuffix = fromActive.suffix
+              UI.editor.selections = fromActive.selections
+            end
             -- print("@@@@", UI.editor.currentLayer, UI.editor.currentClass)
           end
         else
@@ -336,6 +341,7 @@ function M:create(UI)
           self.selection.rect:setStrokeColor(0,1,0)
           self.selection.rect.strokeWidth = 1
         end
+        return true
       end
       obj:addEventListener("touch", obj)
       obj:addEventListener("mouse", function(event)
@@ -390,6 +396,7 @@ function M:create(UI)
       else
         self:hide()
       end
+      self.isActiveProp = fooValue.isActiveProp
     end
   )
 end
