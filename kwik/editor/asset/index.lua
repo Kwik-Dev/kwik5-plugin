@@ -2,6 +2,7 @@ local current = ...
 local parent,root = newModule(current)
 local util = require(kwikGlobal.ROOT.."editor.util")
 local json = require("json")
+local assetHelper = require(parent.."assetHelper")
 --
 local model = {
   id ="asset",
@@ -83,201 +84,26 @@ function controller:save(book, page, class, name, model)
   return dst
 end
 
-local function readAsset(path, folder, map, parent)
-  -- print(path.."/"..folder)
-  local entries = {}
-  local success = lfs.chdir( path.."/"..folder )
-  if success then
-    for file in lfs.dir( path.."/"..folder ) do
-      if util.isDir(file) and file~="." and file~=".."  then
-        -- print("", "@Found dir " .. file )
-        local children = readAsset(path.."/"..folder, file, map, folder)
-        for i=1, #children do
-          entries[#entries + 1] = children[i]
-        end
-      elseif file~="." and file~=".."  and file:find(".lua")  ==  nil and file:find("@") == nil and file:find(".json")  ==  nil
-        and file:sub(1, 1) ~="." then
-        local mapEntry = map[file]
-        if mapEntry == nil then
-          if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
-          else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v, links={}}
-          end
-        else
-          mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
-        end
-      end
-    end
-    lfs.chdir( path )
+function controller:read(book, _model, UI)
+  print("read assets.model in ", book, _model)
+
+  local videoDir       = assetHelper.resolveVideoDir(book, UI)
+  local assetsRootPath = system.pathForFile("App/"..book.."/assets", system.ResourceDirectory)
+
+  -- Fast path: return cached assets when no subfolder mtime changed.
+  local cachedAssets, mtimesOrMap = assetHelper.loadCachedAssets(book, assetsRootPath)
+  if cachedAssets then
+    return cachedAssets, mtimesOrMap  -- mtimesOrMap is the map in the hit case
   end
-  return entries
-end
+  local currentMtimes = mtimesOrMap  -- miss case: snapshot for later save
 
-local function readAssetAudio(path, folder, map, parent)
-  -- print(path.."/"..folder)
-  local entries = {}
-  local success = lfs.chdir( path.."/"..folder )
-  if success then
-    for file in lfs.dir( path.."/"..folder ) do
-      if util.isDir(file) and file~="." and file~=".."  then
-        -- print("", "@Found dir " .. file )
-        local children = readAssetAudio(path.."/"..folder, file, map, folder)
-        for i=1, #children do
-          entries[#entries + 1] = children[i]
-        end
-      elseif file~="." and file~=".."  and file:find(".lua")  ==  nil and file:find("@") == nil and file:find(".json")  ==  nil
-        and file:sub(1, 1) ~="." then
-        local mapEntry = map[file]
-        if mapEntry == nil then
-          if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
-          else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v:gsub("audios/",""), links={}}
-          end
-        else
-          mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
-        end
-      end
-    end
-    lfs.chdir( path )
-  end
-  return entries
-end
+  -- Slow path: full filesystem scan.
+  local model  = assetHelper.loadAssetModel(book, _model)
+  local map    = assetHelper.buildMap(model)
+  local assets = assetHelper.scanAssetFolders(book, map, videoDir)
+  assetHelper.splitAudios(assets)
+  assetHelper.saveAssetCache(book, assetsRootPath, currentMtimes, assets)
 
-local function readAssetParticles(path, folder, map, parent)
-  -- print(path.."/"..folder)
-  local entries = {}
-  local success = lfs.chdir( path.."/"..folder )
-  if success then
-    for file in lfs.dir( path.."/"..folder ) do
-      if util.isDir(file) and file~="." and file~=".."  then
-        -- print("", "@Found dir " .. file )
-        local children = readAssetParticles(path.."/"..folder, file, map, folder)
-        for i=1, #children do
-          entries[#entries + 1] = children[i]
-        end
-      elseif file~="." and file~=".."  and file:find(".lua") or file:find(".json") and file:sub(1, 1) ~="." then
-        local mapEntry = map[file]
-        if mapEntry == nil then
-          if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
-          else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v:gsub("particles/",""), links={}}
-          end
-        else
-          mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
-        end
-      end
-    end
-    lfs.chdir( path )
-  end
-  return entries
-end
-
-function controller:read(book, _model)
-  -- print("read assets.model in ", book)
-  local assets = {audios={}}
-
-  -- Safely load or create the asset model with proper error handling
-  local model
-  if _model then
-    model = _model
-  else
-    local modelPath = "App." .. book .. ".assets.model"
-    local success, loadedModel = pcall(require, modelPath)
-
-    if success then
-      model = loadedModel
-    else
-      -- Create default model structure if missing
-      model = {
-        audios = {},
-        sprites = {},
-        videos = {},
-        particles = {},
-        images = {},
-        www = {}
-      }
-
-      -- Ensure assets directory exists and create model.lua if possible
-      local assetsPath = system.pathForFile("App/" .. book .. "/assets", system.ResourceDirectory)
-      if assetsPath then
-        -- Try to create the directory
-        local success, err = pcall(lfs.mkdir, assetsPath)
-        if not success then
-          -- Directory might already exist, continue
-        end
-
-        -- Create model.lua file with default structure
-        local modelFilePath = system.pathForFile("App/" .. book .. "/assets/model.lua", system.ResourceDirectory)
-        if modelFilePath then
-          local defaultModelContent = [[
-local M = {
-  audios = {},
-  sprites = {},
-  videos = {},
-  particles = {},
-  images = {},
-  www = {}
-}
-return M
-]]
-          local file = io.open(modelFilePath, "w")
-          if file then
-            file:write(defaultModelContent)
-            file:close()
-            print("[Asset Editor] Created default model.lua for book: " .. book)
-          end
-        end
-      end
-    end
-  end
-
-  local map = {}
-  for k, v in pairs(model) do
-    for i, entry in next, v do
-      entry.index = i
-      map[entry.name] = entry
-      -- print(k, i, entry.name)
-    end
-  end
-  --
-  local path =system.pathForFile( "App/"..book.."/assets", system.ResourceDirectory)
-	local success = lfs.chdir( path ) -- isDir works with current dir
-	if success then
-		for folder in lfs.dir( path ) do
-			if util.isDir(folder) and folder~="." and folder~=".."  then
-				-- print( "Found dir " .. folder )
-        if folder == "particles" then
-          assets[folder] = readAssetParticles(path, folder, map)
-        elseif folder == "audios" then
-          assets[folder] = readAssetAudio(path, folder, map)
-        else
-          assets[folder] = readAsset(path, folder, map)
-        end
-			end
-		end
-	end
-  local audios = {}
-  local syncs = {}
-  for i, entry in next, assets.audios do
-    -- print(entry.path)
-    if entry.path:find("sync") then
-      --entry.path = entry.path:gsub("sync","")
-      syncs[#syncs+1] = entry
-    else
-      audios[#audios + 1] = entry
-    end
-  end
-  assets.audios = audios
-  assets.syncs = syncs
   -- print(json.prettify(assets))
   return assets, map
 end

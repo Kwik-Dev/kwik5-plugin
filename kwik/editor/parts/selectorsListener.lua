@@ -156,7 +156,7 @@ function M:addListener(UI, buttons, propsTable)
 
     if isVisible then
       componentSelector:hide()
-      UI.editor.assets = require(kwikGlobal.ROOT.."editor.asset.index").controller:read(UI.editor.currentBook)
+      UI.editor.assets = require(kwikGlobal.ROOT.."editor.asset.index").controller:read(UI.editor.currentBook, nil, UI)
       --
       if assetName then
         -- print(assetName, print(json.encode(UI.editor.assets[assetName])))

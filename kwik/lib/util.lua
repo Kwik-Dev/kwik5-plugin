@@ -45,16 +45,20 @@ end
 function exports.isFile(name)
 	if type(name)~="string" then return false end
 	if not exports.isDir(name) then
-			return os.rename(name,name) and true or false
-			-- note that the short evaluation is to
-			-- return false instead of a possible nil
+		-- io.open(r) works on read-only filesystems (iOS bundle, Android APK assets)
+		-- os.rename requires write permission and fails on device resource dirs
+		local f = io.open(name, "r")
+		if f then io.close(f); return true end
+		return false
 	end
 	return false
 end
 
 function exports.isFileOrDir(name)
 	if type(name)~="string" then return false end
-	return os.rename(name, name) and true or false
+	local f = io.open(name, "r")
+	if f then io.close(f); return true end
+	return exports.isDir(name)
 end
 
 function exports.isDir(name)
