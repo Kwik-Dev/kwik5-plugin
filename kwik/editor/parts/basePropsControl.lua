@@ -93,9 +93,9 @@ end
 
 -- url or _filename or sheetInfo
 local function tapListenerURL(event, classProps)
+  local UI = classProps.UI
   if event.target.class == "path" then
     -- print(event.target.class)
-    local UI = classProps.UI
     local path = system.pathForFile("App/" .. UI.book .. "/assets/" .. UI.page)
     local tfd = require("plugin.tinyfiledialogs")
     --
@@ -124,12 +124,17 @@ local function tapListenerURL(event, classProps)
     assetEditor.controller:show()
     local selectors = require(parent .. "selectors")
     selectors.assetsSelector:show()
-    print("@@@", event.target.class)
-    if event.target.class == "particles" then
-      selectors.assetsSelector:onClick(true, event.target.class) --videos,audios, sprites..
+    -- hide layerTable
+    local layerTable = require(parent .. "layerTable")
+    layerTable:hide()
+    -- print("@@@", event.target.class)
+    -- printKeys(event.target)
+    local class = event.target.class or UI.editor.currentClass
+    if class == "particles" then
+      selectors.assetsSelector:onClick(true, class) --videos,audios, sprites..
     else
       -- printKeys(event.target)
-      selectors.assetsSelector:onClick(true, event.target.class .. "s") --videos,audios, sprites..
+      selectors.assetsSelector:onClick(true, class .. "s") --videos,audios, sprites..
     end
     assetTable:setClassProps(classProps)
     assetButtons:hide()

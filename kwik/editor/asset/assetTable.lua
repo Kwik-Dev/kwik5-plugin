@@ -37,6 +37,8 @@ end
 
 function M:setClassProps(classProps)
   self.classProps = classProps
+  -- print("##### setClassProps")
+  -- printKeys(classProps)
 end
 
 function M:createIcons (icons, class, tool)

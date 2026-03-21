@@ -178,7 +178,7 @@ function M:create(UI)
 
   local x,y = target.x - target.width/2, target.y - target.height/2
   if self.properties.speakerIcon then
-    self.talkButton = self:newTalkButton(x, y, self.properties.speakerIconColor)
+    self.talkButton = self:newTalkButton(x, y, self.properties.speakerIconColor or {1, 0, 0})
     sceneGroup:insert(self.talkButton)
     --self.talkButton:toFront()
   end
@@ -211,7 +211,7 @@ function M:create(UI)
       sentenceDir  = self.textProps.sentenceDir,
       channel      = self.audioProps.channel,
       backgroundRectAlpha = self.properties.backgroundRectColor[4],
-      backgroundRectColor = self.properties.backgroundRectColor,
+      backgroundRectColor = self.properties.backgroundRectColor ,
       lang         = lang
   }
 

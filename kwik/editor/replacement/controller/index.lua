@@ -180,7 +180,11 @@ function M:setValue(decoded, index, template)
     -- for k, v in pairs(decoded[index]) do print(k, v) end
     self.selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     self.classProps:setValue(decoded[index].properties)
-    self.classProps.class = decoded[index].class
+    --
+    -- classProps needs class for activeProp to identify it
+    --
+    self.classProps.class = decoded[index].class or self.class
+    --
     if decoded[index].actionName then
       self.actionbox:setValue({name ="onCompplete", value = decoded[index].actionName})
       self.actionbox.isActive = true

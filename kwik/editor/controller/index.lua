@@ -136,6 +136,11 @@ function M:setValue(decoded, index, template)
     -- print(json.encode(decoded[index]))
     self.selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     self.classProps:setValue(decoded[index].properties)
+    --
+    -- classProps needs class for activeProp to identify it
+    --
+    self.classProps.class = self.class
+
     local props = {}
     local actions = decoded[index].actions
     if actions then

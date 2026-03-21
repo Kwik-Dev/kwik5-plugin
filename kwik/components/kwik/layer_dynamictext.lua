@@ -7,6 +7,8 @@ function M:create(UI)
   local sceneGroup  = UI.sceneGroup
   local layerProps = self.layerProps
   local props = self.properties
+  local layerName = self.name
+  local targetObj = sceneGroup[layerName]
 
   local mVar = UI:getVariable(props.variable) or ""
   if props.type == "global" then
@@ -33,13 +35,13 @@ function M:create(UI)
     -- align = props.align
    }
 
-    if layerProps.shapedWith then
-      options.x = layerProps.x + (props.paddingX or 0)
-      options.y = layerProps.y + (props.paddingY or 0)
-    else
-      options.x = layerProps.mX + (props.paddingX or 0)
-      options.y = layerProps.mY + (props.paddingY or 0)
-    end
+    options.x = targetObj.x + (props.paddingX or 0)
+    options.y = targetObj.y + (props.paddingY or 0)
+
+  if layerProps.shapedWith and layerProps.shapedWith:len() > 0 then
+    options.x = targetObj.x + layerProps.width/4 + (props.paddingX or 0)
+    options.y = targetObj.y + (props.paddingY or 0)
+  end
 
   -- printKeys(options)
 
@@ -94,8 +96,8 @@ function M:create(UI)
 --   obj.alpha    = layerProps.oriAlpha or 1
 --   obj.oldAlpha = layerProps.oriAlpha or 1
 
-  local targetObj = sceneGroup[self.name]
-  sceneGroup:remove(targetObj)
+  local oldObj = sceneGroup[self.name]
+  sceneGroup:remove(oldObj)
   ---
   sceneGroup:insert( obj)
   sceneGroup[self.name] = obj
