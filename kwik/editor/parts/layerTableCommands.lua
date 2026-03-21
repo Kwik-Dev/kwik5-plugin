@@ -12,15 +12,6 @@ local util = require(kwikGlobal.ROOT.."editor.util")
 local isLastSelection = "class"
 local isMultiSelection = false
 
-local function getContextMenuPosition(target, event)
-  local anchorX, anchorY = target:localToContent(0, 0)
-  local width = target.width or ((target.rect and target.rect.width) or 0)
-  local offsetX = (width * 0.5) + 20
-  local posX = anchorX + offsetX
-  local posY = event.y or anchorY
-  return posX, posY
-end
-
 function M.mouseHandler(event)
   if event.isSecondaryButtonDown and event.target.isSelected then
     -- {class=event.target.text, selections={event.target},
@@ -32,7 +23,7 @@ function M.mouseHandler(event)
     -- local posX, posY = event.target:contentToLocal(event.x, event.y)
     -- local posX, posY = event.target:localToContent(event.x, event.y)
     -- print(posX, posY)
-    local posX, posY = getContextMenuPosition(event.target, event)
+    local posX, posY = util.getLayerContextMenuPosition(event.target, event, buttons)
     buttons:showContextMenu(posX, posY, {layer = event.target.layer, class = event.target.class, isMultiSelection = isMultiSelection, shapedWith=event.target.shapedWith})
   else
     -- print("@@@@not selected")
@@ -53,6 +44,20 @@ local function clearSelections(layerTable, current)
     end
   end
   isLastSelection = current
+end
+
+local function restoreHomePosition(layerTable)
+  local group = layerTable and layerTable.group
+  if not group then
+    return
+  end
+
+  local restoreX = group.homeX
+  local restoreY = group.homeY
+  if restoreX == nil then restoreX = group.oriX end
+  if restoreY == nil then restoreY = group.oriY end
+  if restoreX ~= nil then group.x = restoreX end
+  if restoreY ~= nil then group.y = restoreY end
 end
 
 local function multiSelections(layerTable, target)
@@ -261,8 +266,7 @@ function M.commandHandler(layerTable, target, event)
         UI.editor.currentLayer = fromActive.layer
         UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
       --
@@ -277,8 +281,7 @@ function M.commandHandler(layerTable, target, event)
         UI.editor.currentLayer = fromActive.layer
         UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
     end
@@ -414,8 +417,7 @@ function M.commandHandlerClass(layerTable, target, event)
         UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
 
@@ -426,8 +428,7 @@ function M.commandHandlerClass(layerTable, target, event)
         UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
 

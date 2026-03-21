@@ -276,6 +276,10 @@ function M:create(UI)
       self.objs = self:render(fooValue.value, 0, 0)
       self:show() -- this needs from asset > activeProp
       if fooValue.isActiveProp then
+        if self.group.homeX == nil or self.group.homeY == nil then
+          self.group.homeX = self.group.x
+          self.group.homeY = self.group.y
+        end
         self.group.oriX = self.group.x
         self.group.oriY = self.group.y
         local viewStore = UI.editor and UI.editor.viewStore or nil
@@ -293,8 +297,9 @@ function M:create(UI)
 
         local desiredLeft = display.contentCenterX + 160
         local desiredTop = display.contentCenterY - 100
+        local useClassPropsAnchor = self.classProps and self.classProps.class == "video" and self.classProps.activeProp == "_target"
 
-        if commandbox then
+        if commandbox and not useClassPropsAnchor then
           desiredLeft = commandbox.left or desiredLeft
 
           local commandBottom = nil
@@ -311,7 +316,66 @@ function M:create(UI)
           end
         end
 
-        if propsTable and propsTable.x then
+        if (useClassPropsAnchor or (not commandbox and not propsTable)) and self.classProps then
+          local classBounds = self.classProps.group and self.classProps.group.contentBounds or nil
+          local leftGap = 12
+
+          local classLeft, classTop = nil, nil
+          if self.classProps.objs then
+            for i, obj in next, self.classProps.objs do
+              local objBounds = obj.contentBounds
+              if not objBounds and obj.rect then
+                objBounds = obj.rect.contentBounds
+              end
+
+              if objBounds then
+                classLeft = classLeft and math.min(classLeft, objBounds.xMin) or objBounds.xMin
+                classTop = classTop and math.min(classTop, objBounds.yMin) or objBounds.yMin
+              elseif obj.x and obj.y then
+                classLeft = classLeft and math.min(classLeft, obj.x) or obj.x
+                classTop = classTop and math.min(classTop, obj.y) or obj.y
+              end
+            end
+          end
+
+          if classLeft and classTop then
+            desiredLeft = classLeft - groupWidth - leftGap
+            desiredTop = classTop
+          elseif classBounds then
+            desiredLeft = classBounds.xMin - groupWidth - leftGap
+            desiredTop = classBounds.yMin
+          end
+
+          local activeName = self.classProps.activeProp or "_target"
+          local activeObj = nil
+          if self.classProps.getObj then
+            activeObj = self.classProps:getObj(activeName)
+            if not activeObj and activeName ~= "_target" then
+              activeObj = self.classProps:getObj("_target")
+            end
+          end
+
+          if activeObj then
+            local activeBounds = activeObj.contentBounds
+            if not activeBounds and activeObj.rect then
+              activeBounds = activeObj.rect.contentBounds
+            end
+
+            if activeBounds then
+              if not classBounds and not classLeft then
+                desiredLeft = activeBounds.xMax + 14
+                desiredTop = activeBounds.yMin
+              end
+            elseif activeObj.x and activeObj.y then
+              if not classBounds and not classLeft then
+                desiredLeft = activeObj.x + 14
+              end
+              desiredTop = activeObj.y - 10
+            end
+          end
+        end
+
+        if propsTable and propsTable.x and not useClassPropsAnchor then
           local rightMargin = 16
           local maxLeft = propsTable.x - groupWidth - rightMargin
           if desiredLeft > maxLeft then
@@ -319,9 +383,27 @@ function M:create(UI)
           end
         end
 
+        local safeOriginX = display.safeScreenOriginX or display.screenOriginX or 0
+        local safeOriginY = display.safeScreenOriginY or display.screenOriginY or 0
+        local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth or 320
+        local safeHeight = display.safeActualContentHeight or display.actualContentHeight or display.contentHeight or 480
+        local groupHeight = 220
+        if bounds then
+          groupHeight = bounds.yMax - bounds.yMin
+        end
+        local minLeft = safeOriginX + 8
+        local maxLeft = safeOriginX + safeWidth - groupWidth - 8
+        local minTop = safeOriginY + 8
+        local maxTop = safeOriginY + safeHeight - groupHeight - 8
+        if maxLeft < minLeft then maxLeft = minLeft end
+        if maxTop < minTop then maxTop = minTop end
+        desiredLeft = math.max(minLeft, math.min(maxLeft, desiredLeft))
+        desiredTop = math.max(minTop, math.min(maxTop, desiredTop))
+
         self.group.x = desiredLeft - localLeft
         self.group.y = desiredTop - localTop
         self.group:toFront()
+        print("layerTable position", self.group.x, self.group.y)
       end
     end
   )

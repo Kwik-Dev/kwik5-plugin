@@ -10,6 +10,7 @@ local isWindows = archInfo == "x86" or archInfo == "x64" or
 local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local buttonContext = require(parent.."buttonContext")
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 
 function M:onKeyEvent(event)
   -- Print which key was pressed down/up
@@ -38,19 +39,10 @@ function M:onKeyEvent(event)
   -- print("controlDown", self.controlDown)
 end
 
-local function getContextMenuPosition(target, event)
-  local anchorX, anchorY = target:localToContent(0, 0)
-  local width = target.width or ((target.rect and target.rect.width) or 0)
-  local offsetX = (width * 0.5) + 20
-  local posX = anchorX + offsetX
-  local posY = event.y or anchorY
-  return posX, posY
-end
-
 function M:mouseHandler(event)
   if event.isSecondaryButtonDown and event.target.isSelected then
     -- print("@@@@selected")
-    local posX, posY = getContextMenuPosition(event.target, event)
+    local posX, posY = editorUtil.getActionContextMenuPosition(event.target, event)
     buttons:showContextMenu(posX, posY,  {class="action", selections=self.selections})
   else
     -- print("@@@@not selected")

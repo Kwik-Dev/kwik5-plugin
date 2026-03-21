@@ -546,7 +546,7 @@ function M:load(book, page, layer, class, isNew, asset, _type, suffix)
     if _type then
       model.properties.type = _type
     end
-    model.properties.target = layer
+    model.properties.target = layer or ""
     --
     self:setValue(model, nil, true)
     -- print(json.encode(model))

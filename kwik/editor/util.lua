@@ -1011,6 +1011,75 @@ function M.getClassSuffix(classText)
   return className or classText,  suffix or "" -- Empty string if no suffix
 end
 
+function M.getActionContextMenuPosition(target, event)
+  local anchorX, anchorY = target:localToContent(0, 0)
+  local width = target.width or ((target.rect and target.rect.width) or 0)
+  local offsetX = (width * 0.5) + 20
+  local posX = anchorX + offsetX
+  local posY = event.y or anchorY
+  return posX, posY
+end
+
+local function getContextMenuSize(buttons)
+  local menuWidth, menuHeight = 140, 120
+  if buttons and buttons.objs then
+    local maxWidth, totalHeight = 0, 0
+    for _, obj in pairs(buttons.objs) do
+      if obj and obj.rect then
+        maxWidth = math.max(maxWidth, obj.rect.width or 0)
+        totalHeight = totalHeight + (obj.rect.height or 0)
+      end
+    end
+    if maxWidth > 0 then
+      menuWidth = maxWidth
+    end
+    if totalHeight > 0 then
+      menuHeight = totalHeight
+    end
+  end
+  return menuWidth, menuHeight
+end
+
+function M.getLayerContextMenuPosition(target, event, buttons)
+  local menuWidth, menuHeight = getContextMenuSize(buttons)
+  local bounds = (target.rect and target.rect.contentBounds) or target.contentBounds
+  local tableBounds = (target.parent and target.parent.contentBounds) or bounds
+  local gap = 12
+
+  local originX = display.safeScreenOriginX or display.screenOriginX or 0
+  local originY = display.safeScreenOriginY or display.screenOriginY or 0
+  local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth or 320
+  local safeHeight = display.safeActualContentHeight or display.actualContentHeight or display.contentHeight or 480
+  local minX = originX + (menuWidth * 0.5) + 4
+  local maxX = originX + safeWidth - (menuWidth * 0.5) - 4
+  local minY = originY + 4
+  local maxY = originY + safeHeight - 4
+
+  local rightX = (tableBounds.xMax or bounds.xMax) + gap + (menuWidth * 0.5)
+  local leftX = (tableBounds.xMin or bounds.xMin) - gap - (menuWidth * 0.5)
+  local posX = rightX
+  if posX > maxX then
+    posX = leftX
+  end
+  if posX < minX then
+    posX = minX
+  elseif posX > maxX then
+    posX = maxX
+  end
+
+  local posY = (event and event.y) or (bounds and bounds.yMin) or (display.contentCenterY or 0)
+  local topY = posY + 10
+  local bottomY = topY + menuHeight
+  if bottomY > maxY then
+    posY = posY - (bottomY - maxY)
+  end
+  if posY < minY then
+    posY = minY
+  end
+
+  return posX, posY
+end
+
 --
 -- merge
 local exports = require(kwikGlobal.ROOT.."lib.util")

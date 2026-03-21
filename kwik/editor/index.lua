@@ -257,7 +257,6 @@ function M:create(UI)
   for i = 1, #self.views do
     self.views[i]:create(UI)
   end
-  guides:create(UI)
 end
 --
 function M:runTest(UI)
