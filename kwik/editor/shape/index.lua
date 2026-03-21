@@ -48,12 +48,36 @@ local function countShapes(shape, objs)
 end
 
 
-local function getProps(obj, index)
+local function getProps(UI, obj)
   local _props = json.decode(obj._properties)
+  -- Override x/y/scale/rotation with current object state.
+  -- obj.x/y are already sceneGroup-local coords; convert directly to
+  -- scale-invariant page/design coords using the inverse of app.getPosition():
+  --   getPosition(page) = page*0.25 + eW/2  =>  page = (local - eW/2) / 0.25
+  local eW  = display.contentWidth  - 480
+  local eH  = display.contentHeight - 320
+  -- obj.x/y is at display.newCircle's anchor point (global default=0, top-left).
+  -- createCircle offsets the spawn position by width*(0.5-anchorX) from the
+  -- intended local anchor, so we must subtract that offset to recover it:
+  --   local_anchor = obj.x - width*(0.5 - anchorX)
+  -- For anchorX=0.5 (rect/text): correction = 0 -> unchanged.
+  -- For anchorX=0 (ellipse): correction = -radius -> local_anchor = obj.x - radius.
+  local aX = obj.anchorX
+  local aY = obj.anchorY
+  local lx = obj.x - obj.width  * (0.5 - aX)
+  local ly = obj.y - obj.height * (0.5 - aY)
+  local function r2(v) return math.floor(v * 100 + 0.5) / 100 end
+  _props.x        = r2((lx - eW * 0.5) / 0.25)
+  _props.y        = r2((ly - eH * 0.5) / 0.25)
+  _props.anchorX  = aX
+  _props.anchorY  = aY
+  _props.xScale   = r2(obj.xScale)
+  _props.yScale   = r2(obj.yScale)
+  _props.rotation = obj.rotation
   _props.isNew = true -- recreate it for moving
   _props.isMove = true -- recreate it for moving
   _props.shapedWith = obj.shapedWith or "new_image"
-  _props.name = obj.name or "layer"..index
+  _props.name = obj.name or "layer"..#UI.layers
   _props.kind = obj.kind
   _props.type = obj.type
   _props.align = obj.align
@@ -138,7 +162,18 @@ function M.drawRect(UI, listener)
         _props.isNew = true
         _props.shapedWith = "new_rectangle"
         _props.name = "rect_"..countShapes("rect_", UI.layers)
-        _props.x, _props.y = UI.sceneGroup:contentToLocal(_props.x, _props.y)
+        -- rectangle is in the stage (no parent), so _props.x/y/width/height are content coords.
+        -- Convert position to sceneGroup-local first, then to scale-invariant page/design coords.
+        --   page = (local - (contentWidth-480)/2) / 0.25
+        -- Width/height are content-space distances; divide by sg scale to get design pixels.
+        local sg = UI.sceneGroup
+        local lx, ly = sg:contentToLocal(_props.x, _props.y)
+        local _eW = display.contentWidth  - 480
+        local _eH = display.contentHeight - 320
+        _props.x      = (lx - _eW * 0.5) / 0.25
+        _props.y      = (ly - _eH * 0.5) / 0.25
+        _props.width  = _props.width  / sg.xScale
+        _props.height = _props.height / sg.yScale
 
         UI.scene.app:dispatchEvent {
           name = "editor.classEditor.save",
@@ -262,7 +297,21 @@ function M.drawEllipse(UI)
         _props.isNew = true
         _props.shapedWith = "new_ellipse"
         _props.name = "ellipse_"..countShapes("ellipse_", UI.layers)
-        _props.x, _props.y = UI.sceneGroup:contentToLocal(_props.x, _props.y)
+        -- ellipse is in the stage (no parent), so _props.x/y/width/height are content coords.
+        -- Convert position to sceneGroup-local first, then to scale-invariant page/design coords.
+        --   page = (local - (contentWidth-480)/2) / 0.25
+        -- Width/height/radius are content-space dimensions; divide by sg scale to get design pixels.
+        local sg = UI.sceneGroup
+        local lx, ly = sg:contentToLocal(_props.x, _props.y)
+        local _eW = display.contentWidth  - 480
+        local _eH = display.contentHeight - 320
+        _props.x      = (lx - _eW * 0.5) / 0.25
+        _props.y      = (ly - _eH * 0.5) / 0.25
+        _props.width  = _props.width  / sg.xScale
+        _props.height = _props.height / sg.yScale
+        if _props.path and _props.path.radius then
+          _props.path.radius = _props.path.radius / sg.xScale
+        end
 
         UI.scene.app:dispatchEvent {
           name = "editor.classEditor.save",
@@ -342,7 +391,7 @@ function M.drawText(UI, listener)
 		elseif ( event.phase == "ended" or event.phase == "submitted" ) then
 			-- Output resulting text from "defaultField"
 			print( event.target.text, event.newCharacters )
-      obj.text = obj.text .. (event.newCharacters or "")
+      obj.text = event.target.text or ""  -- use the field's actual text, not accumulated newCharacters
       event.target:removeEventListener( "userInput", event.target )
       event.target.isVisible = false
 
@@ -359,6 +408,17 @@ function M.drawText(UI, listener)
       _props.text = obj.text
       _props.align = "center"
       _props.fill = {r=0, g=0, b=0, a=1}
+      -- obj is in the stage (no parent), so _props.x/y/width/height are content coords.
+      -- Convert position to sceneGroup-local first, then to scale-invariant page/design coords.
+      -- Divide width/height by sg scale so the template's app.getPosition() renders the correct size.
+      local sg = UI.sceneGroup
+      local lx, ly = sg:contentToLocal(_props.x, _props.y)
+      local _eW = display.contentWidth  - 480
+      local _eH = display.contentHeight - 320
+      _props.x      = (lx - _eW * 0.5) / 0.25
+      _props.y      = (ly - _eH * 0.5) / 0.25
+      _props.width  = _props.width  / sg.xScale
+      _props.height = _props.height / sg.yScale
 
       UI.scene.app:dispatchEvent {
         name = "editor.classEditor.save",
@@ -587,13 +647,13 @@ function M.move(UI, obj, listener)
       onMoved= nil, -- action
       onShapeHandler = function(event)
         --
-        for k, v in pairs(event) do print(k, v) end
+        -- for k, v in pairs(event) do print(k, v) end
         --
         if event.phase == "ended" or event.phase == "cancelled" then
           local obj = event.target
           confirmApply(function()
             print("@@@@@", obj.name, obj.shapedWith)
-            local _props = getProps(obj, #UI.layers)
+            local _props = getProps(UI, obj)
             print(json.prettify( _props ))
             UI.scene.app:dispatchEvent {
               name = "editor.classEditor.save",
@@ -757,7 +817,7 @@ function M.scale(UI, obj, listener)
 
           local obj = event.target
           confirmApply(function()
-            local _props = getProps(obj, #UI.layers)
+            local _props = getProps(UI, obj)
             print(json.prettify( _props ))
             UI.scene.app:dispatchEvent {
               name = "editor.classEditor.save",
@@ -805,7 +865,7 @@ M.rotate = function(UI, obj, listener)
   local onRotate = listener
   local originalRotation = obj.rotation
   -- local obj = display.newRect( 100, 100, 50, 50 )
-  local startDragX, startDragY, startAnchorX, startAnchorY
+  local startDragX, startDragY
   local startRotation
 
   local function rotateShape( event )
@@ -816,28 +876,20 @@ M.rotate = function(UI, obj, listener)
           startDragX = event.x
           startDragY = event.y
           startRotation = event.target.rotation
-          startAnchorX = event.target.anchorX
-          startAnchorY = event.target.anchorY
       elseif ( event.phase == "moved" ) then
           local dragX = event.x - startDragX
           local dragY = event.y - startDragY
           local angle = math.deg(math.atan2( dragY, dragX ) )
           local rotationAmount = angle - startRotation
-
-          event.target.anchorX = 0.5
-          event.target.anchorY = 0.5
+          -- Do NOT change anchorX/Y here: changing the anchor mid-drag shifts
+          -- the visual position of the shape, causing a noticeable position jump.
           event.target.rotation = startRotation + rotationAmount
-
-          -- event.target.rotation = angle + 90
-          -- print(startRotation + rotationAmount)
       elseif ( event.phase == "ended" or event.phase == "cancelled" ) then
           display.getCurrentStage():setFocus( nil )
           event.target.isFocus = false
           local obj = event.target
-          obj.anchorX = startAnchorX
-          obj.anchorY = startAnchorY
           confirmApply(function()
-            local _props = getProps(obj, #UI.layers)
+            local _props = getProps(UI, obj)
             print(json.prettify( _props ))
             UI.scene.app:dispatchEvent {
               name = "editor.classEditor.save",

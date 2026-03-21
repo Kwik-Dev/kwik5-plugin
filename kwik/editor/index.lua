@@ -257,7 +257,6 @@ function M:create(UI)
   for i = 1, #self.views do
     self.views[i]:create(UI)
   end
-  guides:create(UI)
 end
 --
 function M:runTest(UI)
@@ -312,7 +311,7 @@ function M:resetGotoLastSelection()
         print("Failed to remove file:", reason)
       end
     else
-      print("File does not exist, nothing to remove")
+      print("Warning GotoLastSelection: File does not exist")
     end
   end
 end

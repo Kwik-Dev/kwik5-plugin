@@ -3,12 +3,13 @@ local parent,  root = newModule(current)
 
 local M = {
   x = display.contentCenterX - 480/2 + 10, --10, -- display.contentCenterX/2,
-  y = display.contentCenterY + 320/2+5,
   width = 480 -20,
-  height = 240/2 -40,
+  height = math.floor((240/2 - 40) * (display.pixelHeight / 960)),
   rowWidth = 60,
   rowHeight = 20
 }
+-- anchor to bottom of screen so it stays there regardless of skin/scale
+M.y = display.actualContentHeight - M.height - 50
 -- attach drag-item scrollview to widget library
 require("dragitemscrollview")
 -- load widget library

@@ -23,7 +23,7 @@ local instance = require("commands.kwik.baseCommand").new(
     args.name          = args.selected.timer
     args.newName       = params.newName
     if controller.picker then
-      printKeys(controller.picker)
+      -- printKeys(controller.picker)
       args.newName = controller.picker:getValue()
       args.name = args.newName
     end

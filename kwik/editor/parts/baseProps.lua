@@ -155,8 +155,8 @@ local yamlHash = table:mySet{}
 local ignoredProps = table:mySet{"mX", "mY"}
 -- use props instead of model because it has been sorted for view
 
-local function _getValue(name, fieldText, currentValue, assetValue)
-  local _type = type(currentValue)
+local function _getValue(name, fieldText, propsValue, assetValue)
+  local _type = type(propsValue)
   local value
   if name == '_file' then
     value = assetValue
@@ -169,7 +169,7 @@ local function _getValue(name, fieldText, currentValue, assetValue)
     elseif text == "false" then
       value = false
     else
-      value = currentValue
+      value = propsValue
     end
   elseif _type == 'number' then
     value = tonumber( fieldText )
@@ -188,15 +188,19 @@ local function _getValue(name, fieldText, currentValue, assetValue)
 end
 
 M._getValue = _getValue
-
+--
+-- getValue converts filed value's type to the original
+--  for example,  text in feild > boolean
+--
 function M:getValue()
   local props = self.props or {}
   for i, v in next, props do
     if self.objs[i] == nil then break end
-    -- print(props[i].name, self.objs[i].field.text )
+    -- print(props[i].name, type(self.objs[i].field.text) )
     local fieldText =  self.objs[i].field.text
     local asset = self.objs[i].assetbox or {}
     local value = _getValue(props[i].name, fieldText, v.value, asset.value  )
+    -- print("", type(value))
     v.value = value or v.value
   end
   -- print (json.encode(props))

@@ -116,7 +116,7 @@ function M:show(UI, props)
     props.imageHeight = options.height
   end
   ---
-  props.sheet = graphics.newImageSheet( "App/"..UI.book.."/assets/"..props.properties._filename, system.ResourceDirectory, options )
+  props.sheet = graphics.newImageSheet( "App/"..UI.book.."/assets/sprites/"..props.properties._filename, system.ResourceDirectory, options )
   --
 
   if self.instance then
@@ -125,7 +125,7 @@ function M:show(UI, props)
   end
     -- print("", props.layerProps.name)
     props.objs = {}
-    self.instance = spritesheet.new(props)
+    self.instance = spritesheet.set(props)
   --end
 
   self.group = display.newGroup()

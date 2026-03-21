@@ -29,10 +29,11 @@ end
 
 function M.mouseHandler(event)
   if event.isSecondaryButtonDown and event.target.isSelected then
-    -- print("@@@@selected")
+    print("@@@@", event.target.audio)
+    --printKeys(event.target)
         contextButtons:showContextMenu(event.x + 100, event.y,  {
-          audio =event.target.text, type = event.target.subclass, selections={event.target},
-          isMultiSelection = false})
+          audio =event.target.audio, subclass = event.target.subclass, selections={event.target},
+          isMultiSelection = false, class = event.target.class})
   else
     -- print("@@@@not selected")
   end
@@ -49,7 +50,7 @@ function M:commandHandler(target, event)
   if self:isAltDown() then
     if layerTableCommands.showLayerProps(self, target) then
       print("TODO show audio props")
-      print(target.audio)
+      print(target.audio, target.subclass)
       --
       UI:dispatchEvent {
         name = "editor.selector.selectAudio",

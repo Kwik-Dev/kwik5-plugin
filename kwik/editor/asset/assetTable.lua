@@ -37,6 +37,8 @@ end
 
 function M:setClassProps(classProps)
   self.classProps = classProps
+  -- print("##### setClassProps")
+  -- printKeys(classProps)
 end
 
 function M:createIcons (icons, class, tool)
@@ -111,7 +113,8 @@ function M:create(UI)
     option.y = self.y
     for i = 1, #models do
       local asset = models[i]
-      if asset.path:len() > 0 and AudioSet[asset.path] then
+      -- Show full path for assets with a folder (videos, particles, etc.)
+      if asset.path and asset.path:len() > 0 then
         option.text =  asset.path .."/"..asset.name
       else
         option.text =  asset.name
@@ -244,6 +247,8 @@ function M:show()
 end
 
 function M:hide()
+  -- Remove live preview before hiding
+  self:removePreview()
   self.group.isVisible = false
   if self.objs then
     for i=1, #self.objs do
@@ -263,6 +268,8 @@ end
 
 --
 function M:destroy()
+  -- Remove live preview before destroying
+  self:removePreview()
   for k, icon in next, self.icons do
     if type(icon) == "table" then
       -- for name, value in pairs(icon) do print(name, value) end

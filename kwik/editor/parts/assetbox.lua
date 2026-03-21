@@ -105,7 +105,9 @@ function M:createRow(entry, indentX)
             instance.selectedObj.rect:setFillColor(0.8)
           end
           instance.selectedObj = self
-          instance.value =self.text
+          -- Use full path (path + "/" + name) for the value
+          local fullPath = (entry.path and entry.path ~= "") and (entry.path .. "/" .. entry.name) or entry.name
+          instance.value = fullPath
           instance.selectedIndex = index
           instance.selectedObj.rect:setFillColor(0, 1, 0)
           if instance.assetNameDispatcher then

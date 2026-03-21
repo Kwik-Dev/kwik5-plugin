@@ -37,7 +37,7 @@ local lastTool
 --
 local command = function (params)
 	local UI    = params.UI
- 	-- print("selectTool", UI.editor.currentLayer, params.class, params.isNew )
+ 	print("selectTool", UI.editor.currentLayer, params.class, params.isNew )
   if params.asset then
     -- links is an array of layer names
     -- for k, v in pairs(params.asset) do print("", k, v) end
@@ -95,9 +95,13 @@ local command = function (params)
           currentPage= UI.page,
           currentLayer = UI.editor.currentLayer,
           currentClass = UI.editor.currentClass}
+        elseif params.class == "physics"
+        or params.class == "video" or params.class=="particles" or params.class == "spritesheeet" or params.class == "syncTextAudio" then
+          -- Physics page properties are not layer-specific; load without a layer
+          tool.controller:load(UI.editor.currentBook, UI.page, nil, params.class, params.isNew, params.asset, UI.editor.currentType, UI.editor.currentClassSuffix)
         else
           native.showAlert("Please select", "Need a target layer or group")
-          return
+          --return
         end
       end
             -- read json

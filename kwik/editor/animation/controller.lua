@@ -72,14 +72,23 @@ function M:onShow(UI)
     pointA:hide()
     pointB:hide()
   end
-  if UI.editor.currentClass == "switch" or  UI.editor.currentClass == "filter" then
+  if UI.editor.currentClass == "switch" then
     pointABbox:hide()
   end
   if UI.editor.currentClass ~="path" then
     pathProps:hide()
   end
-  -- print("UI.editor.currentClass", UI.editor.currentClass)
-  if UI.editor.currentClass ~="filter" then
+  --
+  local hasFilterProps = filterProps.props and #filterProps.props > 0
+  local isFilter = UI.editor.currentClass == "filter" or hasFilterProps
+  -- print("animation.onShow", "layer=", UI.editor.currentLayer, "class=", UI.editor.currentClass, "hasFilterProps=", hasFilterProps)
+  if isFilter then
+    -- print("animation.onShow", "show filter panel", "filterProps.objs=", filterProps.objs and #filterProps.objs or 0)
+    pointABbox:hide()
+    referencePoint:hide()
+    filterProps:show()
+  else
+    -- print("animation.onShow", "hide filter panel", "currentClass=", UI.editor.currentClass)
     filterProps:hide()
   end
 end
@@ -87,9 +96,10 @@ end
 -- I/F
 --
 function M:useClassEditorProps(UI)
-  print("useClassEditorProps", UI)
+  -- print("useClassEditorProps", UI)
   local props = {
     properties = {},
+    autoPlay = "nil",
     breadcrumbs = {enable = false},
     easing="Linear",
     to = {
@@ -286,6 +296,9 @@ function M:setValue(decoded, index, template)
   if decoded == nil then print("## Error setValue ##") return end
   if not template then
     local model = decoded[index]
+    filterProps.props = nil
+    filterProps.propsTo = nil
+    -- print("animation.setValue", "index=", index, "class=", model and model.class, "hasFilter=", model and model.filter ~= nil)
     -- print(json.encode(decoded[index]))
     selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     classProps:setValue(model.properties)
@@ -299,6 +312,7 @@ function M:setValue(decoded, index, template)
     --   filterProps:setValue(model.generator)
     -- end
     if model.filter then
+      -- print("animation.setValue", "filter effect=", model.filter.effect, "type=", model.filter.type)
       filterProps:setValue{
         effect = model.filter.effect,
         type= model.filter.type,
@@ -315,6 +329,9 @@ function M:setValue(decoded, index, template)
     pointABbox:setValue(model.from, model.to, model.layerProps)
     actionbox:setValue{{name = "onComplete", value=model.actions.onComplete}}
   else
+    filterProps.props = nil
+    filterProps.propsTo = nil
+    -- print("animation.setValue", "template mode", "hasFilter=", decoded and decoded.filter ~= nil, "hasComposite=", decoded and decoded.composite ~= nil, "hasGenerator=", decoded and decoded.generator ~= nil)
     if decoded.properties.target then
       decoded.properties.target = self.layer
     end

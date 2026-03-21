@@ -517,11 +517,29 @@ function M.getLayerPath(obj)
   end
 end
 
+-- Normalize a font value so "{{font}}" templates render valid Lua:
+-- empty or nil falls back to "native.systemFont".
+local function normalizeFont(val)
+  if val == nil or val == "" then
+    return "native.systemFont"
+  end
+  return val
+end
+
 function M.saveLua(tmplt, dst, _model, partial)
   -- print("local tmplt='" .. tmplt .. "'")
   -- print("local dst ='" .. dst .. "'")
   local model = M.copyTable(_model)
   -- print("local model = json.decode('".. json.encode(model).. "')" )
+
+  -- Normalize font values: templates use "{{font}}" so output is always a Lua
+  -- string literal. Only fix needed is empty/nil → "native.systemFont" fallback.
+  if model.font ~= nil then
+    model.font = normalizeFont(model.font)
+  end
+  if type(model.properties) == "table" and model.properties.font ~= nil then
+    model.properties.font = normalizeFont(model.properties.font)
+  end
 
   local path = system.pathForFile(tmplt, system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
@@ -605,7 +623,7 @@ function M.decode(book, page, class, _name, options)
     if class == "joint" then
       path = "template.components.pageX.physics.defaults." .. class
     end
-    return require(kwikGlobal.ROOT..path)
+    return require(kwikGlobal.RESOUCES..path)
   elseif options.isDelete then
     print(class, "delete")
     return {}
@@ -623,7 +641,7 @@ function M.decodeJson(book, page, class, name, options)
   -- print("$$$$", options.isNew)
   if options.isNew then
     local path = "template.components.pageX." .. class .. ".defaults." .. class
-    return require(kwikGlobal.ROOT..path)
+    return require(kwikGlobal.RESOUCES..path)
   elseif options.isDelete then
     -- print(class, "delete")
     return {}
@@ -991,6 +1009,75 @@ end
 function M.getClassSuffix(classText)
   local className, suffix = string.match(classText, "([^%d]+)(%d.*)") -- Split at first digit
   return className or classText,  suffix or "" -- Empty string if no suffix
+end
+
+function M.getActionContextMenuPosition(target, event)
+  local anchorX, anchorY = target:localToContent(0, 0)
+  local width = target.width or ((target.rect and target.rect.width) or 0)
+  local offsetX = (width * 0.5) + 20
+  local posX = anchorX + offsetX
+  local posY = event.y or anchorY
+  return posX, posY
+end
+
+local function getContextMenuSize(buttons)
+  local menuWidth, menuHeight = 140, 120
+  if buttons and buttons.objs then
+    local maxWidth, totalHeight = 0, 0
+    for _, obj in pairs(buttons.objs) do
+      if obj and obj.rect then
+        maxWidth = math.max(maxWidth, obj.rect.width or 0)
+        totalHeight = totalHeight + (obj.rect.height or 0)
+      end
+    end
+    if maxWidth > 0 then
+      menuWidth = maxWidth
+    end
+    if totalHeight > 0 then
+      menuHeight = totalHeight
+    end
+  end
+  return menuWidth, menuHeight
+end
+
+function M.getLayerContextMenuPosition(target, event, buttons)
+  local menuWidth, menuHeight = getContextMenuSize(buttons)
+  local bounds = (target.rect and target.rect.contentBounds) or target.contentBounds
+  local tableBounds = (target.parent and target.parent.contentBounds) or bounds
+  local gap = 12
+
+  local originX = display.safeScreenOriginX or display.screenOriginX or 0
+  local originY = display.safeScreenOriginY or display.screenOriginY or 0
+  local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth or 320
+  local safeHeight = display.safeActualContentHeight or display.actualContentHeight or display.contentHeight or 480
+  local minX = originX + (menuWidth * 0.5) + 4
+  local maxX = originX + safeWidth - (menuWidth * 0.5) - 4
+  local minY = originY + 4
+  local maxY = originY + safeHeight - 4
+
+  local rightX = (tableBounds.xMax or bounds.xMax) + gap + (menuWidth * 0.5)
+  local leftX = (tableBounds.xMin or bounds.xMin) - gap - (menuWidth * 0.5)
+  local posX = rightX
+  if posX > maxX then
+    posX = leftX
+  end
+  if posX < minX then
+    posX = minX
+  elseif posX > maxX then
+    posX = maxX
+  end
+
+  local posY = (event and event.y) or (bounds and bounds.yMin) or (display.contentCenterY or 0)
+  local topY = posY + 10
+  local bottomY = topY + menuHeight
+  if bottomY > maxY then
+    posY = posY - (bottomY - maxY)
+  end
+  if posY < minY then
+    posY = minY
+  end
+
+  return posX, posY
 end
 
 --

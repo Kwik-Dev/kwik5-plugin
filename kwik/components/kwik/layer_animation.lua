@@ -308,12 +308,6 @@ local function createAnimationFunc(self, UI, tool)
   self.to = self.to or {}
   local class = self.class:lower()
   --
-  -- local mX, mY = getPos(self, layer, self.to.x, self.to.y, self.isSceneGroup)
-  -- print("@@@@@", layer.x, layer.y)
-  -- print("@@@@@", self.to.x, self.to.y, mX, mY)
-  -- print("@@@@@", self.from.x, self.from.y)
-
-  --
   local options = createOptions(self, UI)
   local propsTo = createPropsTo(self, layer)
   -- local propsFrom = createPropsFrom(self, layer)
@@ -392,6 +386,9 @@ local function createAnimationFunc(self, UI, tool)
         if self.breadcrumbs and self.breadcrumbs.enable  and animObjTo.crumbGroup then
           sceneGroup:insert(animObjTo.crumbGroup)
         end
+        -- Reset layer to from position after repositionAnchor has shifted it,
+        -- so the tween starts from from.x/y/rotation (same as preview path)
+        self:_init(layer)
       end
       -- for k, v in pairs(animObj) do print(k, v) end
       -- return {to = animObjTo, from = animObjFrom}
@@ -536,8 +533,6 @@ function M:initAnimation(UI, layer, _onEndHandler)
   end
   ---
   self.obj = layer
-  self.obj.oriX = layer.x
-  self.obj.oriY = layer.y
   self.obj.oriXs = layer.xScale
   self.obj.oriYs = layer.yScale
 
@@ -589,6 +584,9 @@ function M:initAnimation(UI, layer, _onEndHandler)
     layer.anchorY = 1
     util.repositionAnchor(layer, 0.5, 1)
   end
+  -- oriX/oriY stored after repositionAnchor so resetAtEnd restores the correct position
+  self.obj.oriX = layer.x
+  self.obj.oriY = layer.y
   return true
 end
 

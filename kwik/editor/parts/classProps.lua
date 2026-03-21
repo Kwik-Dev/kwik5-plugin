@@ -171,6 +171,9 @@ function M:showThumnail(name, value, class)
   end
   --
   local path = "App/" .. self.UI.book .. "/assets/" .. value
+  if class then
+    path = "App/" .. self.UI.book .. "/assets/" ..class .."s/".. value
+  end
   local obj = display.newImage(self.group, path)
   if obj then
     local w, h = obj.width, obj.height

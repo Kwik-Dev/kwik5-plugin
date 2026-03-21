@@ -92,6 +92,7 @@ function M:useClassEditorProps()
     imageWidth = "NIL",
     imageHeight = "NIL",
   }
+  -- initialize
   for k, v in pairs(initProps) do
     props.properties[#props.properties+1] = {name = k, value = v}
   end
@@ -100,6 +101,8 @@ function M:useClassEditorProps()
     -- print("", properties[i].name, type(properties[i].value))
     if entry.name == "_target" then
       props.properties[#props.properties+1] = {name = "target", value = entry.value}
+    elseif entry.name == "_filename" then
+      props.properties[#props.properties+1] = {name = "filename", value = entry.value}
     elseif entry.name  == "color" then
         local nums = util.split(entry.value, ',')
         props.properties[#props.properties+1] = { name = "color", value = {r= tonumber(nums[1])/255, g=tonumber(nums[2])/255, b=tonumber(nums[3])/255, a=(tonumber(nums[4]) or 1)} }
@@ -133,6 +136,11 @@ function M:setValue(decoded, index, template)
     -- print(json.encode(decoded[index]))
     self.selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     self.classProps:setValue(decoded[index].properties)
+    --
+    -- classProps needs class for activeProp to identify it
+    --
+    self.classProps.class = self.class
+
     local props = {}
     local actions = decoded[index].actions
     if actions then
@@ -241,6 +249,18 @@ function M:renderAssets(book, page, layer, classFolder, class, model)
     UI.editor.assets = require(kwikGlobal.ROOT.."editor.asset.index").controller:updateAsset(book, page, layer, classFolder, class, model,  UI.editor.assets )
   end
   util.saveLua(tmplt, dst, UI.editor.assets )
+
+  -- Keep the App Support assets cache in sync so controller:read() fast-path
+  -- returns fresh link data even when asset folder mtimes have not changed.
+  local cachePath = system.pathForFile("kwik_assets_"..book..".json", system.ApplicationSupportDirectory)
+  if cachePath then
+    local file = io.open(cachePath, "w")
+    if file then
+      file:write(json.encode(UI.editor.assets))
+      file:close()
+    end
+  end
+
   return dst
 end
 
@@ -250,7 +270,7 @@ local Animations = table:mySet{"linear", "blink", "bounce", "pulse", "rotation",
 M.Shapes = Shapes
 
 function M:render(book, page, layer, classFolder, class, model, suffix)
-  print("render()", book, page, layer, classFolder, class, model.name)
+  -- print("render()", book, page, layer, classFolder, class, model.name)
 
   local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
   local dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
@@ -317,7 +337,7 @@ function M:render(book, page, layer, classFolder, class, model, suffix)
 end
 
 function M:renderPage(book, page, class, name, model)
-  print("", book, page, class, name, #model.properties)
+  -- print("", book, page, class, name, #model.properties)
   local dst, tmplt
   if class=="page" then
     if name == "physics" then
@@ -419,7 +439,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
   local decoded,  pos, msg
   if isNew then
     local path = kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
-    print(path)
+    -- print(path)
     local data = require(path)
     decoded = {data}
     return decoded
@@ -440,7 +460,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
     local fhd = io.open( filePath )
     -- Determine if file exists
     if fhd then
-      print( "File exists" )
+      -- print( "File exists" )
       fhd:close()
       local _path = path:gsub("/", ".")
       -- print(_path)
@@ -528,7 +548,7 @@ function M:load(book, page, layer, class, isNew, asset, _type, suffix)
     if _type then
       model.properties.type = _type
     end
-    model.properties.target = layer
+    model.properties.target = layer or ""
     --
     self:setValue(model, nil, true)
     -- print(json.encode(model))
@@ -573,7 +593,7 @@ function M:command()
     local book = params.book or UI.editor.currentBook
     local page  = params.page or UI.page
 
-    -- for k, v in pairs(params) do print(k, v) end
+    for k, v in pairs(params) do print(k, v) end
     if params.hide then
       -- print("@@@@@")
       self:hide()
@@ -629,7 +649,7 @@ function M:command()
       --
       -- action
       if self.actionbox then
-        print(json.prettify(decoded.actions))
+        -- print(json.prettify(decoded.actions))
         local actions = decoded.actions or {}
         self.actionbox:destroy(UI)
         self.actionbox:setValue{{name = "onComplete", value= actions.onComplete}}

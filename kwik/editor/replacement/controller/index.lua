@@ -177,10 +177,14 @@ function M:setValue(decoded, index, template)
   if not template then
     -- print("@", decoded[index].class)
     -- print(json.encode(decoded[index]))
-    for k, v in pairs(decoded[index]) do print(k, v) end
+    -- for k, v in pairs(decoded[index]) do print(k, v) end
     self.selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     self.classProps:setValue(decoded[index].properties)
-    self.classProps.class = decoded[index].class
+    --
+    -- classProps needs class for activeProp to identify it
+    --
+    self.classProps.class = decoded[index].class or self.class
+    --
     if decoded[index].actionName then
       self.actionbox:setValue({name ="onCompplete", value = decoded[index].actionName})
       self.actionbox.isActive = true
@@ -270,7 +274,7 @@ function M:mergeAsset(model, asset)
   elseif model.class == "particles" then
     model.properties.filename = getAssetFilename(model.class, asset)
   elseif model.class == "video" then
-    model.properties.url = asset.name
+    model.properties.url = (asset.path and asset.path ~= "") and (asset.path .. "/" .. asset.name) or asset.name
   end
   -- for k, v in pairs(model.properties) do print("", k,v) end
   return model

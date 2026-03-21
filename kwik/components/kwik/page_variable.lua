@@ -6,7 +6,7 @@ function M:init(UI)
   local props = self.properties
   if not props.isAfter then
     if not props.isLocal then
-      if props.type == "table" then
+      if props.valueType == "table" then
         App.variables[self.name] = { props.value }
       else
         App.variables[self.name] = props.value
@@ -19,7 +19,7 @@ function M:init(UI)
         end
       end
     else
-      if self.type == "table" then
+      if self.valueType == "table" then
         UI.variables[self.name] = { props.value }
       else
         UI.variables[self.name] = props.value
@@ -41,13 +41,13 @@ end
 function M:didShow(UI)
   if self.isAfter then
     if not self.isLocal then
-      if self.type == "table" then
+      if self.valueType == "table" then
         App.variables[self.name] = { props.value }
       else
         App.variables[self.name] = props.value
       end
     else
-      if self.type == "table" then
+      if self.valueType == "table" then
         UI.variables[self.name] = { props.value }
       else
         UI.variables[self.name] = props.value

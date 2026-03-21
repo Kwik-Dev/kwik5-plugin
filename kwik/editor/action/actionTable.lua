@@ -167,8 +167,9 @@ function M:create(UI)
         --   self:hide()
         -- end
         if fooValue.isActiveProp then
-          self.group.x = display.contentWidth - 135
-          self.group.y = display.contentCenterY-100
+          self.group.x, self.group.y = self.actionbox.x, self.actionbox.y
+          -- self.group.x = display.contentWidth - 135
+          -- self.group.y = display.contentCenterY-100
 
         end
       end

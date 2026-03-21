@@ -93,9 +93,9 @@ end
 
 -- url or _filename or sheetInfo
 local function tapListenerURL(event, classProps)
+  local UI = classProps.UI
   if event.target.class == "path" then
     -- print(event.target.class)
-    local UI = classProps.UI
     local path = system.pathForFile("App/" .. UI.book .. "/assets/" .. UI.page)
     local tfd = require("plugin.tinyfiledialogs")
     --
@@ -124,12 +124,17 @@ local function tapListenerURL(event, classProps)
     assetEditor.controller:show()
     local selectors = require(parent .. "selectors")
     selectors.assetsSelector:show()
-    print("@@@", event.target.class)
-    if event.target.class == "particles" then
-      selectors.assetsSelector:onClick(true, event.target.class) --videos,audios, sprites..
+    -- hide layerTable
+    local layerTable = require(parent .. "layerTable")
+    layerTable:hide()
+    -- print("@@@", event.target.class)
+    -- printKeys(event.target)
+    local class = event.target.class or UI.editor.currentClass
+    if class == "particles" then
+      selectors.assetsSelector:onClick(true, class) --videos,audios, sprites..
     else
       -- printKeys(event.target)
-      selectors.assetsSelector:onClick(true, event.target.class .. "s") --videos,audios, sprites..
+      selectors.assetsSelector:onClick(true, class .. "s") --videos,audios, sprites..
     end
     assetTable:setClassProps(classProps)
     assetButtons:hide()
@@ -178,6 +183,12 @@ end
 local function tapListenerVariable(event)
   local selectors = require(parent .. "selectors")
   selectors.componentSelector:onClick(true, "variableTable", true)
+end
+
+-- valueType
+local function tapListenerValueType(event)
+  local radioGroup = require(kwikGlobal.ROOT.."editor.variable.classProps")
+  radioGroup:showRadioGroup(event)
 end
 
 -- group
@@ -396,10 +407,28 @@ local function tapListenerReferencePoint(event)
   referencePoint:show()
 end
 
+local function placePickerLeftOfClassProps(event, picker, popupWidth, popupHeight, yOffset, fixedTop)
+  local target = event.target
+  local margin = 16
+  yOffset = yOffset or 24
+  local leftEdge = math.max(margin, (target.x or display.contentCenterX) - popupWidth - margin)
+  local topEdge
+
+  if fixedTop ~= nil then
+    topEdge = math.max(margin, math.min(fixedTop, display.contentHeight - popupHeight - margin))
+  else
+    topEdge = math.max(margin, math.min((target.y or display.contentCenterY) - yOffset, display.contentHeight - popupHeight - margin))
+  end
+
+  picker.x = leftEdge
+  picker.y = topEdge
+end
+
 
 local function tapListenerEasing(event)
   local easing = require(kwikGlobal.ROOT.."editor.picker.easing")
   local obj = event.target
+  placePickerLeftOfClassProps(event, easing, 320, 460)
   easing:create(UI)
   easing.listener = function(name)
     -- print(name)
@@ -412,6 +441,7 @@ end
 local function tapListenerFilters(event)
   local filters = require(kwikGlobal.ROOT.."editor.picker.filters")
   local obj = event.target
+  placePickerLeftOfClassProps(event, filters, 360, 320, 80, 16)
   filters:create(UI)
   filters.listener = function(name)
     -- print(name)
@@ -423,7 +453,17 @@ end
 
 local function tapListenerAction(event)
   local buttonContext = require(kwikGlobal.ROOT.."editor.parts.buttonContext")
-  buttonContext:showContextMenu(event.x - 20, event.y, event.actionbox) -- actionbox
+  local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
+
+  local target = event and event.target
+  local posX, posY
+  if target then
+    -- posX, posY = editorUtil.getActionContextMenuPosition(target, event)
+    posX, posY = editorUtil.getLayerContextMenuPosition(target, event, buttons)
+  else
+    posX, posY = (event and event.x or display.contentCenterX), (event and event.y or display.contentCenterY)
+  end
+  buttonContext:showContextMenu(posX, posY, event.actionbox) -- actionbox
   -- print("action tap listener")
   -- actionEditor:showActionTable(event.actionbox, event.isNew)
   -- local function mouseHandler(event)
@@ -509,6 +549,7 @@ M.handler = {
   posXY = tapListenerPosXY,
   group = tapListenerGroup,
   variable = tapListenerVariable,
+  valueType = tapListenerValueType,
   boundaries = tapListenerShape,
   easing = tapListenerEasing,
   filters = tapListenerFilters,

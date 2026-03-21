@@ -26,13 +26,29 @@ local M = require(root.."parts.baseClassEditor").new(model, controller)
 M.x = display.contentCenterX
 M.y = 55
 
+local function getAppAreaBounds(UI)
+  local baseDesignWidth = 480
+  local baseContentWidth = 960
+  local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth
+  local simulatorScale = math.max(1, math.floor((safeWidth / baseContentWidth) + 0.5))
+  local designWidth = baseDesignWidth * simulatorScale
+  local safeLeft = display.contentCenterX - safeWidth * 0.5
+  local appWidth = math.min(designWidth, safeWidth)
+  local appLeft = safeLeft + (safeWidth - appWidth) * 0.5
+  return appLeft, appLeft + appWidth
+end
+
 function M:init(UI)
   controller.view  = self
   self.UI               = UI
   self.group            = display.newGroup()
+  local appLeft, appRight = getAppAreaBounds(UI)
+  local leftPanelX = math.max(display.screenOriginX or 0, appLeft - 20)
+  local rightTableX = appRight + 8
+  local rightPropsX = appRight + 48
   --
   selectbox:init(UI, 4, self.y)
-  classProps:init(UI, display.contentCenterX+480*0.6 , display.contentCenterY,  self.width, self.height)
+  classProps:init(UI, rightPropsX, display.contentCenterY,  self.width, self.height)
   classProps.option.width = 54
   classProps.model = model.props
   classProps.type  = current
@@ -41,9 +57,9 @@ function M:init(UI)
   --
   -- actionbox:init(UI)
   -- group specific UI
-  layersbox:init(UI, self.x-480/2-20, self.y, nil, nil, "layer")
-  layersTable:init(UI, self.x + 480/2+8 , self.y )
-  buttons:init(UI, self.x , self.y-20)
+  layersbox:init(UI, leftPanelX, self.y, nil, nil, "layer")
+  layersTable:init(UI, rightTableX, self.y )
+  buttons:init(UI, leftPanelX, rightTableX, self.y-20)
   --
   controller:init{
     selectbox      = selectbox,

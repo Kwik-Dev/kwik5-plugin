@@ -5,6 +5,7 @@ function M:create(UI)
   local layerName  = self.properties.target
   local props      = self.properties
   local layerProps = self.layerProps
+  local targetObj = sceneGroup[layerName]
 
   --
   self.Min = math.floor(props.countValue / 60)
@@ -25,8 +26,8 @@ function M:create(UI)
     fontSize = props.fontSize/2,
     font = props.font,
     --align = props.alignment,
-    x = layerProps.mX + (props.paddingX or 0),
-    y = layerProps.mY + (props.paddingY or 0),
+    x =  targetObj.x + (props.paddingX or 0),
+    y =  targetObj.y + (props.paddingY or 0),
     width = layerProps.width/4,
     height = layerProps.height/4,
   }
@@ -36,13 +37,16 @@ function M:create(UI)
   end
 
   if layerProps.shapedWith and layerProps.shapedWith:len() > 0 then
-    options.x = layerProps.x + options.width/4 + (props.paddingX or 0)
-    options.y = layerProps.y + (props.paddingY or 0)
+    options.x =  targetObj.x + options.width/4 + (props.paddingX or 0)
+    options.y =  targetObj.y + (props.paddingY or 0)
   end
 
   if props.font == "native.systemFont" then
     options.font = native.systemFont
   end
+  --
+  --options.x, options.y = targetObj.x + (props.paddingX or 0), targetObj.y + (props.paddingY or 0)
+
   --
   local obj = display.newText( options )
   obj.originalH = obj.height

@@ -60,23 +60,23 @@ function M:init(UI)
   self.group = display.newGroup()
   UI.editor.viewStore.animation = self.group
 
-  local actionY = self.y + 400
   local pointABY = math.min(self.y + 729, display.contentHeight * 0.78)
+  local actionY = pointABY - 40
 
   selectbox     : init(UI, self.x + self.width/2, self.y, self.width*0.74, self.height)
   classProps   : init(UI, self.x + self.width, self.y,  self.width, self.height)
   classProps.model = model.props
   classProps.type  = current
 
-  breadcrumbsProps   : init(UI, self.x + self.width, self.y+248,  self.width, self.height)
+  breadcrumbsProps   : init(UI, self.x + self.width, self.y+200,  self.width, self.height)
   breadcrumbsProps.model = model.breadcrumbs
   ---
-  referencePoint   : init(UI, self.x + self.width, self.y+264,  self.width, self.height)
+  referencePoint   : init(UI, self.x + self.width, self.y+216,  self.width, self.height)
   referencePoint.model = model.referencePoint
     -- as same position as breadcrumbs
-  filterProps   : init(UI, self.x + self.width-12, self.y+240,  self.width+30, self.height)
+  filterProps   : init(UI, self.x + self.width-12, self.y+192,  self.width+30, self.height)
   ---
-  pathProps:init(UI, self.x + self.width, self.y+360,  self.width, self.height)
+  pathProps:init(UI, self.x + self.width, self.y+296,  self.width, self.height)
   --
   -- pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)
   pointABbox   : init(UI,  self.x + self.width/2 + 10,  pointABY,  self.width, self.height)
@@ -110,9 +110,14 @@ function M:init(UI)
 
   --UI.useClassEditorProps = function(self) return controller:useClassEditorProps(self) end
 
+end
 
-  --self.group:translate(200, 0)
-  --
+function M:show()
+  self.controller:show()
+  local UI = self.UI
+  if UI and controller.onShow then
+    controller:onShow(UI)
+  end
 end
 
 return M
