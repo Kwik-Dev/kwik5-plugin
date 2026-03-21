@@ -90,7 +90,9 @@ function M:createTable(props)
     local obj = newText(option)
     obj.rect = rect
     objs[#objs + 1] = obj
-    -- Edit
+    --
+    -- Edit field
+    --
     option.x =rect.x + rect.width/2
     option.y = rect.y
     if type(prop.value) == "boolean" then

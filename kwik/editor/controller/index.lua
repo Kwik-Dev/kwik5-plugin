@@ -92,6 +92,7 @@ function M:useClassEditorProps()
     imageWidth = "NIL",
     imageHeight = "NIL",
   }
+  -- initialize
   for k, v in pairs(initProps) do
     props.properties[#props.properties+1] = {name = k, value = v}
   end
@@ -100,6 +101,8 @@ function M:useClassEditorProps()
     -- print("", properties[i].name, type(properties[i].value))
     if entry.name == "_target" then
       props.properties[#props.properties+1] = {name = "target", value = entry.value}
+    elseif entry.name == "_filename" then
+      props.properties[#props.properties+1] = {name = "filename", value = entry.value}
     elseif entry.name  == "color" then
         local nums = util.split(entry.value, ',')
         props.properties[#props.properties+1] = { name = "color", value = {r= tonumber(nums[1])/255, g=tonumber(nums[2])/255, b=tonumber(nums[3])/255, a=(tonumber(nums[4]) or 1)} }
@@ -250,7 +253,7 @@ local Animations = table:mySet{"linear", "blink", "bounce", "pulse", "rotation",
 M.Shapes = Shapes
 
 function M:render(book, page, layer, classFolder, class, model, suffix)
-  print("render()", book, page, layer, classFolder, class, model.name)
+  -- print("render()", book, page, layer, classFolder, class, model.name)
 
   local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
   local dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
@@ -317,7 +320,7 @@ function M:render(book, page, layer, classFolder, class, model, suffix)
 end
 
 function M:renderPage(book, page, class, name, model)
-  print("", book, page, class, name, #model.properties)
+  -- print("", book, page, class, name, #model.properties)
   local dst, tmplt
   if class=="page" then
     if name == "physics" then
@@ -419,7 +422,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
   local decoded,  pos, msg
   if isNew then
     local path = kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
-    print(path)
+    -- print(path)
     local data = require(path)
     decoded = {data}
     return decoded
@@ -440,7 +443,7 @@ function M:loadLua(book, page, layer,class, isNew, _type, suffix)
     local fhd = io.open( filePath )
     -- Determine if file exists
     if fhd then
-      print( "File exists" )
+      -- print( "File exists" )
       fhd:close()
       local _path = path:gsub("/", ".")
       -- print(_path)
@@ -571,7 +574,7 @@ function M:command()
     local book = params.book or UI.editor.currentBook
     local page  = params.page or UI.page
 
-    -- for k, v in pairs(params) do print(k, v) end
+    for k, v in pairs(params) do print(k, v) end
     if params.hide then
       -- print("@@@@@")
       self:hide()
@@ -627,7 +630,7 @@ function M:command()
       --
       -- action
       if self.actionbox then
-        print(json.prettify(decoded.actions))
+        -- print(json.prettify(decoded.actions))
         local actions = decoded.actions or {}
         self.actionbox:destroy(UI)
         self.actionbox:setValue{{name = "onComplete", value= actions.onComplete}}

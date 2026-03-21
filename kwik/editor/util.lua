@@ -605,7 +605,7 @@ function M.decode(book, page, class, _name, options)
     if class == "joint" then
       path = "template.components.pageX.physics.defaults." .. class
     end
-    return require(kwikGlobal.ROOT..path)
+    return require(kwikGlobal.RESOUCES..path)
   elseif options.isDelete then
     print(class, "delete")
     return {}
@@ -623,7 +623,7 @@ function M.decodeJson(book, page, class, name, options)
   -- print("$$$$", options.isNew)
   if options.isNew then
     local path = "template.components.pageX." .. class .. ".defaults." .. class
-    return require(kwikGlobal.ROOT..path)
+    return require(kwikGlobal.RESOUCES..path)
   elseif options.isDelete then
     -- print(class, "delete")
     return {}

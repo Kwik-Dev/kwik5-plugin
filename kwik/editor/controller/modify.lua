@@ -8,8 +8,7 @@ local instance =
   function(params)
     local UI = params.UI
     local props = params.props
-    -- printKeys(props.target)
-    -- print(props.layer, props.class)
+    -- printKeys(params)
     -- for i, v in next, UI.editor.selections do
     --   print("", v.text)
     -- end
@@ -43,34 +42,45 @@ local instance =
       -- edit one layer
       -- local layer = UI.editor.selections[1]
       if props.class and props.class:len() > 0 then
-        if props.class == "timer" then
-          print(props.target.timer)
+        if props.class == "audio" then
+          -- print(props.audio)
+          UI.scene.app:dispatchEvent {
+            name = "editor.selector.selectAudio",
+            UI = UI,
+            class = props.class,
+            subclass = props.subclass,
+            isNew = false,
+            audio = props.audio
+            -- toogle = true -- <========
+          }
+        elseif props.class == "timer" then
+          -- print(props.timer)
           UI.scene.app:dispatchEvent {
             name = "editor.selector.selectTimer",
             UI = UI,
             class = props.class,
             isNew = false,
-            timer = props.target.timer
+            timer = props.timer
             -- toogle = true -- <========
           }
         elseif props.class == "variable" then
-          print(props.target.variable)
+          -- print(props.variable)
           UI.scene.app:dispatchEvent {
             name = "editor.selector.selectVariable",
             UI = UI,
             class = props.class,
             isNew = false,
-            timer = props.target.variable
+            timer = props.variable
             -- toogle = true -- <========
           }
         elseif props.class == "joint" then
-          print(props.target.joint)
+          -- print(props.joint)
           UI.scene.app:dispatchEvent {
             name = "editor.selector.selectJoint",
             UI = UI,
             class = props.class,
             isNew = false,
-            joint = props.target.joint
+            joint = props.joint
             -- toogle = true -- <========
           }
         else
