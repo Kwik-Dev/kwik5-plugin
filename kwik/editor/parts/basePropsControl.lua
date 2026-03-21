@@ -153,6 +153,12 @@ local function tapListenerVariable(event)
   selectors.componentSelector:onClick(true, "variableTable", true)
 end
 
+-- valueType
+local function tapListenerValueType(event)
+  local radioGroup = require(kwikGlobal.ROOT.."editor.variable.classProps")
+  radioGroup:showRadioGroup(event)
+end
+
 -- group
 local function tapListenerGroup(event)
   local selectors = require(parent .. "selectors")
@@ -482,6 +488,7 @@ M.handler = {
   posXY = tapListenerPosXY,
   group = tapListenerGroup,
   variable = tapListenerVariable,
+  valueType = tapListenerValueType,
   boundaries = tapListenerShape,
   easing = tapListenerEasing,
   filters = tapListenerFilters,

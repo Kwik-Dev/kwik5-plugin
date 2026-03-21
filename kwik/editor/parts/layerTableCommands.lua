@@ -127,6 +127,8 @@ local function singleSelection(layerTable, target, isNotLayer)
         -- print("### currentClass ##")
         UI.editor.currentClass = target.name
         UI.editor.currentClassSuffix = target.suffix
+      else
+          print("TBI: target.variable", target.variable)
       end
     end
     return true

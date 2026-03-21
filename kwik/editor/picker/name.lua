@@ -86,12 +86,13 @@ function M:getValue()
   return self.lastValue
 end
 
+-- for unit test
 function M:continue(value)
-  self.obj.field.text = value
-  self.lastValue = value
-  self.callback(value)
-  self:destroy()
-  self.isOn = false
+    self.obj.field.text = value
+    self.lastValue = value
+    self.callback(value)
+    --self:destroy()
+    self.isOn = false
 end
 
 function M:hide()

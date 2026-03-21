@@ -18,7 +18,7 @@ M.left = display.contentWidth - 175
 --   play = {target = ""},
 --   playAll = { animations = {}}
 -- },
-local option, newText = util.newTextFactory{ x = 50}
+local option, newText = util.newTextFactory{ x = 60}
 --
 --
 function M:setPosition(entries, model)
@@ -148,7 +148,7 @@ function M:create(UI)
   local obj = display.newText{
     parent = self.group,
     text = "",
-    x = self.x + 2,
+    x = self.x ,
     y = self.y,
     fontSize = 10,
   }
