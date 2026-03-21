@@ -65,6 +65,7 @@ end
 function M:_didHide(class, layer, suffix)
   self:setMod(class, layer, suffix)
   if self.mod.didHide then
+    self.mod.animation = self.mod.animation or {}
     self.mod:didHide(self.UI)
   end
 end
