@@ -33,7 +33,7 @@ M.properties = {
   {{/color}}
   {{#text}}
   text = {{text}},
-  font = {{font}},
+  font = "{{font}}",
   fontSize = {{fontSize}},
   {{/text}}
   ---
