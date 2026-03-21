@@ -127,10 +127,11 @@ function M:create(UI)
         props.subclass = self.contextMenuOptions.subclass -- for audio only
         props.selections = self.contextMenuOptions.selections -- for audio, group, timer etc
         --props.target     = self.contextMenuOptions.target
-        props.timer   = self.contextMenuOptions.target.timer
-        props.joint   = self.contextMenuOptions.target.joint
-        props.variable = self.contextMenuOptions.target.variable
-
+        if self.contextMenuOptions.target then
+          props.timer   = self.contextMenuOptions.target.timer
+          props.joint   = self.contextMenuOptions.target.joint
+          props.variable = self.contextMenuOptions.target.variable
+        end
 
         --print(self.contextMenuOptions.class)
         --
