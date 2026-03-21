@@ -75,13 +75,14 @@ local command = function (params)
 
 
       if params.class then -- this measn user clicks one of class, anim, button, drag ...
-        if UI.editor.currentLayer == params.layer then
+        if UI.editor.currentLayer~=nil and UI.editor.currentLayer == params.layer then
           print("not changed", UI.editor.currentLayer, params.layer)
           --print(debug.traceback())
         end
       end
       -- should we use name of UI.editor.editor.currentClass?
       -- timer.performWithDelay( 1000, function()
+      -- print("[TRACE][selectTool]", "class", tostring(params.class), "layer", tostring(UI.editor.currentLayer), "isNew", tostring(params.isNew), "isUpdatingAsset", tostring(params.isUpdatingAsset), "assetName", params.asset and params.asset.name or "nil", "assetPath", params.asset and params.asset.path or "nil", "tool", tool and tool.id or "nil")
       if params.isUpdatingAsset then
         -- print("isUpdatingAsset")
         tool.controller:updateAsset(params.classField, params.asset)

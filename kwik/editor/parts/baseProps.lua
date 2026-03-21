@@ -101,6 +101,7 @@ function M:tapListener(event, type)
     UI.editor.selections_backup = nil
   end
   self.activeProp = event.target.text
+  print("[TRACE][baseProps.tapListener]", "type", type, "prop", tostring(self.activeProp), "self.class", tostring(self.class), "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
   -- print("self.activeProp", self.activeProp)
   event.actionbox = self
   basePropsControl.handler[type](event, self)
@@ -297,6 +298,9 @@ function M:setHandler(UI, prop, obj)
       obj:addEventListener("tap", function(event) self:tapListener(event, 'group')end)
   elseif self.onTapLayerSet[prop.name] then
     -- print(self.onTapLayerSet[prop.name])
+    if prop.name == "_target" then
+      print("[TRACE][baseProps.setHandler]", "binding", prop.name, "self.class", tostring(self.class), "type", tostring(self.type), "targetObject", tostring(self.targetObject ~= nil))
+    end
     obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
   elseif self.onTapPosXYSet[prop.name] then
     obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)

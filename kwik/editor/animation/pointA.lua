@@ -10,7 +10,7 @@ M.x = 0
 M.y = 0
 M.oriX = display.contentCenterX
 M.oriY = display.contentCenterY
-print(M.name, M.oriX, M.oriY)
+-- print(M.name, M.oriX, M.oriY)
 -- M.ptAcolor = {255/255, 7/255, 17/255, 25/255}
 M.ptAcolor = {0/255, 178/255, 200/255, 0.5}
 

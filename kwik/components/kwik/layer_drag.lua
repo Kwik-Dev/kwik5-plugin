@@ -1,6 +1,15 @@
 local M = {}
 local MultiTouch = require("dmc_multitouch")
+local util        = require(kwikGlobal.ROOT.."lib.util")
 
+-- ---------------------------------------------------------------------------
+-- Boundary / editor helpers — delegated to lib.util
+-- ---------------------------------------------------------------------------
+M.applyBoundsOptions    = util.applyBoundsOptions
+M.contentToDesignBounds = util.contentToDesignBounds
+M.drawDebugBoundsRect   = util.drawDebugBoundsRect
+
+-- ---------------------------------------------------------------------------
 --
 local flipSet = {
   right = {

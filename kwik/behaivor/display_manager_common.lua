@@ -54,6 +54,23 @@ local function resolveDialogueConfig(config)
     return withDefaults(config or {}, defaultConfig)
 end
 
+local function getGroupWorldScale(group)
+    local scaleX, scaleY = 1, 1
+    local current = group
+    while current do
+        local sx = current.xScale
+        local sy = current.yScale
+        if type(sx) == "number" and sx ~= 0 then
+            scaleX = scaleX * sx
+        end
+        if type(sy) == "number" and sy ~= 0 then
+            scaleY = scaleY * sy
+        end
+        current = current.parent
+    end
+    return scaleX, scaleY
+end
+
 function DisplayManagerCommon.new(config)
     local managerConfig = config or {}
     local dialogueConfig = resolveDialogueConfig(managerConfig.dialogue)
@@ -257,6 +274,42 @@ function DisplayManagerCommon.new(config)
         }
 
         local opts = withDefaults(params, defaults)
+
+        local groupScaleX, groupScaleY = getGroupWorldScale(uiGroup)
+        local invScaleX = (groupScaleX ~= 0) and (1 / groupScaleX) or 1
+        local invScaleY = (groupScaleY ~= 0) and (1 / groupScaleY) or 1
+        local invScaleUniform = math.min(math.abs(invScaleX), math.abs(invScaleY))
+
+        if math.abs(groupScaleX - 1) > 0.001 or math.abs(groupScaleY - 1) > 0.001 then
+            local localX, localY = uiGroup:contentToLocal(opts.x, opts.y)
+            local localButtonX, localButtonY = uiGroup:contentToLocal(opts.buttonX, opts.buttonY)
+            opts.x = localX
+            opts.y = localY
+            opts.width = opts.width * math.abs(invScaleX)
+            opts.height = opts.height * math.abs(invScaleY)
+            opts.cornerRadius = opts.cornerRadius * invScaleUniform
+            opts.strokeWidth = opts.strokeWidth * invScaleUniform
+            opts.fontSize = opts.fontSize * invScaleUniform
+            opts.buttonX = localButtonX
+            opts.buttonY = localButtonY
+            opts.buttonWidth = opts.buttonWidth * math.abs(invScaleX)
+            opts.buttonHeight = opts.buttonHeight * math.abs(invScaleY)
+            opts.buttonCornerRadius = opts.buttonCornerRadius * invScaleUniform
+            if opts.textX then
+                local localTextX, _ = uiGroup:contentToLocal(opts.textX, opts.y)
+                opts.textX = localTextX
+            end
+            if opts.textY then
+                local _, localTextY = uiGroup:contentToLocal(opts.x, opts.textY)
+                opts.textY = localTextY
+            end
+            if opts.textWidth then
+                opts.textWidth = opts.textWidth * math.abs(invScaleX)
+            end
+            if opts.textHeight then
+                opts.textHeight = opts.textHeight * math.abs(invScaleY)
+            end
+        end
 
         local box = display.newRoundedRect(
             uiGroup,

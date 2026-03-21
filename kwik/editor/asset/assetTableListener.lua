@@ -56,13 +56,15 @@ function M:iconsHandler(event, class, tool)
       end
       lastTool = tool
       lastClass = class
+      local isUpdatingAsset = self.classProps ~= nil and self.classProps.activeProp ~= nil
+      print("[TRACE][asset.iconsHandler]", "tool", tool, "class", class, "selected", self.selection.asset and self.selection.asset.name or "nil", "path", self.selection.asset and self.selection.asset.path or "nil", "isUpdatingAsset", tostring(isUpdatingAsset), "activeProp", self.classProps and tostring(self.classProps.activeProp) or "nil")
       --
       self.UI.scene.app:dispatchEvent {
         name = "editor.selector."..tool,
         UI = self.UI,
         class = class,
         asset = self.selection.asset,
-        isUpdatingAsset = true,
+        isUpdatingAsset = isUpdatingAsset,
         isNew = (name ~= "trash-icon"),
         isDelete = (name == "trash-icon")
       }
@@ -109,10 +111,8 @@ function M:touchHandler(target, event)
   -- print(self.controlDown)
   if self:isAltDown() then
     if layerTableCommands.showLayerProps(self, target) then
-      print("---- none for assets ------?")
     end
   elseif self:isControlDown() then -- mutli selections
-    print("multi", #self.selections)
     layerTableCommands.multiSelections(self, target)
   elseif self.classProps then
     print("target.text", target.text)
