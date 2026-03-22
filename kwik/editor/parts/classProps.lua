@@ -6,7 +6,7 @@ M.name = "classProps"
 local Layer_Class = table:mySet {"variable"}
 local PosXY_Class = table:mySet {"animation", "physics"}
 local baseSetHandler = M.setHandler
-M.onTapLayerSet = table:mySet {"_target", "over", "mask", "dropArea", "_filename", "sheetInfo", "to"}
+M.onTapLayerSet = table:mySet {"_target", "over", "mask", "dropArea", "_filename", "sheetInfo", "to", "numFrame"}
 M.onTapActionSet = table:mySet {"onComplete"}
 M.onTapPosXYSet = table:mySet {"x", "y"}
 
@@ -88,7 +88,7 @@ function M:setActiveProp(layer, class, suffix)
       self:getObj("numFrames").field.text = #sheetInfo.frames
     end
     --
-    self:showThumnail(self.activeProp, layer, self.class)
+    self:showThumnail(layer)
   elseif self.class == "video" and name == "url" then
     local obj = self:getObj(name)
     obj.field.text = value
@@ -111,7 +111,7 @@ function M:setActiveProp(layer, class, suffix)
       local obj = self:getObj(name)
       obj.field.text = value
       if name == "_filename" and self.class == "sprite" then
-        local w, h = self:showThumnail(self.activeProp, layer, self.class)
+        local w, h = self:showThumnail(layer)
         self:updateSheetInfo(w, h)
       -- local sheetOptions = {
       --   width = 50,
@@ -164,7 +164,7 @@ function M:updateSheetInfo(sheetContentWidth, sheetContentHeight, modPath)
   end
 end
 
-function M:showThumnail(name, value, class)
+function M:showThumnail(value, class)
   if self.showThumnailObj then
     self.showThumnailObj:removeSelf()
     self.showThumnailObj = nil
@@ -172,8 +172,10 @@ function M:showThumnail(name, value, class)
   --
   local path = "App/" .. self.UI.book .. "/assets/" .. value
   if class then
+    print("class:", class)
     path = "App/" .. self.UI.book .. "/assets/" ..class .."s/".. value
   end
+  print("path", path)
   local obj = display.newImage(self.group, path)
   if obj then
     local w, h = obj.width, obj.height

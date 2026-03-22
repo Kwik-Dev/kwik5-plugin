@@ -205,7 +205,7 @@ function M:setValue(decoded, index, template)
 
     if decoded[index].class == "sprite" then
       local value = decoded[index].properties.filename
-      self.classProps:showThumnail("sprites", value, "sprites")
+      self.classProps:showThumnail(value)
       self.classProps.didShow = function(self, UI)
         self.activeProp = "sheetInfo"
         self:setActiveProp(value, "sprite")
@@ -235,11 +235,10 @@ function M:setValue(decoded, index, template)
 
     if decoded.class == "sprite" then
       local value = decoded.properties.filename
-      self.classProps:showThumnail("sprites", value, "sprites")
+      self.classProps:showThumnail(value)
       self.classProps.didShow = function(self, UI)
         self.activeProp = "sheetInfo"
         self:setActiveProp(value, "sprite")
-
       end
     end
 

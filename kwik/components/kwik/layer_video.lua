@@ -44,9 +44,9 @@ function M:create(UI)
   end
   if props.isLocal then
     -- check video file exists or not
-    local videoPath = system.pathForFile(UI.props.videoDir .. props.url, UI.props.systemDir)
+    local videoPath = system.pathForFile(UI.props.assetDir .. props.url, UI.props.systemDir)
     if not util.isFile(videoPath) then
-        print ("ERROR: video file not found :", UI.props.videoDir .. props.url)
+        print ("ERROR: video file not found :", UI.props.assetDir .. props.url)
         return
     end
   end
@@ -70,7 +70,7 @@ function M:create(UI)
   if obj and self:isSingleton(layerName) then
     if not obj.isLoaded then
       if self.isLocal then
-        obj:load(UI.props.videoDir .. props.url, UI.props.systemDir)
+        obj:load(UI.props.assetDir .. props.url, UI.props.systemDir)
       else
         obj:load(props.url, media.RemoteSource)
       end
@@ -82,7 +82,7 @@ function M:create(UI)
   else
       if props.isLocal then
         -- print("isLocal")
-        obj:load(UI.props.videoDir .. props.url, UI.props.systemDir)
+        obj:load(UI.props.assetDir .. props.url, UI.props.systemDir)
       else
         -- print("not isLocal")
         obj:load(props.url, media.RemoteSource)
@@ -90,7 +90,7 @@ function M:create(UI)
   end
 
   if props.autoPlay then
-    -- print("@@@", UI.props.videoDir .. props.url, UI.props.systemDir)
+    -- print("@@@", UI.props.assetDir .. props.url, UI.props.systemDir)
     obj:play()
   end
 
