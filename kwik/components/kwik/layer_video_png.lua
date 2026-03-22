@@ -5,7 +5,7 @@ function M:create(UI)
   local sceneGroup  = UI.sceneGroup
   local layeName    = UI.properties.target
   local props = self.properties --
-  local png_prefix = UI.props.videoDir .. props.url.."/"..props.prefix  -- "img/test_HTML5 Canvas" --test_HTML5 Canvas0001.png,
+  local png_prefix = UI.props.assetDir .. props.url.."/"..props.prefix  -- "img/test_HTML5 Canvas" --test_HTML5 Canvas0001.png,
 
   self.group = display.newGroup()
   self.group.player = player

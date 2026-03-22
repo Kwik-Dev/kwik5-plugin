@@ -290,6 +290,9 @@ function M:setHandler(UI, prop, obj)
   elseif prop.name == 'url' or prop.name == '_filename' or prop.name == 'sheetInfo' then
       obj.class = self.class
       obj:addEventListener("tap", function(event) self:tapListener(event, 'url')end)
+  elseif prop.name == 'numFrames' then
+      obj.class = self.class
+      obj:addEventListener("tap", function(event) self:tapListener(event, 'numFrames')end)
   elseif self.onTapActionSet[prop.name] then
     obj:addEventListener("tap", function(event) self:tapListener(event, 'action')end)
   elseif prop.name == "variable" then

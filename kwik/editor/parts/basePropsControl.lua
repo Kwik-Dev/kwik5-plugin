@@ -91,6 +91,14 @@ function M.filter(k)
   return keySets[k]
 end
 
+local function tapListenerNumFrames(event, classProps)
+    if  classProps.class == "sprite" then
+      local w = classProps:getObj("sheetContentWidth").field.text
+      local h = classProps:getObj("sheetContentHeight").field.text
+      --local w, h = classProps:showThumnail(event.target.field.text)
+      classProps:updateSheetInfo(w, h)
+    end
+end
 -- url or _filename or sheetInfo
 local function tapListenerURL(event, classProps)
   local UI = classProps.UI
@@ -138,10 +146,6 @@ local function tapListenerURL(event, classProps)
     end
     assetTable:setClassProps(classProps)
     assetButtons:hide()
-    if event.target.text == "_filename" and classProps.class == "sprite" then
-      local w, h = classProps:showThumnail(event.target.text, event.target.field.text, event.target.class)
-      classProps:updateSheetInfo(w, h)
-    end
   end
 end
 
@@ -559,7 +563,8 @@ M.handler = {
   pageName = tapListenerGotoName, -- gotoPage in page action
   referencePoint = tapListenerReferencePoint,
   attachToEdge = tapListenerCheckbox, -- simple responsive
-  boolean = tapListenerBoolean
+  boolean = tapListenerBoolean,
+  numFrames = tapListenerNumFrames
 }
 
 function M.buttonContextListener(name, actionbox)
