@@ -70,7 +70,7 @@ local instance =
             UI = UI,
             class = props.class,
             isNew = false,
-            timer = props.variable
+            variable = props.variable
             -- toogle = true -- <========
           }
         elseif props.class == "joint" then

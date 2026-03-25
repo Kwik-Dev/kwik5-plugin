@@ -16,27 +16,21 @@ function M:create(UI)
     myVar = app:getVariable(props.variable) or ""
   end
   ---
-
-  local _font = native.systemFont
-  if type(props.font)=="string" and props.font:len() > 0 then
-    if props.font == "native.systemFont" then
-      options.font = native.systemFont
-    else
-      _font = props.font
-    end
-  end
-  --
   local options = {
     text = mVar,
     fontSize = props.fontSize/2,
-    font = _font,
+    font = props.font,
     -- width = layerProps.width/4,
     -- height = layerProps.height/4,
     -- align = props.align
    }
 
-    options.x = targetObj.x + (props.paddingX or 0)
-    options.y = targetObj.y + (props.paddingY or 0)
+   if props.font == "native.systemFont" then
+    options.font = native.systemFont
+  end
+
+  options.x = targetObj.x + (props.paddingX or 0)
+  options.y = targetObj.y + (props.paddingY or 0)
 
   if layerProps.shapedWith and layerProps.shapedWith:len() > 0 then
     options.x = targetObj.x + layerProps.width/4 + (props.paddingX or 0)

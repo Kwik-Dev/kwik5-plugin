@@ -545,7 +545,7 @@ function M:setFocus(name)
       end
     end
   end
-  print(self.name, name, done)
+  -- print(self.name, name, done)
 end
 
 M.new = function(instance)

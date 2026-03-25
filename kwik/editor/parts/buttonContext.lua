@@ -130,24 +130,46 @@ end
 function M:showContextMenu(x,y, target, class)
   self.class = class
   -- print("showContextMenu target", target.text, class)
+  -- print("UI.currentClass", self.UI.editor.currentClass)
   self.target = target
   local indexX, indexY = 0,0
-  for k, key in next, self.model do
-    for k, obj in next, self.objs do
-      if key:gsub("%s+", "")  == obj.rect.eventName then
-        obj.isVisible = true
-        obj.rect.isVisible = obj.isVisible
-        obj.x = x -- + obj.width
-        obj.y = y + indexY * obj.rect.height + 10
-        indexY = indexY + 1
-        obj.rect.x = obj.x
-        obj.rect.y = obj.y
-        obj.rect.alpha = 0.5
-        -- print("key", key,obj.x, obj.y)
-        -- obj.rect:toFront()
-        -- obj:toFront()
-        obj.rect:addEventListener("mouse", self.mouseOver)
-        break
+  if self.UI.editor.currentClass == "timer" then
+     local key ="Select"
+      for k, obj in next, self.objs do
+        if key:gsub("%s+", "")  == obj.rect.eventName then
+          obj.isVisible = true
+          obj.rect.isVisible = obj.isVisible
+          obj.x = x -- + obj.width
+          obj.y = y + indexY * obj.rect.height + 10
+          indexY = indexY + 1
+          obj.rect.x = obj.x
+          obj.rect.y = obj.y
+          obj.rect.alpha = 0.5
+          -- print("key", key,obj.x, obj.y)
+          -- obj.rect:toFront()
+          -- obj:toFront()
+          obj.rect:addEventListener("mouse", self.mouseOver)
+          break
+        end
+      end
+  else
+    for k, key in next, self.model do
+      for k, obj in next, self.objs do
+        if key:gsub("%s+", "")  == obj.rect.eventName then
+          obj.isVisible = true
+          obj.rect.isVisible = obj.isVisible
+          obj.x = x -- + obj.width
+          obj.y = y + indexY * obj.rect.height + 10
+          indexY = indexY + 1
+          obj.rect.x = obj.x
+          obj.rect.y = obj.y
+          obj.rect.alpha = 0.5
+          -- print("key", key,obj.x, obj.y)
+          -- obj.rect:toFront()
+          -- obj:toFront()
+          obj.rect:addEventListener("mouse", self.mouseOver)
+          break
+        end
       end
     end
   end

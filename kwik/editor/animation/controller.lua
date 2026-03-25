@@ -296,7 +296,7 @@ function M:useClassEditorProps(UI)
   -- print(json.prettify(props.from))
   -- print(json.prettify(props.to))
 
-  props.actions = {onComplete = actionbox.getValue("onComplete")} --selectedTextLabel
+  props.actions = {onComplete = actionbox:getValue("onComplete")} --selectedTextLabel
   --breadcrumbs
   -- printTable(props)
   return props

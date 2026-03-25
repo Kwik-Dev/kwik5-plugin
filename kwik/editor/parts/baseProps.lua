@@ -301,9 +301,9 @@ function M:setHandler(UI, prop, obj)
       obj:addEventListener("tap", function(event) self:tapListener(event, 'group')end)
   elseif self.onTapLayerSet[prop.name] then
     -- print(self.onTapLayerSet[prop.name])
-    if prop.name == "_target" then
-      print("[TRACE][baseProps.setHandler]", "binding", prop.name, "self.class", tostring(self.class), "type", tostring(self.type), "targetObject", tostring(self.targetObject ~= nil))
-    end
+    -- if prop.name == "_target" then
+    --   print("[TRACE][baseProps.setHandler]", "binding", prop.name, "self.class", tostring(self.class), "type", tostring(self.type), "targetObject", tostring(self.targetObject ~= nil))
+    -- end
     obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
   elseif self.onTapPosXYSet[prop.name] then
     obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
