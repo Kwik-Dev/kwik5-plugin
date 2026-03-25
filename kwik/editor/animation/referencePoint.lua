@@ -1,6 +1,9 @@
 local M= require(kwikGlobal.ROOT.."editor.parts.baseProps").new({width=50})
 M.name = "referencePoint"
 --
+local headerBg = display.newRect(0, 0, 100, 14)
+headerBg:setFillColor(0.2, 0.2, 0.2, 0.7)
+
 local header = display.newText("Reference Point", 0, 0, native.systemFont, 10)
 --
 header:addEventListener("tap", function()
@@ -46,6 +49,11 @@ function M:create(UI)
     header.anchorX = 0.5
     header.anchorY = 0.3
 
+    headerBg.x, headerBg.y = self.x+2 , self.y - 1
+    headerBg.isVisible = true
+    headerBg.anchorX = header.anchorX
+    headerBg.anchorY = header.anchorY
+
     header.isVisible = true
     -- self.group:insert(header)
   --
@@ -53,6 +61,7 @@ function M:create(UI)
     self:createTable(self.props)
   else
     -- print("no props")
+    headerBg.isVisible = false
     header.isVisible = false
   end
 end
@@ -60,6 +69,7 @@ end
 function M:show(skip)
   -- print("show", self.name)
   if self.objs == nil or #self.objs == 0 then
+    headerBg.isVisible = true
     header.isVisible = true
     return
   end
@@ -77,6 +87,7 @@ function M:show(skip)
   end
   self.group.isVisible = true
   self.isVisible = true
+  headerBg.isVisible = true
   header.isVisible = true
 
   if skip == nil then
@@ -104,6 +115,7 @@ function M:hide(skip)
   self.group.isVisible = false
   self.isVisible = false
   if skip == nil then
+    headerBg.isVisible = false
     header.isVisible = false
   end
 end
