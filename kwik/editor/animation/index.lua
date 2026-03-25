@@ -68,10 +68,10 @@ function M:init(UI)
   classProps.model = model.props
   classProps.type  = current
 
-  breadcrumbsProps   : init(UI, self.x + self.width, self.y+200,  self.width, self.height)
+  breadcrumbsProps   : init(UI, self.x + self.width, self.y+220,  self.width, self.height)
   breadcrumbsProps.model = model.breadcrumbs
   ---
-  referencePoint   : init(UI, self.x + self.width, self.y+216,  self.width, self.height)
+  referencePoint   : init(UI, self.x + self.width, self.y+236,  self.width, self.height)
   referencePoint.model = model.referencePoint
     -- as same position as breadcrumbs
   filterProps   : init(UI, self.x + self.width-12, self.y+192,  self.width+30, self.height)

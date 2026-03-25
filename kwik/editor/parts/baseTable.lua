@@ -533,16 +533,19 @@ end
 
 function M:setFocus(name)
   self.focusTarget = name
+  local done = false
   if self.objs then
     for i = 1, #self.objs do
       local obj = self.objs[i]
       obj.rect:setFillColor(0.8)
-      -- print(name, obj.name)
-      if obj.textname == name then
+      --print(name, obj.name)
+      if obj.text == name then
         obj.rect:setFillColor(0, 1, 0)
+        done = true
       end
     end
   end
+  -- print(self.name, name, done)
 end
 
 M.new = function(instance)

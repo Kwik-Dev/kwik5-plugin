@@ -12,7 +12,7 @@ local instance = require("commands.kwik.baseCommand").new(
       page          = params.page or params.UI.page,
       updatedModel  = util.createIndexModel(params.UI.scene.model),
       props = {properties      = params.properties or controller.classProps:getValue()},
-      completebox   = params.actionbox or controller.actionbox,
+      --completebox   = params.actionbox or controller.actionbox,
       isNew         = params.isNew
     }
     local selectbox     = params.selectbox or controller.selectbox
@@ -27,6 +27,11 @@ local instance = require("commands.kwik.baseCommand").new(
       args.newName = controller.picker:getValue()
       args.name = args.newName
     end
+
+    --
+    local actionbox = params.actionbox or controller.actionbox
+    args.props.actions = {onComplete = actionbox:getValue("onComplete")} --selectedTextLabel
+
     --
     args.append        = function(value, index)
         local dst = args.updatedModel.components.timers or {}
@@ -36,7 +41,6 @@ local instance = require("commands.kwik.baseCommand").new(
           dst[#dst + 1] = value
         end
     end
-
     scripts.publish(params.UI, args, controller)
    end
 )

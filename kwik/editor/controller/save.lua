@@ -83,7 +83,7 @@ local instance =
 
       local layer = props.layer or UI.editor.currentLayer
       if layer == nil then
-        layer = props.name
+        layer = props.name or props.target
         -- print("layer", layer, class)
       else
         -- print("layer", props.name, layer, class)

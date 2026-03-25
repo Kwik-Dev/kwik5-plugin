@@ -115,6 +115,8 @@ function M:useClassEditorProps(UI)
   --
   local properties = self.classProps:getValue()
   local sheetType = "uniform-sized"
+  local valueType, valueIndex -- for dynamictext
+  ---
   for i=1, #properties do
     -- print("", properties[i].name, type(properties[i].value))
     -- props.properties[properties[i].name] = properties[i].value

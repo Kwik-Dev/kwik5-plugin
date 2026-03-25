@@ -644,6 +644,8 @@ function M:command()
       self.classProps.isNew = params.isNew
       self.classProps:create(UI)
       self.classProps:didShow(UI)
+      UI.editor.currentClass = params.class
+      UI.editor:setCurrnetSelection(UI.editor.currentLayer, params.class, UI.editor.currentType, params.suffix)
       self.classProps:show()
       self:show()
       --
@@ -680,8 +682,6 @@ function M:command()
             print("Error picker not found for", params.class )
         end
       end
-      --
-      UI.editor.currentClass = params.class
       --
       -- button
       self.buttons:show()

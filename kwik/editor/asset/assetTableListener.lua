@@ -57,7 +57,7 @@ function M:iconsHandler(event, class, tool)
       lastTool = tool
       lastClass = class
       local isUpdatingAsset = self.classProps ~= nil and self.classProps.activeProp ~= nil
-      print("[TRACE][asset.iconsHandler]", "tool", tool, "class", class, "selected", self.selection.asset and self.selection.asset.name or "nil", "path", self.selection.asset and self.selection.asset.path or "nil", "isUpdatingAsset", tostring(isUpdatingAsset), "activeProp", self.classProps and tostring(self.classProps.activeProp) or "nil")
+      -- print("[TRACE][asset.iconsHandler]", "tool", tool, "class", class, "selected", self.selection.asset and self.selection.asset.name or "nil", "path", self.selection.asset and self.selection.asset.path or "nil", "isUpdatingAsset", tostring(isUpdatingAsset), "activeProp", self.classProps and tostring(self.classProps.activeProp) or "nil")
       --
       self.UI.scene.app:dispatchEvent {
         name = "editor.selector."..tool,

@@ -35,6 +35,15 @@ function M:setActiveEntryObjs(objX, objY)
 end
 
 function M:setValueXY(x, y)
+  -- print(
+  --   "[TRACE][animation.point]",
+  --   tostring(self and self.name or "nil"),
+  --   "setValueXY",
+  --   "x=", tostring(x),
+  --   "y=", tostring(y),
+  --   "groupBefore=", tostring(self and self.group and self.group.x or "nil"), tostring(self and self.group and self.group.y or "nil"),
+  --   "dragStart=", tostring(self and self.dragStartX or "nil"), tostring(self and self.dragStartY or "nil")
+  -- )
   self.group.alpha = 0.8
   self.group.x = x
   self.group.y = y
@@ -56,10 +65,17 @@ function M:setValue(fromOrTo, layerProps)
   -- from.x / to.x are stored as (screen_x - editorWidth), matching what popup.lua
   -- saves on drag: activeEntryX.text = self.pointA.newX - editorWidth
   local editorWidth, editorHeight = getEditorOffsets()
+  local layerX = layerProps and (layerProps.mX or layerProps.x or layerProps.oriX)
+  local layerY = layerProps and (layerProps.mY or layerProps.y or layerProps.oriY)
   if fromOrTo == nil then
     self.group.alpha = 0
   else
-    local x, y = fromOrTo.x or 0, fromOrTo.y or 0
+    local x, y = fromOrTo.x, fromOrTo.y
+    if (x == nil or y == nil or (x == 0 and y == 0)) and layerX and layerY then
+      x, y = layerX - editorWidth, layerY - editorHeight
+    end
+    x = x or 0
+    y = y or 0
     if self.group then
       self.group.alpha = 1
       self.group.x = x + editorWidth

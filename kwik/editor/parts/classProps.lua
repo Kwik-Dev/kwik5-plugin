@@ -23,9 +23,9 @@ function M:setHandler(UI, prop, obj)
     end
   end
   currentClass = tostring(currentClass or ""):lower()
-  if prop and prop.name == "_target" then
-    print("[TRACE][classProps.setHandler]", "prop", prop.name, "self.class", tostring(self.class), "currentClass", currentClass, "type", tostring(self.type), "hasLayerTap", tostring(self.onTapLayerSet[prop.name]))
-  end
+  -- if prop and prop.name == "_target" then
+  --   print("[TRACE][classProps.setHandler]", "prop", prop.name, "self.class", tostring(self.class), "currentClass", currentClass, "type", tostring(self.type), "hasLayerTap", tostring(self.onTapLayerSet[prop.name]))
+  -- end
   if prop and self.onTapPosXYSet[prop.name] then
     if PosXY_Class[currentClass] then
       return baseSetHandler(self, UI, prop, obj)

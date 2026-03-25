@@ -848,12 +848,12 @@ function M.publishForSelections(UI, args, controller, decoded)
 
 
   end
-  -- print("@@@@", layer)
+  -- print("@@@@", layer, #selections)
   for i, obj in next, selections do
     if obj.parentObj then
       -- class has been set, so the layer == "witch/en/button"
       layer = util.getLayerPath(obj)
-    else
+    elseif obj.layer or obj.name then
       layer = obj.layer or obj.name
     end
     modelBase.layer = layer

@@ -31,12 +31,37 @@ local options = {
   align = "left"
 }
 
+local function tracePopup(action, point)
+  print(
+    "[TRACE][animation.popup]",
+    action,
+    "point=", tostring(point and point.name or "nil"),
+    "dragStart=", tostring(point and point.dragStartX or "nil"), tostring(point and point.dragStartY or "nil"),
+    "ori=", tostring(point and point.oriX or "nil"), tostring(point and point.oriY or "nil"),
+    "new=", tostring(point and point.newX or "nil"), tostring(point and point.newY or "nil"),
+    "activeEntryX=", tostring(point and point.activeEntryX and point.activeEntryX.text or point and point.activeEntryX and point.activeEntryX.field and point.activeEntryX.field.text or "nil"),
+    "activeEntryY=", tostring(point and point.activeEntryY and point.activeEntryY.text or point and point.activeEntryY and point.activeEntryY.field and point.activeEntryY.field.text or "nil")
+  )
+end
+
 function M:tap(event, target)
   -- print("tap")
   -- printKeys(target)
   -- print(target.eventName)
   if target.eventName == "popup.save" then
+    -- tracePopup("save", self.pointA)
     if self.pointA.activeEntryX then
+      local function setFieldText(obj, value)
+        if obj == nil then
+          return
+        end
+        if obj.field then
+          obj.field.text = value
+        else
+          obj.text = value
+        end
+      end
+
       local function getValue(num)
         local t = "+"
         if num < 0  then
@@ -45,25 +70,38 @@ function M:tap(event, target)
         return t ..num
       end
       if self.bodyName then
-        self.pointA.activeEntryX.field.text = self.bodyName..".x" .. getValue(self.pointA.newX)
-        self.pointA.activeEntryY.field.text = self.bodyName ..".y" ..getValue(self.pointA.newY)
+        setFieldText(self.pointA.activeEntryX, self.bodyName..".x" .. getValue(self.pointA.newX))
+        setFieldText(self.pointA.activeEntryY, self.bodyName ..".y" ..getValue(self.pointA.newY))
       else
         -- print( self.pointA.oriX,  self.pointA.oriX, self.pointA.newX, self.pointA.newY)
         local editorWidth, editorHeight = getEditorOffsets()
         if self.pointA.newX == nil then
-          self.pointA.activeEntryX.text = self.pointA.oriX - editorWidth
+          setFieldText(self.pointA.activeEntryX, self.pointA.oriX - editorWidth)
         else
-          self.pointA.activeEntryX.text = self.pointA.newX - editorWidth
+          setFieldText(self.pointA.activeEntryX, self.pointA.newX - editorWidth)
         end
         if self.pointA.newY == nil then
-          self.pointA.activeEntryY.text = self.pointA.oriY - editorHeight
+          setFieldText(self.pointA.activeEntryY, self.pointA.oriY - editorHeight)
         else
-          self.pointA.activeEntryY.text = self.pointA.newY - editorHeight
+          setFieldText(self.pointA.activeEntryY, self.pointA.newY - editorHeight)
         end
       end
+      self.pointA:setValueXY(self.pointA.newX or self.pointA.oriX, self.pointA.newY or self.pointA.oriY)
     end
   else -- cancel
-    self.pointA:setValueXY(self.pointA.oriX, self.pointA.oriY)
+    -- tracePopup("cancel", self.pointA)
+    local resetX = self.pointA.dragStartX or self.pointA.oriX
+    local resetY = self.pointA.dragStartY or self.pointA.oriY
+    self.pointA:setValueXY(resetX, resetY)
+    if self.pointA.otherPoint and self.pointA.otherPoint.group then
+      self.pointA.otherPoint.group:toFront()
+    end
+  end
+  if self.pointA then
+    self.pointA.newX = nil
+    self.pointA.newY = nil
+    self.pointA.dragStartX = nil
+    self.pointA.dragStartY = nil
   end
   transition.to( group, { time=transitionTime, alpha=0.0, onComplete= function()
     -- print("tapEnded")
@@ -106,6 +144,13 @@ function M:pos(theX, theY) -- pos from dragger:onDown, pass it to Popup
 end
 
 function M:on(theX, theY, useMulti) -- on from dragger:onDown, pass it to Popup
+  if self.pointA and self.pointA.group then
+    self.pointA.dragStartX = self.pointA.group.x
+    self.pointA.dragStartY = self.pointA.group.y
+    self.pointA.newX = nil
+    self.pointA.newY = nil
+  end
+  -- tracePopup("open", self.pointA)
   group:on(theX, theY, useMulti)
 end
 
@@ -132,6 +177,7 @@ end
 function M:onMove( x, y)
   self.pointA.newX = x
   self.pointA.newY = y
+  -- tracePopup("move", self.pointA)
 end
 
 M.new = function(pointA)

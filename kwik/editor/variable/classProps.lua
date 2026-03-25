@@ -11,28 +11,41 @@ local booleanPropSet = table:mySet{"isAfter", "isSave", "isLocal"}
 function M:getValue()
   -- print("@@@@@@@@@")
   local ret = {}
+  local _valueType, _valueIndex
+  --
   for i=1, #self.objs do
     -- if self.objs[i] == nil then break end
     -- print(self.props[i].name, self.objs[i].text )
     local name = self.objs[i].text
     local value
-    if name == 'value' then
-      if  self.valueType == "string" then
-        value = "'" ..self.objs[i].field.text.."'"
-      else
-        value = self.objs[i].field.text
-      end
-    elseif type(self.props[i].value) == 'boolean' then
+
+    if type(self.props[i].value) == 'boolean' then
       value = tostring( self.objs[i].field.text )
     elseif type(self.props[i].value) == 'number' then
       value = tonumber( self.objs[i].field.text )
     elseif self.objs[i] and  self.objs[i].field then
       value = self.objs[i].field.text
     end
+    --
     if name ~= "_type" then
       ret[#ret +1] = {name=name, value=value}
     end
+    --
+    if name == 'value' then
+      _valueIndex = #ret
+    end
+    --
+    if name == "valueType" then
+      _valueType = value
+    end
   end
+
+  if _valyeType then
+    if  _valueType == "string" then
+         ret[_valueIndex].value = "'" ..ret[_valueIndex]..value.."'"
+     end
+  end
+
   ret[#ret+1] = {name="type", value = self.valueType or "string"}
   print ("", json.encode(ret))
   return ret

@@ -153,7 +153,7 @@ end
 
 local function tapListenerLayer(event, classProps)
   local UI = classProps and classProps.UI
-  print("[TRACE][basePropsControl.tapListenerLayer]", "prop", event and event.target and event.target.text or "nil", "activeProp", classProps and tostring(classProps.activeProp) or "nil", "self.class", classProps and tostring(classProps.class) or "nil", "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
+  -- print("[TRACE][basePropsControl.tapListenerLayer]", "prop", event and event.target and event.target.text or "nil", "activeProp", classProps and tostring(classProps.activeProp) or "nil", "self.class", classProps and tostring(classProps.class) or "nil", "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
   local selectors = require(parent .. "selectors")
   local layerTable = require(parent .. "layerTable")
   layerTable:setClassProps(classProps)
