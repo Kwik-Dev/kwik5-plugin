@@ -101,7 +101,7 @@ function M:tapListener(event, type)
     UI.editor.selections_backup = nil
   end
   self.activeProp = event.target.text
-  print("[TRACE][baseProps.tapListener]", "type", type, "prop", tostring(self.activeProp), "self.class", tostring(self.class), "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
+  -- print("[TRACE][baseProps.tapListener]", "type", type, "prop", tostring(self.activeProp), "self.class", tostring(self.class), "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
   -- print("self.activeProp", self.activeProp)
   event.actionbox = self
   basePropsControl.handler[type](event, self)

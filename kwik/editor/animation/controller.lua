@@ -24,6 +24,8 @@ function M:init(viewGroup)
   --
   pointA        = viewGroup.pointA
   pointB        = viewGroup.pointB
+  pointA.otherPoint = pointB
+  pointB.otherPoint = pointA
   AtoBbutton    = viewGroup.AtoBbutton
   selectbox      = viewGroup.selectbox
   classProps    = viewGroup.classProps
@@ -68,9 +70,25 @@ function M:onShow(UI)
   local basePropsControl = require(kwikGlobal.ROOT.."editor.parts.basePropsControl")
   basePropsControl.enableFillColor = false
 
-  if UI.editor.currentClass ~= "linear" then
+  -- print(
+  --   "[TRACE][animation.onShow]",
+  --   "self.class=", tostring(self and self.class or "nil"),
+  --   "currentClass=", tostring(UI and UI.editor and UI.editor.currentClass or "nil"),
+  --   "currentLayer=", tostring(UI and UI.editor and UI.editor.currentLayer or "nil"),
+  --   "selectbox=", tostring(selectbox and selectbox.selectedText and selectbox.selectedText.text or "nil"),
+  --   "currentType=", tostring(UI and UI.editor and UI.editor.currentType or "nil")
+  -- )
+
+  local editorClass = tostring(self and self.class or UI and UI.editor and UI.editor.currentClass or ""):lower()
+  local selectboxClass = tostring(selectbox and selectbox.selectedText and selectbox.selectedText.text or ""):lower()
+  local isLinear = editorClass == "linear" or selectboxClass == "linear"
+
+  if not isLinear then
     pointA:hide()
     pointB:hide()
+  else
+    pointA:show()
+    pointB:show()
   end
   if UI.editor.currentClass == "switch" then
     pointABbox:hide()
@@ -157,7 +175,7 @@ function M:useClassEditorProps(UI)
     props.layer = props.properties._target
   end
   --
-  local breadcrumbsProperties = breadcrumbsProps:getValue()
+  local breadcrumbsProperties = breadcrumbsProps:getValue() -- this baseProps:getValue, it is different to classProps:getValue
   if #breadcrumbsProperties == 0 then
     props.breadcrumbs = nil
   else
@@ -173,7 +191,7 @@ function M:useClassEditorProps(UI)
         local v = {r=value[1], g = value[2], b = value[3], a = value[4]}
         props.breadcrumbs[name] = v
       else
-        props.breadcrumbs[name] = breadcrumbsProperties[i].value
+        props.breadcrumbs[name] = tostring(breadcrumbsProperties[i].value)
       end
     end
   end
