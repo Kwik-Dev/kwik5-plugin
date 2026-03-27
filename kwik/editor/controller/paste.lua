@@ -82,67 +82,68 @@ function(params)
     local controller = mod.controller
 
     if not isLayerClass then
+      local isMultiLayerClassPaste = class and class:len() > 0 and class ~= "group" and data.type ~= "group" and entries == data.components.layers and #entries > 1
       -- print(json.prettify(indexEntries))
       for i, model in next, entries do
         -- local layer = model.name
         -- printKeys(model)
         local entry = util.namesMap[model.name]
-        --
-        if entry then -- and (data.class == nil or data.class:len() ==0)
+        -- For multi-entry class paste, only apply entries that already match destination layer names.
+        local shouldProcess = true
+        if isMultiLayerClassPaste then
+          shouldProcess = entry ~= nil
+        elseif entry then -- and (data.class == nil or data.class:len() ==0)
           -- print("####", model.name)
           model.name = util.uniqueName(model.name)
           -- print("@@@@", model.name)
-        else
-          -- print("not found in indexEntries", model.name)
-          -- for k, v in pairs(util.namesMap) do
-          --   print(k, v)
-          -- end
         end
 
-        if data.type == "group" then
-          local entry = {}
-          entry[model.name] = {}
-          table.insert(updatedModel.components.groups, entry)
-          model.type = "group"
-          classFolder = "group"
-        elseif class == "timer" then
-          table.insert(updatedModel.components.timers, model.name)
-        elseif class == "variable" then
-          table.insert(updatedModel.components.variables, model.name)
-        elseif class == "joint" then
-          table.insert(updatedModel.components.joints, model.name)
-        elseif model.layerProps and model.layerProps.shapedWith then  -- shape
-          local props = model.layerProps
-          local newLayer = {}
-          newLayer[model.name] = {}
-          classFolder = "shape"
-          class = props.shapedWith
-          for k, v in pairs(props) do
-            if k == "color" then
-              model.fill = {r=v[1], g= v[2], b=v[3], a=v[4]}
-            elseif k == "radius" then
-              model.path = {radius = v}
-            elseif k~="name" then
-              model[k] = v
+        if shouldProcess then
+          if data.type == "group" then
+            local entry = {}
+            entry[model.name] = {}
+            table.insert(updatedModel.components.groups, entry)
+            model.type = "group"
+            classFolder = "group"
+          elseif class == "timer" then
+            table.insert(updatedModel.components.timers, model.name)
+          elseif class == "variable" then
+            table.insert(updatedModel.components.variables, model.name)
+          elseif class == "joint" then
+            table.insert(updatedModel.components.joints, model.name)
+          elseif model.layerProps and model.layerProps.shapedWith then  -- shape
+            local props = model.layerProps
+            local newLayer = {}
+            newLayer[model.name] = {}
+            classFolder = "shape"
+            class = props.shapedWith
+            for k, v in pairs(props) do
+              if k == "color" then
+                model.fill = {r=v[1], g= v[2], b=v[3], a=v[4]}
+              elseif k == "radius" then
+                model.path = {radius = v}
+              elseif k~="name" then
+                model[k] = v
+              end
             end
+            table.insert(updatedModel.components.layers, newLayer)
+          else
+            updatedModel = util.updateIndexModel(updatedModel, model.name, class, model.type)
           end
-          table.insert(updatedModel.components.layers, newLayer)
-        else
-          updatedModel = util.updateIndexModel(updatedModel, model.name, class, model.type)
-        end
-        --
-        -- print ("@@@", model.name, class)
-        -- print(json.prettify(model))
-        --
-        -- save lua
-        if class == "timer" then
-          files[#files+1] = controller:render(book, page, nil, model.name, model)
-          -- save json
-          files[#files+1] = controller:save(book, page, nil, model.name, model)
-        else
-          files[#files+1] = controller:render(book, page, model.name, classFolder, class, model)
+          --
+          -- print ("@@@", model.name, class)
+          -- print(json.prettify(model))
+          --
+          -- save lua
+          if class == "timer" then
+            files[#files+1] = controller:render(book, page, nil, model.name, model)
             -- save json
-          files[#files+1] = controller:save(book, page, model.name, classFolder, model)
+            files[#files+1] = controller:save(book, page, nil, model.name, model)
+          else
+            files[#files+1] = controller:render(book, page, model.name, classFolder, class, model)
+              -- save json
+            files[#files+1] = controller:save(book, page, model.name, classFolder, model)
+          end
         end
       end
     else -- this is for class entry of layer and group
@@ -171,10 +172,41 @@ function(params)
       end
     end
     local renderdModel = util.createIndexModel(updatedModel)
+
+    -- Normalize index keys so saved page index uses stable class/layers keys.
+    local function normalizeIndexKeys(node)
+      if type(node) ~= "table" then
+        return node
+      end
+
+      local normalized = {}
+      for k, v in pairs(node) do
+        local nk = k
+        if type(k) == "string" then
+          if k:match("^class%d+$") then
+            nk = "class"
+          elseif k:match("^layers%d+$") then
+            nk = "layers"
+          end
+        end
+
+        local nv = normalizeIndexKeys(v)
+        if normalized[nk] ~= nil and type(normalized[nk]) == "table" and type(nv) == "table" then
+          for i = 1, #nv do
+            normalized[nk][#normalized[nk] + 1] = nv[i]
+          end
+        else
+          normalized[nk] = nv
+        end
+      end
+      return normalized
+    end
+
+    local normalizedModel = normalizeIndexKeys(renderdModel)
     -- save index lua
     files[#files+1] = util.renderIndex(book,page,renderdModel)
     -- save index json
-    files[#files+1] = util.saveIndex(book,page, nil, nil, renderdModel)
+    files[#files+1] = util.saveIndex(book,page, nil, nil, normalizedModel)
 
     scripts.saveSelection(book, page, {{name = "pasted", class= class}})
     scripts.backupFiles(files)

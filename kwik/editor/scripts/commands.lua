@@ -87,7 +87,7 @@ local function saveScript(filename, model)
 end
 
 local function executeScript(filename, model)
-  timer.performWithDelay( 500, function ()
+  local function runNow()
     local cmd, cmdFile = saveScript(filename, model)
     if isWindows then
       -- print(cmd)
@@ -104,6 +104,15 @@ local function executeScript(filename, model)
       os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) ..'"'.. "; source " .. cmd)
     end
     return cmd
+  end
+
+  -- Unit tests need deterministic file side-effects before assertions run.
+  if kwikGlobal and kwikGlobal.unitTest then
+    return runNow()
+  end
+
+  timer.performWithDelay( 500, function ()
+      runNow()
   end )
 end
 
