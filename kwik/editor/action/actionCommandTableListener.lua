@@ -2,8 +2,8 @@ local M = {}
 M.name = ...
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 
@@ -35,10 +35,12 @@ function M:onKeyEvent(event)
   -- print("controlDown", self.controlDown)
 end
 
-function M:singleClickEvent(obj)
+function M:singleClickEvent(obj, options)
   -- print("------- singleClickEvent ----- ")
+  options = options or {}
   local target = obj
   local UI = self.UI
+  local showContextMenu = options.showContextMenu == true
   layerTableCommands.clearSelections(self, "actionCommand")
   if self.controlDown then
     -- print("controlDown")
@@ -49,12 +51,25 @@ function M:singleClickEvent(obj)
     self.lastTarget = target
     if layerTableCommands.singleSelection(self, target, true) then
       UI.editor.selections = self.selections
-      self.UI.scene.app:dispatchEvent {
-        name = "editor.action.selectActionCommand",
-        UI = self.UI,
-        index = obj.index,
-        commandClass = self.actions[obj.index]
-      }
+      if showContextMenu then
+        local posX, posY = target.x or 0, target.y or 0
+        if target.localToContent then
+          posX, posY = target:localToContent(0, 0)
+        end
+        self.mouseHandler {
+          isSecondaryButtonDown = true,
+          target = target,
+          x = posX,
+          y = posY,
+        }
+      else
+        self.UI.scene.app:dispatchEvent {
+          name = "editor.action.selectActionCommand",
+          UI = self.UI,
+          index = obj.index,
+          commandClass = self.actions[obj.index]
+        }
+      end
     end
 
     if self.altDown then

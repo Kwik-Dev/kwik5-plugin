@@ -131,6 +131,7 @@ end
 function M:create(UI)
   self.UI = UI
   self.group = display.newGroup()
+  buttonContext:create(UI)
   --self.group = UI.editor.actionEditor.group
   -- self.group = UI.editor[self.groupName]
 
