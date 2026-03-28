@@ -75,7 +75,7 @@ function M:createButton(UI)
     --   setImage(obj, model) then
     --
 
-  if props.mask:len() > 0 and props.mask~="NIL" then
+  if props.mask and props.mask:len() > 0 and props.mask~="NIL" then
       local path = system.pathForFile(  UI.props.imgDir ..UI.page.. "/"..props.mask..".png", system.ResourceDirectory)
       if path then
         -- print( UI.props.imgDir ..UI.page.. "/"..props.mask)

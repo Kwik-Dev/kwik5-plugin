@@ -121,8 +121,8 @@ function M:render(models, xIndex, yIndex, parentObj)
       obj.classEntries = {}
       local last_x = 10
       local second_class_x = 0
-      local second_offset_x = 60
-      local vertical_offset = 1
+      local second_offset_x = 40
+      local vertical_offset = 0
       local toggleButton = nil -- Define toggleButton here
 
       for k = 1, #entry.class do
@@ -178,7 +178,7 @@ function M:render(models, xIndex, yIndex, parentObj)
         -- Create toggle button only for the first class
         if k == 1 and  #entry.class > 1 then
           local buttonSize = 16
-          local buttonX = rect.x + rect.width + 10
+          local buttonX = rect.x + rect.width
           local buttonY = rect.y + rect.height / 2 - buttonSize/2
 
           toggleButton = display.newRect(buttonX, buttonY, buttonSize, buttonSize)
