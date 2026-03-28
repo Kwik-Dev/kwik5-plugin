@@ -30,6 +30,29 @@ function(params)
   local isLayerClass = false
   --
   if params.selections then
+  elseif data.class == nil and data.components and data.components.layers and #data.components.layers > 0 and data.components.layers[1] and data.components.layers[1].class then
+    -- Multi-class paste: clipboard layers each carry their own class field.
+    -- Only process layers whose names already exist in the destination page.
+    local indexEntries = indexModel.components.layers
+    util:createNamesMapByLayer(indexEntries)
+    for i, model in next, data.components.layers do
+      local entry = util.namesMap[model.name]
+      local layerClass = model.class
+      if entry and layerClass and layerClass:len() > 0 then
+        local mod = UI.editor:getClassModule(layerClass) or {}
+        local controller = mod.controller
+        local layerClassFolder = UI.editor:getClassFolderName(layerClass)
+        updatedModel = util.updateIndexModel(updatedModel, model.name, layerClass, model.type)
+        files[#files+1] = controller:render(book, page, model.name, layerClassFolder, layerClass, model)
+        files[#files+1] = controller:save(book, page, model.name, layerClassFolder, model)
+      end
+    end
+    local renderedModel = util.createIndexModel(updatedModel)
+    files[#files+1] = util.renderIndex(book, page, renderedModel)
+    files[#files+1] = util.saveIndex(book, page, nil, nil, renderedModel)
+    scripts.saveSelection(book, page, {{name = "pasted", class = ""}})
+    scripts.backupFiles(files)
+    scripts.executeCopyFiles(files)
   elseif data.class == nil then
     -- print("paste page")
     local src = "App/" .. book .. "/index.lua"
