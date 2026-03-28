@@ -49,14 +49,15 @@ local command = function (params)
       scripts.executeCopyFiles(files)
 
     end
-  elseif params.class =="actoinCommand" then
+  elseif params.class =="actionCommand" then
     local name = UI.editor.currentAction.name
     local path = "App."..book..".commands."..page.."."..name
     local model = require(path).model
     local decoded = json.decode(model)
 
+    local insertIndex = params.index or #decoded.actions
     for i, v in next, data.actionCommands do
-      table.insert(decoded.actions, params.index+i, v)
+      table.insert(decoded.actions, insertIndex + i, v)
     end
     -- save lua
     files[#files+1] = controller:render(book, page, name, decoded.actions)

@@ -4,6 +4,8 @@ local json = require("json")
 --
 local command = function (params)
 	local UI    = params.UI
+  local book = UI.editor.currentBook or UI.book
+  local page = UI.page
   print("action.copy", params.action, params.class)
   -- print(#params.selections)
 
@@ -40,7 +42,13 @@ local command = function (params)
         table.insert(data.actionCommands, decoded.actions[v.index])
       end
     else
-      data.actionCommands[1] = decoded.actions[params.index]
+      local index = params.index
+      if index == nil and UI.editor.actionCommandStore and UI.editor.actionCommandStore.selection then
+        index = UI.editor.actionCommandStore.selection.index
+      end
+      if index then
+        data.actionCommands[1] = decoded.actions[index]
+      end
     end
 
   end

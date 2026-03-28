@@ -27,6 +27,7 @@ function M.handler.Copy(UI, target, selections, class)
     UI.scene.app:dispatchEvent {
       name = "editor.action.copy",
       action = target.action,
+      index = target.index,
       selections = selections,
       class = class,
       UI = UI
@@ -37,6 +38,7 @@ function M.handler.Paste(UI, target, selections, class)
     UI.scene.app:dispatchEvent {
       name = "editor.action.paste",
       action = target.action,
+      index = target.index,
       selections = selections,
       class = class,
       UI = UI
@@ -47,6 +49,7 @@ function M.handler.Delete(UI, target, selections, class)
     UI.scene.app:dispatchEvent {
       name = "editor.action.delete",
       action = target.action,
+      index = target.index,
       selections = selections,
       class = class,
       UI = UI

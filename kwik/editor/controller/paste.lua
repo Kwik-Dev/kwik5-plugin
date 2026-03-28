@@ -151,10 +151,12 @@ function(params)
   local classFolder = UI.editor:getClassFolderName(data.class or "")
   local book, page, class = UI.book, UI.page, data.class
   --
-  if params.selections then
-  elseif data.class == nil and data.components and data.components.layers and #data.components.layers > 0 and data.components.layers[1] and data.components.layers[1].class then
+  --if params.selections then
+  if data.class == nil and data.components and data.components.layers and #data.components.layers > 0 and data.components.layers[1] and data.components.layers[1].class then
+    --
     -- Multi-class paste: clipboard layers each carry their own class field.
     -- Only process layers whose names already exist in the destination page.
+    --
     local indexEntries = indexModel.components.layers
     util:createNamesMapByLayer(indexEntries)
     for i, model in next, data.components.layers do
@@ -169,23 +171,30 @@ function(params)
         files[#files+1] = controller:save(book, page, model.name, layerClassFolder, model)
       end
     end
-    local renderedModel = util.createIndexModel(updatedModel)
-    files[#files+1] = util.renderIndex(book, page, renderedModel)
-    files[#files+1] = util.saveIndex(book, page, nil, nil, renderedModel)
-    scripts.saveSelection(book, page, {{name = "pasted", class = ""}})
-    scripts.backupFiles(files)
-    scripts.executeCopyFiles(files)
+      local renderedModel = util.createIndexModel(updatedModel)
+      local normalizedModel = normalizeIndexKeys(renderedModel)
+
+      files[#files + 1] = util.renderIndex(book, page, renderedModel)
+      files[#files + 1] = util.saveIndex(book, page, nil, nil, normalizedModel)
+
+      scripts.saveSelection(book, page, {{name = "pasted", class = class}})
+      scripts.backupFiles(files)
+      scripts.executeCopyFiles(files)
   elseif data.class == nil then
+    --
+    -- page
+    --
     -- print("paste page")
     local src = "App/" .. book .. "/index.lua"
     scripts.backupFiles(src)
     scripts.copyPage(book, data.page, data.page.."_copied") -- _dst == Solar2D
   else
     local mod, entries, indexEntries, isLayerClass = resolveClipboardEntries(UI, data, class, indexModel)
-
     local controller = mod.controller
-
     if not isLayerClass then
+      --
+      -- audio, variable etc
+      --
       local isMultiLayerClassPaste = class and class:len() > 0 and class ~= "group" and data.type ~= "group" and entries == data.components.layers and #entries > 1
       -- print(json.prettify(indexEntries))
       for i, model in next, entries do
@@ -201,44 +210,14 @@ function(params)
         end
 
         if shouldProcess then
-          if data.type == "group" then
-            local entry = {}
-            entry[model.name] = {}
-            table.insert(updatedModel.components.groups, entry)
-            model.type = "group"
-            classFolder = "group"
-          elseif class == "timer" then
-            table.insert(updatedModel.components.timers, model.name)
-          elseif class == "variable" then
-            table.insert(updatedModel.components.variables, model.name)
-          elseif class == "joint" then
-            table.insert(updatedModel.components.joints, model.name)
-          elseif model.layerProps and model.layerProps.shapedWith then  -- shape
-            local props = model.layerProps
-            local newLayer = {}
-            newLayer[model.name] = {}
-            classFolder = "shape"
-            class = props.shapedWith
-            for k, v in pairs(props) do
-              if k == "color" then
-                model.fill = {r=v[1], g= v[2], b=v[3], a=v[4]}
-              elseif k == "radius" then
-                model.path = {radius = v}
-              elseif k~="name" then
-                model[k] = v
-              end
-            end
-            table.insert(updatedModel.components.layers, newLayer)
-          else
-            updatedModel = util.updateIndexModel(updatedModel, model.name, class, model.type)
-          end
-          --
-          -- print(json.prettify(model))
-          --
+          updatedModel, classFolder, class = processModelChange(updatedModel, model, class, data.type, classFolder)
           renderAndSave(files, controller, book, page, model.name, classFolder, class, model)
         end
       end
-    else -- this is for class entry of layer and group
+    else
+      --
+      -- this is for class entry of layer and group
+      --
       -- print("-- copy a class model to selected layers or groups --")
       local model = entries[1]
       for i, v in next, selections do
@@ -263,39 +242,16 @@ function(params)
 
       end
     end
-    local renderdModel = util.createIndexModel(updatedModel)
+    local renderedModel = util.createIndexModel(updatedModel)
+    local normalizedModel = normalizeIndexKeys(renderedModel)
 
-    -- Normalize index keys so saved page index uses stable class/layers keys.
-    local function normalizeIndexKeys(node)
-      if type(node) ~= "table" then
-        return node
-      end
+    files[#files + 1] = util.renderIndex(book, page, renderedModel)
+    files[#files + 1] = util.saveIndex(book, page, nil, nil, normalizedModel)
 
-      local normalized = {}
-      for k, v in pairs(node) do
-        local nk = k
-        if type(k) == "string" then
-          if k:match("^class%d+$") then
-            nk = "class"
-          elseif k:match("^layers%d+$") then
-            nk = "layers"
-          end
-        end
-
-        local nv = normalizeIndexKeys(v)
-        if normalized[nk] ~= nil and type(normalized[nk]) == "table" and type(nv) == "table" then
-          for i = 1, #nv do
-            normalized[nk][#normalized[nk] + 1] = nv[i]
-          end
-        else
-          normalized[nk] = nv
-        end
-      end
-      return normalized
-    end
-        updatedModel = util.updateIndexModel(updatedModel, layer, class, data.type) -- data.type for group
-        renderAndSave(files, controller, book, page, layer, classFolder, class, model)
-    files[#files+1] = util.saveIndex(book,page, nil, nil, normalizedModel)
-
-    scripts.saveSelection(book, page, {{name = "pasted", class= class}})
+    scripts.saveSelection(book, page, {{name = "pasted", class = class}})
     scripts.backupFiles(files)
+    scripts.executeCopyFiles(files)
+  end
+end)
+--
+return instance

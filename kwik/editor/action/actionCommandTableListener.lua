@@ -47,18 +47,15 @@ function M:singleClickEvent(obj)
     -- print("%%%%", #self.selections)
   else
     self.lastTarget = target
-    self.UI.scene.app:dispatchEvent {
-      name = "editor.action.selectActionCommand",
-      UI = self.UI,
-      index = obj.index,
-      commandClass = self.actions[obj.index]
-    }
-
-    if self.selection and self.selection ~= obj then
-      self.selection.rect:setFillColor(1)
+    if layerTableCommands.singleSelection(self, target, true) then
+      UI.editor.selections = self.selections
+      self.UI.scene.app:dispatchEvent {
+        name = "editor.action.selectActionCommand",
+        UI = self.UI,
+        index = obj.index,
+        commandClass = self.actions[obj.index]
+      }
     end
-    self.selection = obj
-    self.selection.rect:setFillColor(0,1,0)
 
     if self.altDown then
       -- if layerTableCommands.singleSelection(self, target) then
