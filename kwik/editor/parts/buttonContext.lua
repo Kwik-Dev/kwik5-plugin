@@ -26,14 +26,28 @@ function M:create(UI)
   self.objs = {}
   self.group = group
 
-  local function tapHandler(target, event)
-    local props = {}
-    -- print(self.name)
-    transition.from(target, {time=500, xScale=2, yScale=2})
-    self.listener(target.eventName, self.target, self.class)
-    self:hide()
-      --
-    return true
+  local function touchHandler(target, event)
+    if event.phase == "began" then
+      display.getCurrentStage():setFocus(target)
+      target.isFocus = true
+      return true
+    end
+
+    if target.isFocus then
+      if event.phase == "ended" then
+        transition.from(target, {time=500, xScale=2, yScale=2})
+        self.listener(target.eventName, self.target, self.class)
+        self:hide()
+      end
+
+      if event.phase == "ended" or event.phase == "cancelled" then
+        display.getCurrentStage():setFocus(nil)
+        target.isFocus = false
+      end
+      return true
+    end
+
+    return false
   end
 
   local options = {
@@ -62,7 +76,7 @@ function M:create(UI)
     rect:setFillColor(0, 0, 0.8)
     obj.rect = rect
     --
-    obj.rect.tap = params.tapHandler
+    obj.rect.touch = params.touchHandler
     obj.rect.eventName = params.eventName
 
     obj.alignment = params.alignment
@@ -85,12 +99,12 @@ function M:create(UI)
       eventName = name:gsub("%s+",""),
       alignment = "left",
       objs = self.objs,
-      tapHandler = tapHandler
+      touchHandler = touchHandler
     }
   end
 
   for k, obj in pairs(self.objs) do
-    obj.rect:addEventListener("tap", obj.rect)
+    obj.rect:addEventListener("touch", obj.rect)
   end
   self:hide()
 end
@@ -107,7 +121,7 @@ function M:destroy()
   -- print("destroy")
   if self.objs then
     for k, obj in next, self.objs do
-      obj.rect:removeEventListener("tap", obj)
+      obj.rect:removeEventListener("touch", obj.rect)
       obj.rect:removeSelf()
       obj:removeSelf()
     end
