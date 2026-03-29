@@ -70,6 +70,53 @@ local function parse(model)
   return name, class, children
 end
 
+local function normalizeClassToken(token)
+  if token == nil then
+    return nil
+  end
+  return string.lower((tostring(token):gsub("[%s_%-]", "")))
+end
+
+local function isClassMatch(classToken, selectedClass)
+  local normalizedSelected = normalizeClassToken(selectedClass)
+  local normalizedToken = normalizeClassToken(classToken)
+  if normalizedSelected == nil or normalizedSelected == "" or normalizedToken == nil or normalizedToken == "" then
+    return false
+  end
+
+  if normalizedToken == normalizedSelected then
+    return true
+  end
+
+  if string.sub(normalizedToken, 1, #normalizedSelected) == normalizedSelected then
+    return true
+  end
+
+  local className = util.getClassSuffix(tostring(classToken))
+  return normalizeClassToken(className) == normalizedSelected
+end
+
+local function filterModelsByClass(models, selectedClass)
+  if selectedClass == nil or selectedClass == "" then
+    return models
+  end
+
+  local filtered = {}
+  for i = 1, #models do
+    local _, classes = parse(models[i])
+    if classes then
+      for j = 1, #classes do
+        if isClassMatch(classes[j], selectedClass) then
+          filtered[#filtered + 1] = models[i]
+          break
+        end
+      end
+    end
+  end
+
+  return filtered
+end
+
 --
 -- this is used for physics.classProps, must be reset for other tools
 --
@@ -298,155 +345,178 @@ function M:create(UI)
 
   self.UI = UI
 
+  local function renderLayerStore(storePayload)
+    local payload = storePayload or {value = {}}
+    local sourceModels = payload.value or {}
+
+    self.lastLayerStorePayload = {
+      isActiveProp = payload.isActiveProp,
+      value = sourceModels
+    }
+
+    self:destroy()
+    self.selection = nil
+    self.selections = {}
+
+    if #sourceModels == 0 then
+      self.classProps = nil
+    end
+
+    local renderModels = sourceModels
+    if not payload.isActiveProp and UI.editor.layerClassFilterStore then
+      renderModels = filterModelsByClass(sourceModels, UI.editor.layerClassFilterStore:get())
+    end
+
+    self.objs = self:render(renderModels, 0, 0)
+    self:show() -- this needs from asset > activeProp
+    if payload.isActiveProp then
+      if self.group.homeX == nil or self.group.homeY == nil then
+        self.group.homeX = self.group.x
+        self.group.homeY = self.group.y
+      end
+      self.group.oriX = self.group.x
+      self.group.oriY = self.group.y
+      local viewStore = UI.editor and UI.editor.viewStore or nil
+      local commandbox = viewStore and viewStore.commandbox or nil
+      local propsTable = viewStore and viewStore.actionCommandPropsTable or nil
+
+      local bounds = self.group.contentBounds
+      local localLeft, localTop = 22, 44
+      local groupWidth = 220
+      if bounds then
+        localLeft = bounds.xMin - self.group.x
+        localTop = bounds.yMin - self.group.y
+        groupWidth = bounds.xMax - bounds.xMin
+      end
+
+      local desiredLeft = display.contentCenterX + 160
+      local desiredTop = display.contentCenterY - 100
+      local useClassPropsAnchor = self.classProps and self.classProps.class == "video" and self.classProps.activeProp == "_target"
+
+      if commandbox and not useClassPropsAnchor then
+        desiredLeft = commandbox.left or desiredLeft
+
+        local commandBottom = nil
+        if commandbox.scrollView and commandbox.scrollView.contentBounds then
+          commandBottom = commandbox.scrollView.contentBounds.yMax
+        elseif commandbox.scrollView and commandbox.scrollView.y and commandbox.scrollView.height then
+          commandBottom = commandbox.scrollView.y + commandbox.scrollView.height * 0.5
+        elseif commandbox.selectedText and commandbox.selectedText.y then
+          commandBottom = commandbox.selectedText.y + 20
+        end
+
+        if commandBottom then
+          desiredTop = commandBottom + 12
+        end
+      end
+
+      if (useClassPropsAnchor or (not commandbox and not propsTable)) and self.classProps then
+        local classBounds = self.classProps.group and self.classProps.group.contentBounds or nil
+        local leftGap = 12
+
+        local classLeft, classTop = nil, nil
+        if self.classProps.objs then
+          for i, obj in next, self.classProps.objs do
+            local objBounds = obj.contentBounds
+            if not objBounds and obj.rect then
+              objBounds = obj.rect.contentBounds
+            end
+
+            if objBounds then
+              classLeft = classLeft and math.min(classLeft, objBounds.xMin) or objBounds.xMin
+              classTop = classTop and math.min(classTop, objBounds.yMin) or objBounds.yMin
+            elseif obj.x and obj.y then
+              classLeft = classLeft and math.min(classLeft, obj.x) or obj.x
+              classTop = classTop and math.min(classTop, obj.y) or obj.y
+            end
+          end
+        end
+
+        if classLeft and classTop then
+          desiredLeft = classLeft - groupWidth - leftGap
+          desiredTop = classTop
+        elseif classBounds then
+          desiredLeft = classBounds.xMin - groupWidth - leftGap
+          desiredTop = classBounds.yMin
+        end
+
+        local activeName = self.classProps.activeProp or "_target"
+        local activeObj = nil
+        if self.classProps.getObj then
+          activeObj = self.classProps:getObj(activeName)
+          if not activeObj and activeName ~= "_target" then
+            activeObj = self.classProps:getObj("_target")
+          end
+        end
+
+        if activeObj then
+          local activeBounds = activeObj.contentBounds
+          if not activeBounds and activeObj.rect then
+            activeBounds = activeObj.rect.contentBounds
+          end
+
+          if activeBounds then
+            if not classBounds and not classLeft then
+              desiredLeft = activeBounds.xMax + 14
+              desiredTop = activeBounds.yMin
+            end
+          elseif activeObj.x and activeObj.y then
+            if not classBounds and not classLeft then
+              desiredLeft = activeObj.x + 14
+            end
+            desiredTop = activeObj.y - 10
+          end
+        end
+      end
+
+      if propsTable and propsTable.x and not useClassPropsAnchor then
+        local rightMargin = 16
+        local maxLeft = propsTable.x - groupWidth - rightMargin
+        if desiredLeft > maxLeft then
+          desiredLeft = maxLeft
+        end
+      end
+
+      local safeOriginX = display.safeScreenOriginX or display.screenOriginX or 0
+      local safeOriginY = display.safeScreenOriginY or display.screenOriginY or 0
+      local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth or 320
+      local safeHeight = display.safeActualContentHeight or display.actualContentHeight or display.contentHeight or 480
+      local groupHeight = 220
+      if bounds then
+        groupHeight = bounds.yMax - bounds.yMin
+      end
+      local minLeft = safeOriginX + 8
+      local maxLeft = safeOriginX + safeWidth - groupWidth - 8
+      local minTop = safeOriginY + 8
+      local maxTop = safeOriginY + safeHeight - groupHeight - 8
+      if maxLeft < minLeft then maxLeft = minLeft end
+      if maxTop < minTop then maxTop = minTop end
+      desiredLeft = math.max(minLeft, math.min(maxLeft, desiredLeft))
+      desiredTop = math.max(minTop, math.min(maxTop, desiredTop))
+
+      self.group.x = desiredLeft - localLeft
+      self.group.y = desiredTop - localTop
+      self.group:toFront()
+      print("layerTable position", self.group.x, self.group.y)
+    end
+  end
+
 
   UI.editor.layerStore:listen(
     function(foo, fooValue)
-      -- local json = require("json")
-      self:destroy()
-      -- print("layerStore", #fooValue.value)
-      self.selection = nil
-      self.selections = {}
-      -- local json = require("json")
-      -- print(json.encode(fooValue.value))
-      --
-      -- reset classProps to be used for setActiveProp
-      if #fooValue.value == 0 then
-        self.classProps = nil
-      end
-      self.objs = self:render(fooValue.value, 0, 0)
-      self:show() -- this needs from asset > activeProp
-      if fooValue.isActiveProp then
-        if self.group.homeX == nil or self.group.homeY == nil then
-          self.group.homeX = self.group.x
-          self.group.homeY = self.group.y
-        end
-        self.group.oriX = self.group.x
-        self.group.oriY = self.group.y
-        local viewStore = UI.editor and UI.editor.viewStore or nil
-        local commandbox = viewStore and viewStore.commandbox or nil
-        local propsTable = viewStore and viewStore.actionCommandPropsTable or nil
-
-        local bounds = self.group.contentBounds
-        local localLeft, localTop = 22, 44
-        local groupWidth = 220
-        if bounds then
-          localLeft = bounds.xMin - self.group.x
-          localTop = bounds.yMin - self.group.y
-          groupWidth = bounds.xMax - bounds.xMin
-        end
-
-        local desiredLeft = display.contentCenterX + 160
-        local desiredTop = display.contentCenterY - 100
-        local useClassPropsAnchor = self.classProps and self.classProps.class == "video" and self.classProps.activeProp == "_target"
-
-        if commandbox and not useClassPropsAnchor then
-          desiredLeft = commandbox.left or desiredLeft
-
-          local commandBottom = nil
-          if commandbox.scrollView and commandbox.scrollView.contentBounds then
-            commandBottom = commandbox.scrollView.contentBounds.yMax
-          elseif commandbox.scrollView and commandbox.scrollView.y and commandbox.scrollView.height then
-            commandBottom = commandbox.scrollView.y + commandbox.scrollView.height * 0.5
-          elseif commandbox.selectedText and commandbox.selectedText.y then
-            commandBottom = commandbox.selectedText.y + 20
-          end
-
-          if commandBottom then
-            desiredTop = commandBottom + 12
-          end
-        end
-
-        if (useClassPropsAnchor or (not commandbox and not propsTable)) and self.classProps then
-          local classBounds = self.classProps.group and self.classProps.group.contentBounds or nil
-          local leftGap = 12
-
-          local classLeft, classTop = nil, nil
-          if self.classProps.objs then
-            for i, obj in next, self.classProps.objs do
-              local objBounds = obj.contentBounds
-              if not objBounds and obj.rect then
-                objBounds = obj.rect.contentBounds
-              end
-
-              if objBounds then
-                classLeft = classLeft and math.min(classLeft, objBounds.xMin) or objBounds.xMin
-                classTop = classTop and math.min(classTop, objBounds.yMin) or objBounds.yMin
-              elseif obj.x and obj.y then
-                classLeft = classLeft and math.min(classLeft, obj.x) or obj.x
-                classTop = classTop and math.min(classTop, obj.y) or obj.y
-              end
-            end
-          end
-
-          if classLeft and classTop then
-            desiredLeft = classLeft - groupWidth - leftGap
-            desiredTop = classTop
-          elseif classBounds then
-            desiredLeft = classBounds.xMin - groupWidth - leftGap
-            desiredTop = classBounds.yMin
-          end
-
-          local activeName = self.classProps.activeProp or "_target"
-          local activeObj = nil
-          if self.classProps.getObj then
-            activeObj = self.classProps:getObj(activeName)
-            if not activeObj and activeName ~= "_target" then
-              activeObj = self.classProps:getObj("_target")
-            end
-          end
-
-          if activeObj then
-            local activeBounds = activeObj.contentBounds
-            if not activeBounds and activeObj.rect then
-              activeBounds = activeObj.rect.contentBounds
-            end
-
-            if activeBounds then
-              if not classBounds and not classLeft then
-                desiredLeft = activeBounds.xMax + 14
-                desiredTop = activeBounds.yMin
-              end
-            elseif activeObj.x and activeObj.y then
-              if not classBounds and not classLeft then
-                desiredLeft = activeObj.x + 14
-              end
-              desiredTop = activeObj.y - 10
-            end
-          end
-        end
-
-        if propsTable and propsTable.x and not useClassPropsAnchor then
-          local rightMargin = 16
-          local maxLeft = propsTable.x - groupWidth - rightMargin
-          if desiredLeft > maxLeft then
-            desiredLeft = maxLeft
-          end
-        end
-
-        local safeOriginX = display.safeScreenOriginX or display.screenOriginX or 0
-        local safeOriginY = display.safeScreenOriginY or display.screenOriginY or 0
-        local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth or 320
-        local safeHeight = display.safeActualContentHeight or display.actualContentHeight or display.contentHeight or 480
-        local groupHeight = 220
-        if bounds then
-          groupHeight = bounds.yMax - bounds.yMin
-        end
-        local minLeft = safeOriginX + 8
-        local maxLeft = safeOriginX + safeWidth - groupWidth - 8
-        local minTop = safeOriginY + 8
-        local maxTop = safeOriginY + safeHeight - groupHeight - 8
-        if maxLeft < minLeft then maxLeft = minLeft end
-        if maxTop < minTop then maxTop = minTop end
-        desiredLeft = math.max(minLeft, math.min(maxLeft, desiredLeft))
-        desiredTop = math.max(minTop, math.min(maxTop, desiredTop))
-
-        self.group.x = desiredLeft - localLeft
-        self.group.y = desiredTop - localTop
-        self.group:toFront()
-        print("layerTable position", self.group.x, self.group.y)
-      end
+      renderLayerStore(fooValue)
     end
   )
+
+  if UI.editor.layerClassFilterStore then
+    UI.editor.layerClassFilterStore:listen(
+      function()
+        if self.lastLayerStorePayload and not self.lastLayerStorePayload.isActiveProp then
+          renderLayerStore(self.lastLayerStorePayload)
+        end
+      end
+    )
+  end
 end
 
 local function findClassObj(obj, class)
