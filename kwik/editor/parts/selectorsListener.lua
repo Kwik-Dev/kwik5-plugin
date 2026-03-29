@@ -13,6 +13,10 @@ local bookTable = require(kwikGlobal.ROOT.."editor.parts.bookTable")
 local function componentHandler(UI, storeTable, isActiveProp)
   -- each table will be reset
   --
+  if UI.editor.layerClassFilterStore and storeTable ~= "layerTable" then
+    UI.editor.layerClassFilterStore:set(nil)
+  end
+
   if isActiveProp == nil then
     UI.editor.layerStore:set{isActiveProp = isActiveProp, value={}}
   end
