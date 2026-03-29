@@ -32,7 +32,7 @@ function M:createButton(UI)
 
       local path1 =  UI.props.imgDir ..UI.page.."/"..self.layerProps.name.."."..self.layerProps.type
       local path2
-      if type(props.over) == "string" and props.over ~="NIL" then
+      if type(props.over) == "string" and props.over ~="NIL" and props.over:len() > 0 then
         path2 = UI.props.imgDir ..UI.page.."/"..props.over..".png"
       end
 

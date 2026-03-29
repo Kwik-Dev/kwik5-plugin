@@ -51,6 +51,9 @@ local instance =
     else
       controller = mod.controller -- each tool.contoller can overide render/save. So page tools of audio, group, timer should use own render/save
     end
+    --
+    -- for shape
+    --
     if props.shapedWith then
       -- print("new layer")
       local layer = props.name
@@ -72,6 +75,9 @@ local instance =
         props = props},
         controller)
     else
+      --
+      -- useClassEditorProp
+      --
       for k, v in pairs(controller:useClassEditorProps(UI) or {} ) do
         -- if type (v) == "table" then
         --   print(k, json.prettify(v))

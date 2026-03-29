@@ -100,7 +100,12 @@ function controller:useClassEditorProps(UI)
         -- print("isOver true by", entry.value)
         isOver = true
       end
-      props.properties[#props.properties+1] = {name = entry.name, value = tostring(entry.value)}
+      -- make boolean or number to string
+      if entry.value =="nil" or entry.value == NIL then
+        props.properties[#props.properties+1] = {name = entry.name, value = ""}
+      else
+        props.properties[#props.properties+1] = {name = entry.name, value = tostring(entry.value)}
+      end
     end
   end
   --
