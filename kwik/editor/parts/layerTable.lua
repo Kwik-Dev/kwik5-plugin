@@ -345,14 +345,9 @@ function M:create(UI)
 
   self.UI = UI
 
-  local function renderLayerStore(storePayload)
+  function self:renderLayerStore(storePayload)
     local payload = storePayload or {value = {}}
     local sourceModels = payload.value or {}
-
-    self.lastLayerStorePayload = {
-      isActiveProp = payload.isActiveProp,
-      value = sourceModels
-    }
 
     self:destroy()
     self.selection = nil
@@ -362,12 +357,7 @@ function M:create(UI)
       self.classProps = nil
     end
 
-    local renderModels = sourceModels
-    if not payload.isActiveProp and UI.editor.layerClassFilterStore then
-      renderModels = filterModelsByClass(sourceModels, UI.editor.layerClassFilterStore:get())
-    end
-
-    self.objs = self:render(renderModels, 0, 0)
+    self.objs = self:render(sourceModels, 0, 0)
     self:show() -- this needs from asset > activeProp
     if payload.isActiveProp then
       if self.group.homeX == nil or self.group.homeY == nil then
@@ -501,10 +491,29 @@ function M:create(UI)
     end
   end
 
+  function self:renderLayerStoreWithFilter(storePayload)
+    local payload = storePayload or {value = {}}
+    local sourceModels = payload.value or {}
 
+    self.lastLayerStorePayload = {
+      isActiveProp = payload.isActiveProp,
+      value = sourceModels
+    }
+
+    if payload.isActiveProp or not UI.editor.layerClassFilterStore then
+      self:renderLayerStore(payload)
+      return
+    end
+
+    local filteredModels = filterModelsByClass(sourceModels, UI.editor.layerClassFilterStore:get())
+    self:renderLayerStore{
+      isActiveProp = payload.isActiveProp,
+      value = filteredModels
+    }
+  end
   UI.editor.layerStore:listen(
     function(foo, fooValue)
-      renderLayerStore(fooValue)
+      self:renderLayerStoreWithFilter(fooValue)
     end
   )
 
@@ -512,7 +521,7 @@ function M:create(UI)
     UI.editor.layerClassFilterStore:listen(
       function()
         if self.lastLayerStorePayload and not self.lastLayerStorePayload.isActiveProp then
-          renderLayerStore(self.lastLayerStorePayload)
+          self:renderLayerStoreWithFilter(self.lastLayerStorePayload)
         end
       end
     )
