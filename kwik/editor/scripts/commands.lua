@@ -507,6 +507,25 @@ local function buildImageModel(page, layerName, imageEntry)
   return model
 end
 
+local function layerNameFromImage(imageEntry, fallback)
+  local path = imageEntry and (imageEntry.path or imageEntry.originalPath) or nil
+  local filename = path and path:match("([^/\\]+)$") or nil
+  if filename and filename:len() > 0 then
+    local base = filename:gsub("%.[^%.]+$", "")
+    if base:len() > 0 then
+      return base
+    end
+  end
+  if fallback and tostring(fallback):len() > 0 then
+    return tostring(fallback)
+  end
+  local id = imageEntry and imageEntry.id or nil
+  if id ~= nil then
+    return "layer_" .. tostring(id)
+  end
+  return "layer"
+end
+
 function M.createLayer(book, page, index, layer, _props)
   local files = {}
   local scene = require("App." .. book .. "." .. page)
@@ -536,17 +555,18 @@ function M.createLayerImage(book, page, index, layerName, imageEntry, _dst)
   local files = {}
   local scene = require("App." .. book .. "." .. page)
   local updatedModel = util.createIndexModel(scene.model)
-  local entry = {name = layerName}
+  local resolvedLayerName = layerNameFromImage(imageEntry, layerName)
+  local entry = {name = resolvedLayerName}
   local at = index or (#updatedModel.components.layers + 1)
   table.insert(updatedModel.components.layers, at, entry)
 
-  local model = buildImageModel(page, layerName, imageEntry or {})
+  local model = buildImageModel(page, resolvedLayerName, imageEntry or {})
   local controller = require(kwikGlobal.ROOT.."editor.controller.index")
 
   files[#files + 1] = controller:renderIndex(book, page, updatedModel)
   files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
-  files[#files + 1] = controller:render(book, page, layerName, "layer", "image", model)
-  files[#files + 1] = controller:save(book, page, layerName, nil, model)
+  files[#files + 1] = controller:render(book, page, resolvedLayerName, "layer", "image", model)
+  files[#files + 1] = controller:save(book, page, resolvedLayerName, nil, model)
 
   local root, commands = copyFiles(files, _dst)
   return executeScript("copy_lua.", {dst = root, cmd = commands})
