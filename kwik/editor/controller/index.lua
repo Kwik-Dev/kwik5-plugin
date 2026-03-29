@@ -48,12 +48,14 @@ function M:init(viewGroup)
     end
   end
 end
-  -------
+-------
 -- I/F
+--
+--  for properties, see editor/controller/properties/save.lua !!!!
 --
 function M:useClassEditorProps()
   -- print(debug.traceback())
-  -- print("editor.controller.useClassEditorProps", self.id)
+   print("editor.controller.useClassEditorProps", self.id)
   local props = { properties = {}}
   if self.selectbox and self.selectbox.selectedObj and self.selectbox.selectedText then
     props = {
@@ -87,8 +89,8 @@ function M:useClassEditorProps()
     yScale     = "NIL",
     rotation   = "NIL",
     --,
-    layerAsBg     = "NIL",
-    isSharedAsset = "NIL",
+    layerAsBg     = "false",
+    isSharedAsset = "false",
     imageWidth = "NIL",
     imageHeight = "NIL",
   }
@@ -112,6 +114,8 @@ function M:useClassEditorProps()
       props.properties[#props.properties+1] = {name = "height", value = entry.value}
     elseif entry.name == "_width" then
       props.properties[#props.properties+1] = {name = "width", value = entry.value}
+    elseif type(entry.value) == "boolean" then
+      props.properties[#props.properties+1] = {name = entry.name, value = tostring(entry.value)}
     else
       props.properties[#props.properties+1] = {name = entry.name, value = entry.value}
     end

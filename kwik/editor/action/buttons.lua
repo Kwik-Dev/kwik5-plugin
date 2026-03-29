@@ -50,8 +50,8 @@ function M:create(UI)
     if event.phase == "began" or event.phase == "moved" then
       return true
     end
-
-    local eventName = event.target and event.target.eventName
+    printKeys(event)
+    local eventName = event.eventName or (event.target and event.target.eventName)
     if eventName == "toggle" then
       self.togglePanel(true)
       if self.objs[eventName].text == "show" then
@@ -99,33 +99,33 @@ function M:create(UI)
     return obj.rect
   end
 
-  local obj = createButton {
-    text = "New",
-    x = posX,
-    y = posY,
-    eventName = "create"
-  }
+  -- local obj = createButton {
+  --   text = "New",
+  --   x = posX,
+  --   y = posY,
+  --   eventName = "create"
+  -- }
 
-  obj = createButton {
-    text = "Copy",
-    x = display.contentCenterX - 170,
-    y = display.actualContentHeight-10,
-    eventName = "copy"
-  }
+  -- obj = createButton {
+  --   text = "Copy",
+  --   x = display.contentCenterX - 170,
+  --   y = display.actualContentHeight-10,
+  --   eventName = "copy"
+  -- }
 
-  obj = createButton {
-    text = "Paste",
-    x = display.contentCenterX -130,
-    y = obj.y,
-    eventName = "paste"
-  }
+  -- obj = createButton {
+  --   text = "Paste",
+  --   x = display.contentCenterX -130,
+  --   y = obj.y,
+  --   eventName = "paste"
+  -- }
 
-  obj = createButton {
-    text = "Delete",
-    x = obj.x + obj.width,
-    y = obj.y,
-    eventName = "delete"
-  }
+  -- obj = createButton {
+  --   text = "Delete",
+  --   x = obj.x + obj.width,
+  --   y = obj.y,
+  --   eventName = "delete"
+  -- }
 
   -- obj = createButton {
   --   text = "hide",
@@ -134,7 +134,7 @@ function M:create(UI)
   --   eventName = "toggle"
   -- }
 
-  obj = createButton {
+local obj = createButton {
     text = "Save",
     x = display.contentCenterX + 45,
     y = display.actualContentHeight-10,

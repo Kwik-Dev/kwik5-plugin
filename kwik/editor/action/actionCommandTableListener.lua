@@ -123,7 +123,7 @@ function M:listener( item, touchevent )
           table.sort(self.objs,compare)
           local actions = {}
           for i=1, #self.objs do
-            print(i, self.objs[i].index, self.objs[i].action.command)
+            -- print(i, self.objs[i].index, self.objs[i].action.command)
             actions[i] = self.objs[i].action
           end
           self:destroy()

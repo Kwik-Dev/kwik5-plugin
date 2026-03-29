@@ -24,13 +24,15 @@ local command = function (params)
     yScale     = "NIL",
     rotation   = "NIL",
     --,
-    layerAsBg     = "NIL",
-    isSharedAsset = "NIL",
+    layerAsBg     = "false",
+    isSharedAsset = "false",
   }
-  print(json.prettify(_props))
+
+  --print(debug.traceback())
+  --print(json.prettify(_props))
 
   for k, v in pairs(_props) do
-    print("", v.name, v.value)
+    -- print("", v.name, v.value)
     if v.name == "color" then
       if type(v.value) == "table" then
         -- printKeys(v.value)
@@ -45,6 +47,8 @@ local command = function (params)
       props.height =v.value
     elseif v.name == "_width" then
       props.width =v.value
+    elseif type(v.value) == "boolean" then
+      props[v.name] = tostring(v.value)
     else
       props[v.name] = v.value
     end
