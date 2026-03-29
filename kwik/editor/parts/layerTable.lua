@@ -505,7 +505,7 @@ function M:create(UI)
       return
     end
 
-    local filteredModels = filterModelsByClass(sourceModels, UI.editor.layerClassFilterStore:get())
+    local filteredModels = filterModelsByClass(sourceModels, UI.editor.layerClassFilterStore.value)
     self:renderLayerStore{
       isActiveProp = payload.isActiveProp,
       value = filteredModels

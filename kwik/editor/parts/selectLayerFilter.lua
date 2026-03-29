@@ -215,7 +215,7 @@ function M:didShow(UI)
   self.scrollView.isVisible = false
 
   if UI and UI.editor and UI.editor.layerClassFilterStore and self.selectedText then
-    local selectedClass = UI.editor.layerClassFilterStore:get()
+    local selectedClass = UI.editor.layerClassFilterStore.value
     self.selectedText.text = selectedClass or "ALL"
   end
 
@@ -270,7 +270,7 @@ function M:show ()
   self.selectedText.isVisible = true
 
   if self.UI and self.UI.editor and self.UI.editor.layerClassFilterStore and self.selectedText then
-    local selectedClass = self.UI.editor.layerClassFilterStore:get()
+    local selectedClass = self.UI.editor.layerClassFilterStore.value
     self.selectedText.text = selectedClass or "ALL"
   end
 end
