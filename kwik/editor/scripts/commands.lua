@@ -552,6 +552,8 @@ function M.createLayerImage(book, page, index, layerName, imageEntry, _dst)
   return executeScript("copy_lua.", {dst = root, cmd = commands})
 end
 
+M.cresteLayerImage = M.createLayerImage
+
 function M.createGroup(book, page, index, groupEntry, imagesById, _dst)
   local files = {}
   local scene = require("App." .. book .. "." .. page)
