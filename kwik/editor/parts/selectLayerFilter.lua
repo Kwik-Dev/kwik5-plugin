@@ -164,7 +164,7 @@ function M:create(UI, x, y)
   end
   ---
   self.triangle.mouse = function(event )
-    --print(event.name, event.type, event.y)
+    print(event.name, event.type, event.y)
     --for k, v in pairs(event) do print(k, v) end
     -- if event.type == "down" then
     --     if event.isPrimaryButtonDown then
