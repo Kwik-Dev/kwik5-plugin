@@ -4,7 +4,7 @@ local actionTable        = require(kwikGlobal.ROOT.."editor.action.actionTable")
 
 local command = function (params)
 	local UI    = params.UI
-  print("action.cancel")
+  -- print("action.cancel")
   UI.editor.actionEditor:hide(true)
 
   if actionTable.actionbox then

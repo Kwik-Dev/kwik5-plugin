@@ -241,33 +241,33 @@ function M:create(UI)
     {text = "rotate", eventName="shape.rotate"},
   })
 
-  obj = createButton {
-    text = "Copy",
-    x = obj.rect.contentBounds.xMax,-- x = display.contentCenterX - 170,
-    y = display.actualContentHeight-10,
-    eventName = "copy",
-    alignment = "left",
-    objs = self.objs
-  }
+  -- obj = createButton {
+  --   text = "Copy",
+  --   x = obj.rect.contentBounds.xMax,-- x = display.contentCenterX - 170,
+  --   y = display.actualContentHeight-10,
+  --   eventName = "copy",
+  --   alignment = "left",
+  --   objs = self.objs
+  -- }
 
-  obj = createButton {
-    text = "Paste",
-    x = obj.rect.contentBounds.xMax, --x = display.contentCenterX -130,
-    y = obj.y,
-    eventName = "paste",
-    alignment = "left",
-    objs = self.objs
-  }
+  -- obj = createButton {
+  --   text = "Paste",
+  --   x = obj.rect.contentBounds.xMax, --x = display.contentCenterX -130,
+  --   y = obj.y,
+  --   eventName = "paste",
+  --   alignment = "left",
+  --   objs = self.objs
+  -- }
 
-  obj = createButton {
-    text = "Delete",
-    x = obj.rect.contentBounds.xMax,
-    y = obj.y,
-    eventName = "delete",
-    alignment = "left",
-    objs = self.objs,
-    contextButton = true
-  }
+  -- obj = createButton {
+  --   text = "Delete",
+  --   x = obj.rect.contentBounds.xMax,
+  --   y = obj.y,
+  --   eventName = "delete",
+  --   alignment = "left",
+  --   objs = self.objs,
+  --   contextButton = true
+  -- }
 
   obj = createButton {
     text = "hide",
