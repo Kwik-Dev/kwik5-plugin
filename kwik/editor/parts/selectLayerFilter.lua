@@ -1,6 +1,7 @@
 local M = {}
 
 local model= {
+  {name="ALL"},
   {name="animation"},
   {name="audio"},
   {name="button"},
@@ -52,6 +53,45 @@ local option, newText = util.newTextFactory{
     width    = 0,
     height   = 16,
 }
+
+local function shiftLayerTable(rootGroup, deltaX)
+  if rootGroup == nil or rootGroup.layerTable == nil then
+    return
+  end
+
+  for i=1, #rootGroup.layerTable do
+    local obj = rootGroup.layerTable[i]
+    if obj and obj.translate then
+      obj:translate(deltaX, 0)
+    end
+    if obj and obj.rect and obj.rect.translate then
+      obj.rect:translate(deltaX, 0)
+    end
+  end
+end
+
+local function setScrollVisible(self, isVisible)
+  if self.scrollView == nil then
+    return
+  end
+
+  if self.scrollView.isVisible == isVisible then
+    return
+  end
+
+  self.scrollView.isVisible = isVisible
+  for i=1, #self.objs do
+    local obj = self.objs[i]
+    obj.isVisible = isVisible
+  end
+
+  if isVisible and M.scrollView then
+    M.scrollView:toFront()
+  end
+
+  local deltaX = isVisible and M.scrollView.width or -M.scrollView.width
+  shiftLayerTable(self.rootGroup, deltaX)
+end
 --
 local function createTable(triangle, rootGroup)
   -- print("@@@@ createTable")
@@ -135,31 +175,13 @@ end
 --
 function M:create(UI, x, y)
   -- if self.rootGroup then return end
+  self.UI = UI
   self.rootGroup = UI.editor.rootGroup
   self.triangle = shapes.triangle.equi( x, y+4, 20 )
   self.triangle:rotate(180)
   self.triangle.tap = function(event)
     -- print("triangle tap")
-    self.scrollView.isVisible = not self.scrollView.isVisible
-    for i=1, #self.objs do
-      local obj = self.objs[i]
-      obj.isVisible = self.scrollView.isVisible
-    end
-    M.scrollView:toFront()
-
-    if self.scrollView.isVisible then
-      for i=1, #self.rootGroup.layerTable do
-        self.rootGroup.layerTable[i]:translate(M.scrollView.width, 0)
-        self.rootGroup.layerTable[i].rect:translate(M.scrollView.width, 0)
-
-      end
-    else
-      for i=1, #self.rootGroup.layerTable do
-        self.rootGroup.layerTable[i]:translate(-M.scrollView.width, 0)
-        self.rootGroup.layerTable[i].rect:translate(-M.scrollView.width, 0)
-
-      end
-    end
+    setScrollVisible(self, not self.scrollView.isVisible)
     return true
   end
   ---
@@ -191,12 +213,29 @@ end
 function M:didShow(UI)
   local rootGroup = self.rootGroup
   self.scrollView.isVisible = false
+
+  if UI and UI.editor and UI.editor.layerClassFilterStore and self.selectedText then
+    local selectedClass = UI.editor.layerClassFilterStore:get()
+    self.selectedText.text = selectedClass or "ALL"
+  end
+
   -- print("objs", #self.objs)
   for i=1, #self.objs do
     local obj = self.objs[i]
     function obj:tap(e)
       -- print(e.target.name)
-      M.selectedText.text = e.target.name
+      local selectedName = e.target.name
+      M.selectedText.text = selectedName
+
+      if UI and UI.editor and UI.editor.layerClassFilterStore then
+        if selectedName == "ALL" then
+          UI.editor.layerClassFilterStore:set(nil)
+        else
+          UI.editor.layerClassFilterStore:set(selectedName)
+        end
+      end
+
+      setScrollVisible(M, false)
       return true
     end
     obj:addEventListener("tap",obj)
@@ -220,15 +259,20 @@ end
 function M:hide()
   -- print("hide")
   self.triangle.isVisible = false
-  self.scrollView.isVisible = false
+  setScrollVisible(self, false)
   self.selectedText.isVisible = false
 end
 --
 function M:show ()
   -- print("show")
   self.triangle.isVisible = true
-  self.scrollView.isVisible = false
+  setScrollVisible(self, false)
   self.selectedText.isVisible = true
+
+  if self.UI and self.UI.editor and self.UI.editor.layerClassFilterStore and self.selectedText then
+    local selectedClass = self.UI.editor.layerClassFilterStore:get()
+    self.selectedText.text = selectedClass or "ALL"
+  end
 end
 --
 function  M:destroy(UI)
