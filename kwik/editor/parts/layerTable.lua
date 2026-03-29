@@ -148,8 +148,9 @@ end
 function M:handleClassMouse(eventObj, event)
   local mouseEvent = event or eventObj
   local target = mouseEvent and mouseEvent.target or eventObj
+  local eventType = mouseEvent and (mouseEvent.type or mouseEvent.phase) or nil
 
-  if mouseEvent and mouseEvent.type == "mouse" and not mouseEvent.isPrimaryButtonDown and not mouseEvent.isSecondaryButtonDown then
+  if mouseEvent and (eventType == "move" or eventType == "hover" or eventType == "began") and not mouseEvent.isPrimaryButtonDown and not mouseEvent.isSecondaryButtonDown then
     self:showClassHoverLabel(target, mouseEvent)
   else
     self:removeClassHoverLabel(target)
@@ -211,110 +212,57 @@ function M:render(models, xIndex, yIndex, parentObj)
     -- class
     if entry.class then
       obj.classEntries = {}
-      local last_x = 10
-      local second_class_x = 0
-      local second_offset_x = 60
-      local vertical_offset = 1
-      local toggleButton = nil -- Define toggleButton here
+      local classStartX = posX + 14
+      local classPitch = CLASS_ICON_SIZE + CLASS_ICON_GAP
+      local classY = posY + option.height * (count - 1 + yIndex)
 
       for k = 1, #entry.class do
-        option.text = entry.class[k]
-
-        if k == 1 then
-          -- First class stays in the original position
-          option.x = posX + last_x
-          option.y = posY + option.height * (count - 1 + yIndex)
-        elseif k == 2 then
-          -- Second class goes to the right of the first class
-          option.x = posX + last_x + second_offset_x
-          option.y = posY + option.height * (count - 1 + yIndex)
-          second_class_x = option.x  -- Save this position for later classes
-        else
-          -- Third and subsequent classes stack vertically below the second class
-          option.x = second_class_x
-          option.y = posY + option.height * (count - 1 + yIndex + vertical_offset)
-          vertical_offset = vertical_offset + 1
-        end
-
-        -- print(k, entry.name, option.text, option.x, option.y)
+        local classToken = entry.class[k]
+        local iconMeta = util.getClassIconMeta(classToken)
+        option.text = classToken
+        option.x = classStartX + (k - 1) * classPitch
+        option.y = classY
 
         option.width = nil
-        local classObj = self.newText(option)
+        local classObj = nil
+        local isIcon = false
+        if iconMeta and iconMeta.icon then
+          classObj = newIcon(option, iconMeta.icon)
+          isIcon = classObj ~= nil
+        end
+        if classObj == nil then
+          classObj = self.newText(option)
+        else
+          classObj.isHitTestable = true
+        end
+
         classObj.parentObj = parentObj
         classObj.layer = entry.name
 
-        local class, suffix = util.getClassSuffix(entry.class[k])
+        local class, suffix = util.getClassSuffix(classToken)
         classObj.class = class
         classObj.suffix = suffix
+        classObj.classLabel = iconMeta and iconMeta.label or class
         classObj.touch = function(eventObj, event)
           self:commandHandlerClass(eventObj, event)
           return true
         end
         classObj:addEventListener("touch", classObj)
-        classObj:addEventListener("mouse", self.mouseHandler)
+        classObj.mouse = function(eventObj, event)
+          self:handleClassMouse(eventObj, event)
+          return true
+        end
+        classObj:addEventListener("mouse", classObj)
 
-        local rect = display.newRect(classObj.x, classObj.y, classObj.width + 10, option.height)
+        local rectWidth = isIcon and (CLASS_ICON_SIZE + 8) or (classObj.width + 10)
+        local rect = display.newRect(classObj.x, classObj.y, rectWidth, option.height)
         rect:setFillColor(0.8)
         self.group:insert(rect)
         self.group:insert(classObj)
 
-        if k <= 2 then
-          -- Update the horizontal position for the first two classes
-          last_x = classObj.width + 2 + last_x
-        end
-
         classObj.rect = rect
         objs[#objs + 1] = classObj
         obj.classEntries[k] = classObj
-
-        -- Create toggle button only for the first class
-        if k == 1 and  #entry.class > 1 then
-          local buttonSize = 16
-          local buttonX = rect.x + rect.width + 10
-          local buttonY = rect.y + rect.height / 2 - buttonSize/2
-
-          toggleButton = display.newRect(buttonX, buttonY, buttonSize, buttonSize)
-          toggleButton:setFillColor(0, 0, 1) -- Default: Blue (On)
-          toggleButton.isToggled = true
-          classObj.toggleButton = toggleButton
-        elseif k > 1 then
-          classObj.alpha = 0
-          classObj.rect.alpha = 0
-        end
-      end
-
-      if #entry.class > 1 then
-        self.group:insert(toggleButton)
-        toggleButton.tap = function(event)
-          -- printKeys(event)
-            toggleButton.isToggled = not toggleButton.isToggled
-            if toggleButton.isToggled then
-              toggleButton:setFillColor(0, 0, 1) -- Blue (On)
-              -- Add logic to turn ON subsequent classes
-              for i, v in next, obj.classEntries do
-                if i > 1 then
-                  v.alpha = 0
-                  v.rect.alpha = 0
-                end
-              end
-            else
-              toggleButton:setFillColor(1, 0, 0) -- Red (Off)
-              -- Add logic to turn OFF subsequent classes
-              for i, v in next, obj.classEntries do
-                if i > 1 then
-                  v.alpha = 1
-                  v.rect.alpha = 1
-                end
-              end
-            end
-          return true
-        end
-        toggleButton:addEventListener("tap", toggleButton)
-        toggleButton:toFront()
-      end
-      -- Adjust count to account for vertical space used by classes after the second one
-      if #entry.class > 2 then
-        count_for_class = count_for_class + (#entry.class - 2)
       end
     end
 

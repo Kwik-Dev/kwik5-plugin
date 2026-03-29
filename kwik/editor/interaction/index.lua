@@ -81,7 +81,7 @@ function controller:useClassEditorProps(UI)
   local properties = self.classProps:getValue()
   local eventTypeIndex, isOver = false
   for i, entry in next, properties do
-    -- print("", properties[i].name, type(properties[i].value))
+    --print("", properties[i].name, type(properties[i].value))
     if entry.name == "_target" then
       props.properties[#props.properties+1] = {name = "target", value = entry.value}
       props.layer = entry.value
@@ -100,7 +100,12 @@ function controller:useClassEditorProps(UI)
         -- print("isOver true by", entry.value)
         isOver = true
       end
-      props.properties[#props.properties+1] = {name = entry.name, value = entry.value}
+      -- make boolean or number to string
+      if entry.value =="nil" or entry.value == NIL then
+        props.properties[#props.properties+1] = {name = entry.name, value = ""}
+      else
+        props.properties[#props.properties+1] = {name = entry.name, value = tostring(entry.value)}
+      end
     end
   end
   --
