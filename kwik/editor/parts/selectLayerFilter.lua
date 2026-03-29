@@ -136,7 +136,7 @@ end
 function M:create(UI, x, y)
   -- if self.rootGroup then return end
   self.rootGroup = UI.editor.rootGroup
-  self.triangle = shapes.triangle.equi( x, y, 10 )
+  self.triangle = shapes.triangle.equi( x, y+4, 20 )
   self.triangle:rotate(180)
   self.triangle.tap = function(event)
     -- print("triangle tap")
