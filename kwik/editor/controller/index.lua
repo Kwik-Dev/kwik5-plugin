@@ -288,6 +288,9 @@ function M:render(book, page, layer, classFolder, class, model, suffix)
     if class == "joint" then
       dst = "App/"..book.."/components/"..page.."/joints/"..model.name ..".lua"
     end
+  elseif classFolder == "layer" and class == "image" then
+    tmplt = kwikGlobal.RESOUECES_PATH.."template/components/pageX/layer/layer_image.lua"
+    dst = "App/"..book.."/components/"..page.."/layers/"..layer..".lua"
   elseif Shapes[class] then
     dst = "App/"..book .."/components/"..page.."/layers/"..layer..".lua"
     --local dst = layer.."_"..class ..".lua"

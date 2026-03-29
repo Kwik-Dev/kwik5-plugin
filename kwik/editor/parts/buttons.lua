@@ -20,7 +20,7 @@ M.contextButtons = _contextMenus
 -- M.contextButtons = table:mySet{"edit", "copy", "paste", "delete"}
 
 
-M.commands = {"create", "shape.new_rectangle", "shape.new_ellipse", "shape.new_text",
+M.commands = {"create", "shape.new_rectangle", "shape.new_ellipse", "shape.new_text", "shape.new_shape",
   "rename",
   "modify", "shape.move", "shape.scale", "shape.rotate",
   "openEditor",

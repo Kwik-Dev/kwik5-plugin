@@ -526,6 +526,46 @@ local function layerNameFromImage(imageEntry, fallback)
   return "layer"
 end
 
+local function hasNamedEntry(entries, name)
+  for i = 1, #entries do
+    if entries[i] and entries[i].name == name then
+      return true
+    end
+  end
+  return false
+end
+
+local function getGroupModel(groupEntry, imagesById)
+  local defaults = loadGroupDefaults()
+  local properties = util.copyTable(defaults.properties or {})
+  properties.alpha = toNumberOr(properties.alpha, 1)
+  properties.xScale = toNumberOr(groupEntry and groupEntry.scaleX, toNumberOr(properties.xScale, 1))
+  properties.yScale = toNumberOr(groupEntry and groupEntry.scaleY, toNumberOr(properties.yScale, 1))
+  properties.rotation = toNumberOr(groupEntry and groupEntry.rotation, toNumberOr(properties.rotation, 0))
+  properties.x = groupEntry and groupEntry.x or properties.x
+  properties.y = groupEntry and groupEntry.y or properties.y
+  properties.isLuaTable = toBoolean(properties.isLuaTable, false)
+
+  local members = {}
+  local ids = groupEntry and groupEntry.imageIds or {}
+  for i = 1, #ids do
+    local memberName = imagesById and imagesById[ids[i]]
+    if memberName then
+      members[#members + 1] = memberName
+    end
+  end
+
+  local id = groupEntry and groupEntry.id or 1
+  local groupName = "group_" .. tostring(id)
+  return groupName, {
+    name = groupName,
+    members = members,
+    properties = properties,
+    type = "group",
+    layerProps = {name = groupName}
+  }
+end
+
 function M.createLayer(book, page, index, layer, _props)
   local files = {}
   local scene = require("App." .. book .. "." .. page)
@@ -578,36 +618,8 @@ function M.createGroup(book, page, index, groupEntry, imagesById, _dst)
   local files = {}
   local scene = require("App." .. book .. "." .. page)
   local updatedModel = util.createIndexModel(scene.model)
-  local id = groupEntry and groupEntry.id or (#updatedModel.components.groups + 1)
-  local groupName = "group_" .. tostring(id)
+  local groupName, groupModel = getGroupModel(groupEntry, imagesById)
   local at = index or (#updatedModel.components.groups + 1)
-
-  local defaults = loadGroupDefaults()
-  local properties = util.copyTable(defaults.properties or {})
-  properties.alpha = toNumberOr(properties.alpha, 1)
-  properties.xScale = toNumberOr(groupEntry and groupEntry.scaleX, toNumberOr(properties.xScale, 1))
-  properties.yScale = toNumberOr(groupEntry and groupEntry.scaleY, toNumberOr(properties.yScale, 1))
-  properties.rotation = toNumberOr(groupEntry and groupEntry.rotation, toNumberOr(properties.rotation, 0))
-  properties.x = groupEntry and groupEntry.x or properties.x
-  properties.y = groupEntry and groupEntry.y or properties.y
-  properties.isLuaTable = toBoolean(properties.isLuaTable, false)
-
-  local members = {}
-  local ids = groupEntry and groupEntry.imageIds or {}
-  for i = 1, #ids do
-    local memberName = imagesById and imagesById[ids[i]]
-    if memberName then
-      members[#members + 1] = memberName
-    end
-  end
-
-  local groupModel = {
-    name = groupName,
-    members = members,
-    properties = properties,
-    type = "group",
-    layerProps = {name = groupName}
-  }
 
   table.insert(updatedModel.components.groups, at, {name = groupName})
 
@@ -616,6 +628,45 @@ function M.createGroup(book, page, index, groupEntry, imagesById, _dst)
   files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
   files[#files + 1] = controller:renderPage(book, page, "group", groupName, groupModel)
   files[#files + 1] = controller:save(book, page, groupName, nil, groupModel)
+
+  local root, commands = copyFiles(files, _dst)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
+function M.createFromLayout(book, page, layout, _dst, _indexModel)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = _indexModel or util.createIndexModel(scene.model)
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+  local imagesById = {}
+
+  local images = (layout and layout.images) or {}
+  for i = 1, #images do
+    local imageEntry = images[i]
+    local resolvedLayerName = layerNameFromImage(imageEntry, nil)
+    if not hasNamedEntry(updatedModel.components.layers, resolvedLayerName) then
+      table.insert(updatedModel.components.layers, {name = resolvedLayerName})
+    end
+    imagesById[imageEntry.id] = resolvedLayerName
+
+    local model = buildImageModel(page, resolvedLayerName, imageEntry)
+    files[#files + 1] = controller:render(book, page, resolvedLayerName, "layer", "image", model)
+    files[#files + 1] = controller:save(book, page, resolvedLayerName, nil, model)
+  end
+
+  local groups = (layout and layout.groups) or {}
+  for i = 1, #groups do
+    local groupEntry = groups[i]
+    local groupName, groupModel = getGroupModel(groupEntry, imagesById)
+    if not hasNamedEntry(updatedModel.components.groups, groupName) then
+      table.insert(updatedModel.components.groups, {name = groupName})
+    end
+    files[#files + 1] = controller:renderPage(book, page, "group", groupName, groupModel)
+    files[#files + 1] = controller:save(book, page, groupName, nil, groupModel)
+  end
+
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
 
   local root, commands = copyFiles(files, _dst)
   return executeScript("copy_lua.", {dst = root, cmd = commands})
