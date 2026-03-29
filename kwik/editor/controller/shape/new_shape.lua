@@ -4,6 +4,39 @@ local parent, root = newModule(name)
 local json = require("json")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
 
+local function resolveSavePath(book, page)
+  local relative = "App/" .. book .. "/assets/images/" .. page
+
+  local pageLuaRel = "App/" .. book .. "/" .. page .. ".lua"
+  local pageLua = system.pathForFile(pageLuaRel, system.ResourceDirectory)
+  if pageLua then
+    local token = pageLuaRel
+    local startAt = pageLua:find(token, 1, true)
+    if startAt then
+      local root = pageLua:sub(1, startAt - 1)
+      return root .. relative
+    end
+  end
+
+  local indexRel = "App/" .. book .. "/index.lua"
+  local indexLua = system.pathForFile(indexRel, system.ResourceDirectory)
+  if indexLua then
+    local token = indexRel
+    local startAt = indexLua:find(token, 1, true)
+    if startAt then
+      local root = indexLua:sub(1, startAt - 1)
+      return root .. relative
+    end
+  end
+
+  local resourceRoot = system.pathForFile("", system.ResourceDirectory)
+  if resourceRoot then
+    return resourceRoot .. relative
+  end
+
+  return relative
+end
+
 local function loadLayout(path)
   local fullPath = system.pathForFile(path, system.ResourceDirectory)
   if not fullPath then
@@ -39,7 +72,9 @@ local instance = require("commands.kwik.baseCommand").new(
     local layoutPath = "App/" .. book .. "/assets/images/" .. page .. "/layout.json"
     local layout = loadLayout(layoutPath)
     if not layout then
-      native.showAlert("layout.json not found", "Could not find " .. layoutPath)
+      local savePath = resolveSavePath(book, page)
+      local command = "cd webEditor\nnode  src/server.js --save-path " .. tostring(savePath)
+      native.showAlert("layout.json not found", "Could not find " .. layoutPath .. "\n\nUse webEditor command:\n" .. command)
       return
     end
 
