@@ -50,8 +50,8 @@ function M:create(UI)
     if event.phase == "began" or event.phase == "moved" then
       return true
     end
-
-    local eventName = event.target and event.target.eventName
+    printKeys(event)
+    local eventName = event.eventName or (event.target and event.target.eventName)
     if eventName == "toggle" then
       self.togglePanel(true)
       if self.objs[eventName].text == "show" then

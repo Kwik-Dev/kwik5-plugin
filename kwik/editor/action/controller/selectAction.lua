@@ -51,6 +51,8 @@ local command = function (params)
       print( "Decode failed at "..tostring(pos)..": "..tostring(msg) )
       return
     end
+    decoded.isNew = false
+    decoded.isNew = false
 
     local textListener = function(event)
       if ( event.phase == "began" ) then

@@ -13,7 +13,7 @@ local command = function (params)
   local updatedModel = util.createIndexModel(UI.scene.model)
   local nameText     = UI.editor.currentAction.name -- picker.obj.field.text
 
-  -- print("action.save", nameText)
+  print("action.save", nameText, UI.editor.currentAction.isNew )
 
   -- if UI.editor.actionEditor.selectbox.selectedObj then
   --   nameText = UI.editor.actionEditor.selectbox.selectedObj.text
@@ -27,7 +27,7 @@ local command = function (params)
     --   end
     -- end
     table.insert(updatedModel.commands, nameText)
-  elseif nameText ~= UI.editor.currentAction.name_updated then
+  elseif UI.editor.currentAction.name_updated and nameText ~= UI.editor.currentAction.name_updated then
     nameText = UI.editor.currentAction.name_updated
     local updated = {}
     for i, v in next, updatedModel.commands do
@@ -54,7 +54,8 @@ local command = function (params)
 
   local newAction = {
     name= nameText,
-    actions = actions
+    actions = actions,
+    isNew = false
   }
   UI.editor.currentAction = newAction
 
