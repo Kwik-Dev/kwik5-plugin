@@ -9,6 +9,7 @@ function M:save(data)
     print("ERROR: " .. errorString)
   else
     local contents = json.encode(data)
+    print(contents)
     file:write(contents)
     io.close(file)
   end

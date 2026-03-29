@@ -11,6 +11,31 @@ local M = require(parent .."baseTable").new(Props)
 local commands = require(parent.."layerTableCommands")
 local util = require(kwikGlobal.ROOT.."editor.util")
 
+local CLASS_ICON_SIZE = 16
+local CLASS_ICON_GAP = 4
+
+local function newIcon(option, iconName)
+  if iconName == nil or iconName == "" then
+    return nil
+  end
+
+  local obj = display.newImage(kwikGlobal.PATH.."../resources/images/icons/"..iconName.."Color_over.png")
+  if obj == nil then
+    obj = display.newImage(kwikGlobal.PATH.."../resources/images/icons/"..iconName..".png")
+  end
+  if obj == nil then
+    return nil
+  end
+
+  obj.x = option.x
+  obj.y = option.y
+  local width = obj.width > 0 and obj.width or CLASS_ICON_SIZE
+  local height = obj.height > 0 and obj.height or CLASS_ICON_SIZE
+  obj.xScale = CLASS_ICON_SIZE / width
+  obj.yScale = CLASS_ICON_SIZE / height
+  return obj
+end
+
 local function parse(model)
   local name = nil
   local children = nil
@@ -64,6 +89,75 @@ function M:getPosition(_xIndex, _yIndex)
   return  self.rectWidth/2 + marginX, self.rootGroup.selectLayer.y + marginY
 end
 
+function M:removeClassHoverLabel(target)
+  if target == nil then
+    return
+  end
+
+  if target._classHoverTimer then
+    timer.cancel(target._classHoverTimer)
+    target._classHoverTimer = nil
+  end
+
+  local hoverLabel = target._classHoverLabel
+  if hoverLabel and hoverLabel.removeSelf then
+    hoverLabel:removeSelf()
+  end
+  target._classHoverLabel = nil
+end
+
+function M:showClassHoverLabel(target, event)
+  local labelText = target and target.classLabel
+  if labelText == nil or labelText == "" then
+    return
+  end
+
+  local posX = (event and event.x or target.x) + 12
+  local posY = (event and event.y or target.y) - 10
+
+  if target._classHoverLabel == nil then
+    local label = display.newText {
+      text = labelText,
+      x = posX,
+      y = posY,
+      font = native.systemFont,
+      fontSize = 12,
+      align = "left"
+    }
+    label.anchorX = 0
+    label:setFillColor(0, 0.5, 1)
+    self.group:insert(label)
+    target._classHoverLabel = label
+  else
+    target._classHoverLabel.text = labelText
+    target._classHoverLabel.x = posX
+    target._classHoverLabel.y = posY
+  end
+
+  if target._classHoverTimer then
+    timer.cancel(target._classHoverTimer)
+  end
+  target._classHoverTimer = timer.performWithDelay(
+    350,
+    function()
+      self:removeClassHoverLabel(target)
+    end
+  )
+end
+
+function M:handleClassMouse(eventObj, event)
+  local mouseEvent = event or eventObj
+  local target = mouseEvent and mouseEvent.target or eventObj
+
+  if mouseEvent and mouseEvent.type == "mouse" and not mouseEvent.isPrimaryButtonDown and not mouseEvent.isSecondaryButtonDown then
+    self:showClassHoverLabel(target, mouseEvent)
+  else
+    self:removeClassHoverLabel(target)
+  end
+
+  return self.mouseHandler(mouseEvent)
+end
+
 function M:render(models, xIndex, yIndex, parentObj)
   local UI = self.UI
   local count = 0
@@ -75,8 +169,6 @@ function M:render(models, xIndex, yIndex, parentObj)
   for i = 1, #models do
     local model = models[i]
     local entry = {}
-    local count_for_class = 0
-
     count = count + 1
     entry.name, entry.class, entry.children = parse(model)
 

@@ -272,6 +272,10 @@ M.Shapes = Shapes
 function M:render(book, page, layer, classFolder, class, model, suffix)
   -- print("render()", book, page, layer, classFolder, class, model.name)
 
+  if class and Animations[class] then
+    classFolder = "animation"
+  end
+
   local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
   local dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
 

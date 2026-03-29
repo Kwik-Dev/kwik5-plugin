@@ -2,8 +2,8 @@ local M = {}
 M.name = ...
 
 local archInfo = system.getInfo("architectureInfo")
-local isWindows = archInfo == "x86" or archInfo == "x64" or 
-                 archInfo == "IA64" or archInfo == "ARM"                 
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 
@@ -35,10 +35,12 @@ function M:onKeyEvent(event)
   -- print("controlDown", self.controlDown)
 end
 
-function M:singleClickEvent(obj)
+function M:singleClickEvent(obj, options)
   -- print("------- singleClickEvent ----- ")
+  options = options or {}
   local target = obj
   local UI = self.UI
+  local showContextMenu = options.showContextMenu == true
   layerTableCommands.clearSelections(self, "actionCommand")
   if self.controlDown then
     -- print("controlDown")
@@ -47,18 +49,28 @@ function M:singleClickEvent(obj)
     -- print("%%%%", #self.selections)
   else
     self.lastTarget = target
-    self.UI.scene.app:dispatchEvent {
-      name = "editor.action.selectActionCommand",
-      UI = self.UI,
-      index = obj.index,
-      commandClass = self.actions[obj.index]
-    }
-
-    if self.selection and self.selection ~= obj then
-      self.selection.rect:setFillColor(1)
+    if layerTableCommands.singleSelection(self, target, true) then
+      UI.editor.selections = self.selections
+      if showContextMenu then
+        local posX, posY = target.x or 0, target.y or 0
+        if target.localToContent then
+          posX, posY = target:localToContent(0, 0)
+        end
+        self.mouseHandler {
+          isSecondaryButtonDown = true,
+          target = target,
+          x = posX,
+          y = posY,
+        }
+      else
+        self.UI.scene.app:dispatchEvent {
+          name = "editor.action.selectActionCommand",
+          UI = self.UI,
+          index = obj.index,
+          commandClass = self.actions[obj.index]
+        }
+      end
     end
-    self.selection = obj
-    self.selection.rect:setFillColor(0,1,0)
 
     if self.altDown then
       -- if layerTableCommands.singleSelection(self, target) then

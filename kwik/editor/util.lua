@@ -3,7 +3,26 @@ local json = require("json")
 local lfs = require("lfs")
 local lustache = require("lustache")
 local formatter = require("formatter")
+local editorModel = require(kwikGlobal.ROOT.."editor.model")
 local platform = system.getInfo("platformName")
+
+local classIconMetaCache = {}
+
+local function normalizeClassToken(classText)
+  if classText == nil then
+    return nil
+  end
+
+  local token = tostring(classText)
+  token = token:gsub("%d+$", "")
+  token = token:match("([^.]+)$") or token
+  token = token:gsub("^%s+", ""):gsub("%s+$", "")
+
+  if token == "" then
+    return nil
+  end
+  return token:lower()
+end
 
 function M.getPath(str)
   return str:match("(.*[/\\])")
@@ -1009,6 +1028,43 @@ end
 function M.getClassSuffix(classText)
   local className, suffix = string.match(classText, "([^%d]+)(%d.*)") -- Split at first digit
   return className or classText,  suffix or "" -- Empty string if no suffix
+end
+
+function M.getClassIconMeta(classText)
+  local token = normalizeClassToken(classText)
+  if token == nil then
+    return nil
+  end
+
+  local cached = classIconMetaCache[token]
+  if cached ~= nil then
+    if cached == false then
+      return nil
+    end
+    return cached
+  end
+
+  local layerTools = editorModel and editorModel.layerTools or {}
+  for i = 1, #layerTools do
+    local section = layerTools[i]
+    local tools = section.tools or {}
+    for j = 1, #tools do
+      local tool = tools[j]
+      local toolName = (tool.name or ""):lower()
+      if toolName == token then
+        local meta = {
+          icon = tool.icon,
+          label = tool.name,
+          group = section.id
+        }
+        classIconMetaCache[token] = meta
+        return meta
+      end
+    end
+  end
+
+  classIconMetaCache[token] = false
+  return nil
 end
 
 function M.getActionContextMenuPosition(target, event)
