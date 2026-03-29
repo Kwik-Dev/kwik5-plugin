@@ -349,11 +349,6 @@ function M:create(UI)
     local payload = storePayload or {value = {}}
     local sourceModels = payload.value or {}
 
-    self.lastLayerStorePayload = {
-      isActiveProp = payload.isActiveProp,
-      value = sourceModels
-    }
-
     self:destroy()
     self.selection = nil
     self.selections = {}
@@ -513,6 +508,10 @@ function M:create(UI)
   end
   UI.editor.layerStore:listen(
     function(foo, fooValue)
+      self.lastLayerStorePayload = {
+        isActiveProp = fooValue and fooValue.isActiveProp,
+        value = fooValue and fooValue.value or {}
+      }
       self:renderLayerStore(fooValue)
     end
   )
