@@ -9,6 +9,7 @@ local json = require("json")
 local yaml = require(parent..'yaml')
 local util = require(kwikGlobal.ROOT.."editor.util")
 local nanostores = require("nanostores.index")
+local helper = require(parent.."helper")
 --
 local customManager = require(parent.."controller.customManager")
 local layerManager = require(parent.."controller.toolLayerManager")
@@ -18,6 +19,18 @@ function M:process(request)
   --app = harness.run("src")
   local ret = nil
   local args = util.split(request._path, "/")
+
+  if request._path == "/health" then
+    return json.encode({ status = "ok" })
+  end
+
+  if args[1] == "api" then
+    local apiRet = helper.handleApiGet(request, args, harness)
+    if apiRet ~= nil then
+      return apiRet
+    end
+  end
+
   if #args == 1 then
     print("args[1]=", args[1])
     if args[1] == "unittest" then

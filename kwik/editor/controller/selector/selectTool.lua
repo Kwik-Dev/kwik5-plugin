@@ -63,11 +63,13 @@ local command = function (params)
     elseif params.toogle then
       tool.controller:toggle()
       tool.group:toFront()
-    elseif params.class == "new_rectangle" or params.class == "new_ellipse" or params.class == "new_text" then
-      UI.scene.app:dispatchEvent{name="editor.classEditor.shape."..params.class,
+    elseif params.class == "new_rectangle" or params.class == "new_ellipse" or params.class == "new_text" or params.class == "new_image" then
+      local shapeCommand = params.class
+      if params.class == "new_image" then
+        shapeCommand = "new_shape"
+      end
+      UI.scene.app:dispatchEvent{name="editor.classEditor.shape."..shapeCommand,
         UI = UI}
-    elseif params.class == "new_image" then
-      native.showAlert("not implemented yet", "You can create a new rect and then click imageFile for browsing images")
       return
     else
       propsButtons:hide()

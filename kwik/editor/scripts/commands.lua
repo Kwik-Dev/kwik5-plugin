@@ -406,6 +406,166 @@ local function copyFiles(files, _dst)
   return root, commands
 end
 
+local function toBoolean(value, defaultValue)
+  if value == nil then
+    return defaultValue
+  end
+  if type(value) == "boolean" then
+    return value
+  end
+  local asString = tostring(value)
+  return asString == "true" or asString == "1"
+end
+
+local function toNumberOr(value, defaultValue)
+  local n = tonumber(value)
+  if n == nil then
+    return defaultValue
+  end
+  return n
+end
+
+local function toNilString(value)
+  if value == nil then
+    return "nil"
+  end
+  local asString = tostring(value)
+  if asString == "" then
+    return "nil"
+  end
+  return asString
+end
+
+local function loadLayerDefaults()
+  local path = kwikGlobal.RESOUCES.."template.components.pageX.layer.defaults.properties"
+  local ok, data = pcall(require, path)
+  if not ok then
+    print("Failed to load layer defaults", path)
+    return {}
+  end
+  return util.copyTable(data)
+end
+
+local function loadGroupDefaults()
+  local path = kwikGlobal.RESOUCES.."template.components.pageX.group.defaults.group"
+  local ok, data = pcall(require, path)
+  if not ok then
+    print("Failed to load group defaults", path)
+    return {}
+  end
+  return util.copyTable(data)
+end
+
+local function buildImageModel(page, layerName, imageEntry)
+  local defaults = loadLayerDefaults()
+  local props = defaults.properties or {}
+  local width = toNumberOr(imageEntry.width, toNumberOr(props.width, 100))
+  local height = toNumberOr(imageEntry.height, toNumberOr(props.height, 100))
+  local x = toNumberOr(imageEntry.x, toNumberOr(props.x, display.contentCenterX))
+  local y = toNumberOr(imageEntry.y, toNumberOr(props.y, display.contentCenterY))
+  local halfWidth = width / 2
+  local halfHeight = height / 2
+
+  local model = {
+    name = layerName,
+    parent = "",
+    page = page,
+    kind = props.kind or "image",
+    type = props.type or "png",
+    blendMode = props.blendMode or "normal",
+    opacity = toNumberOr(props.alpha, 1) * 100,
+    bounds = {
+      left = x - halfWidth,
+      right = x + halfWidth,
+      top = y - halfHeight,
+      bottom = y + halfHeight
+    },
+    scaleW = toNumberOr(imageEntry.scaleX, toNumberOr(props.xScale, 1)),
+    scaleH = toNumberOr(imageEntry.scaleY, toNumberOr(props.yScale, 1)),
+    rotation = toNumberOr(imageEntry.rotation, toNumberOr(props.rotation, 0)),
+    layerAsBg = toBoolean(props.layerAsBg, false),
+    kwk = toBoolean(props.isSharedAsset, false),
+    attachToEdge = props.attachToEdge or "",
+    randXStart = toNilString(props.randXStart),
+    randXEnd = toNilString(props.randXEnd),
+    randYStart = toNilString(props.randYStart),
+    randYEnd = toNilString(props.randYEnd),
+    infinity = {
+      enabled = false,
+      speed = 1,
+      distance = 0,
+      direction = "right"
+    },
+    contents = props.text or "",
+    font = props.font or "",
+    fontSize = toNumberOr(props.fontSize, 16),
+    alignment = props.align or "",
+    orientation = "",
+    imagePath = imageEntry.path,
+    originalPath = imageEntry.originalPath
+  }
+  return model
+end
+
+local function layerNameFromImage(imageEntry, fallback)
+  local path = imageEntry and (imageEntry.path or imageEntry.originalPath) or nil
+  local filename = path and path:match("([^/\\]+)$") or nil
+  if filename and filename:len() > 0 then
+    local base = filename:gsub("%.[^%.]+$", "")
+    if base:len() > 0 then
+      return base
+    end
+  end
+  if fallback and tostring(fallback):len() > 0 then
+    return tostring(fallback)
+  end
+  local id = imageEntry and imageEntry.id or nil
+  if id ~= nil then
+    return "layer_" .. tostring(id)
+  end
+  return "layer"
+end
+
+local function hasNamedEntry(entries, name)
+  for i = 1, #entries do
+    if entries[i] and entries[i].name == name then
+      return true
+    end
+  end
+  return false
+end
+
+local function getGroupModel(groupEntry, imagesById)
+  local defaults = loadGroupDefaults()
+  local properties = util.copyTable(defaults.properties or {})
+  properties.alpha = toNumberOr(properties.alpha, 1)
+  properties.xScale = toNumberOr(groupEntry and groupEntry.scaleX, toNumberOr(properties.xScale, 1))
+  properties.yScale = toNumberOr(groupEntry and groupEntry.scaleY, toNumberOr(properties.yScale, 1))
+  properties.rotation = toNumberOr(groupEntry and groupEntry.rotation, toNumberOr(properties.rotation, 0))
+  properties.x = groupEntry and groupEntry.x or properties.x
+  properties.y = groupEntry and groupEntry.y or properties.y
+  properties.isLuaTable = toBoolean(properties.isLuaTable, false)
+
+  local members = {}
+  local ids = groupEntry and groupEntry.imageIds or {}
+  for i = 1, #ids do
+    local memberName = imagesById and imagesById[ids[i]]
+    if memberName then
+      members[#members + 1] = memberName
+    end
+  end
+
+  local id = groupEntry and groupEntry.id or 1
+  local groupName = "group_" .. tostring(id)
+  return groupName, {
+    name = groupName,
+    members = members,
+    properties = properties,
+    type = "group",
+    layerProps = {name = groupName}
+  }
+end
+
 function M.createLayer(book, page, index, layer, _props)
   local files = {}
   local scene = require("App." .. book .. "." .. page)
@@ -428,6 +588,87 @@ function M.createLayer(book, page, index, layer, _props)
   files[#files + 1] = controller:save(book, page, layer, nil, props)
   ---
   local  root, commands = copyFiles(files)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
+function M.createLayerImage(book, page, index, layerName, imageEntry, _dst)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = util.createIndexModel(scene.model)
+  local resolvedLayerName = layerNameFromImage(imageEntry, layerName)
+  local entry = {name = resolvedLayerName}
+  local at = index or (#updatedModel.components.layers + 1)
+  table.insert(updatedModel.components.layers, at, entry)
+
+  local model = buildImageModel(page, resolvedLayerName, imageEntry or {})
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
+  files[#files + 1] = controller:render(book, page, resolvedLayerName, "layer", "image", model)
+  files[#files + 1] = controller:save(book, page, resolvedLayerName, nil, model)
+
+  local root, commands = copyFiles(files, _dst)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
+M.cresteLayerImage = M.createLayerImage
+
+function M.createGroup(book, page, index, groupEntry, imagesById, _dst)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = util.createIndexModel(scene.model)
+  local groupName, groupModel = getGroupModel(groupEntry, imagesById)
+  local at = index or (#updatedModel.components.groups + 1)
+
+  table.insert(updatedModel.components.groups, at, {name = groupName})
+
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
+  files[#files + 1] = controller:renderPage(book, page, "group", groupName, groupModel)
+  files[#files + 1] = controller:save(book, page, groupName, nil, groupModel)
+
+  local root, commands = copyFiles(files, _dst)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
+function M.createFromLayout(book, page, layout, _dst, _indexModel)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = _indexModel or util.createIndexModel(scene.model)
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+  local imagesById = {}
+
+  local images = (layout and layout.images) or {}
+  for i = 1, #images do
+    local imageEntry = images[i]
+    local resolvedLayerName = layerNameFromImage(imageEntry, nil)
+    if not hasNamedEntry(updatedModel.components.layers, resolvedLayerName) then
+      table.insert(updatedModel.components.layers, {name = resolvedLayerName})
+    end
+    imagesById[imageEntry.id] = resolvedLayerName
+
+    local model = buildImageModel(page, resolvedLayerName, imageEntry)
+    files[#files + 1] = controller:render(book, page, resolvedLayerName, "layer", "image", model)
+    files[#files + 1] = controller:save(book, page, resolvedLayerName, nil, model)
+  end
+
+  local groups = (layout and layout.groups) or {}
+  for i = 1, #groups do
+    local groupEntry = groups[i]
+    local groupName, groupModel = getGroupModel(groupEntry, imagesById)
+    if not hasNamedEntry(updatedModel.components.groups, groupName) then
+      table.insert(updatedModel.components.groups, {name = groupName})
+    end
+    files[#files + 1] = controller:renderPage(book, page, "group", groupName, groupModel)
+    files[#files + 1] = controller:save(book, page, groupName, nil, groupModel)
+  end
+
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
+
+  local root, commands = copyFiles(files, _dst)
   return executeScript("copy_lua.", {dst = root, cmd = commands})
 end
 
