@@ -14,6 +14,7 @@ local doPost = require(parent.."doPost")
 local doGet = require(parent.."doGet")
 local doPut = require(parent.."doPut")
 local doDelete = require(parent.."doDelete")
+local helper = require(parent.."helper")
 
 local app
 
@@ -173,6 +174,77 @@ local function serveWebEditor(request, response)
   return false
 end
 
+local function urlDecode(value)
+  if type(value) ~= "string" then
+    return ""
+  end
+  return value:gsub("%%(%x%x)", function(hex)
+    return string.char(tonumber(hex, 16))
+  end)
+end
+
+local function isImageRequestPath(path)
+  if type(path) ~= "string" then
+    return false
+  end
+  local lower = path:lower()
+  return lower:match("%.png$") ~= nil
+    or lower:match("%.jpe?g$") ~= nil
+    or lower:match("%.webp$") ~= nil
+end
+
+local function normalizeRelativePath(path)
+  if type(path) ~= "string" then
+    return nil
+  end
+  local rel = urlDecode(path)
+  rel = rel:gsub("^/+", "")
+  if rel == "" then
+    return nil
+  end
+  if rel:find("..", 1, true) then
+    return nil
+  end
+  return rel
+end
+
+local function serveSavedImage(request, response)
+  if request._method ~= "GET" then
+    return false
+  end
+
+  local reqPath = request._path or "/"
+  if not isImageRequestPath(reqPath) then
+    return false
+  end
+
+  local relativePath = reqPath
+  if reqPath:find("^/saved/", 1, false) then
+    relativePath = reqPath:gsub("^/saved/", "")
+  elseif reqPath:sub(1, 1) == "/" then
+    relativePath = reqPath:sub(2)
+  end
+
+  relativePath = normalizeRelativePath(relativePath)
+  if not relativePath then
+    response:statusCode(400)
+    response:contentType("text/plain")
+    response:write("Bad request")
+    return true
+  end
+
+  local _, saveAbs = helper.getFixedSavePaths(harness)
+  local filePath = saveAbs .. "/" .. relativePath
+  if serveFile(response, filePath) then
+    return true
+  end
+
+  response:statusCode(404)
+  response:contentType("text/plain")
+  response:write("Not found")
+  return true
+end
+
 function M.run (params)
   -- harness:init("../../../sample-projects", params)
   if not M.isRunning then
@@ -183,6 +255,10 @@ function M.run (params)
       print(request._method, request._path)
 
       if serveWebEditor(request, response) then
+        return
+      end
+
+      if serveSavedImage(request, response) then
         return
       end
 
