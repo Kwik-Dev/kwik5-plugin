@@ -97,6 +97,50 @@ function M.toBaseName(img)
   return stripped
 end
 
+function M.makeUniqueBaseName(baseName, used)
+  local name = tostring(baseName or "")
+  if name == "" then
+    name = "image.png"
+  end
+
+  if not used[name] then
+    used[name] = true
+    return name
+  end
+
+  local stem, ext = name:match("^(.*)(%.[^%.]+)$")
+  if not stem then
+    stem, ext = name, ""
+  end
+
+  local n = 2
+  while true do
+    local candidate = stem .. "_" .. tostring(n) .. ext
+    if not used[candidate] then
+      used[candidate] = true
+      return candidate
+    end
+    n = n + 1
+  end
+end
+
+function M.hasIncomingImageData(img)
+  if type(img) ~= "table" then
+    return false
+  end
+  if type(img.imageData) == "string" and img.imageData:find("^data:") ~= nil then
+    return true
+  end
+  local keys = { "imageData4x", "imageData2x", "imageData1x" }
+  for i = 1, #keys do
+    local value = img[keys[i]]
+    if type(value) == "string" and value:find("^data:") ~= nil then
+      return true
+    end
+  end
+  return false
+end
+
 function M.addSuffix(fileName, suffix)
   if not suffix or suffix == "" then
     return fileName
@@ -241,10 +285,30 @@ function M.handleApiLayoutPost(data, request, parsers, harness)
   }
 
   local warnings = {}
+  local occupiedBaseNames = {}
+
+  for i = 1, #layout.images do
+    local img = layout.images[i]
+    if type(img) == "table" and not M.hasIncomingImageData(img) then
+      local base = M.toBaseName(img)
+      occupiedBaseNames[base] = true
+    end
+  end
+
   for i = 1, #layout.images do
     local img = layout.images[i]
     if type(img) == "table" then
       local base = M.toBaseName(img)
+      local hasIncomingData = M.hasIncomingImageData(img)
+      if hasIncomingData then
+        local uniqueBase = M.makeUniqueBaseName(base, occupiedBaseNames)
+        if uniqueBase ~= base then
+          print("[layout-save] Renamed colliding image path", base, "->", uniqueBase)
+        end
+        base = uniqueBase
+      else
+        occupiedBaseNames[base] = true
+      end
       img.path = base
       img.originalPath = base
 
@@ -260,7 +324,7 @@ function M.handleApiLayoutPost(data, request, parsers, harness)
           missing[#missing + 1] = variant.label
         end
       end
-      if #missing > 0 then
+      if hasIncomingData and #missing > 0 then
         local warning = { image = base, missing = missing }
         warnings[#warnings + 1] = warning
         print("[layout-save] Missing image variants", json.encode(warning))
