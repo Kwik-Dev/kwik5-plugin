@@ -1,8 +1,8 @@
 local name = ...
 local parent, root = newModule(name)
 
-local json = require("json")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
+local jsonSelector = require(kwikGlobal.ROOT.."editor.picker.jsonSelector")
 
 local function resolveSavePath(book, page)
   local relative = "App/" .. book .. "/assets/images/" .. page
@@ -37,26 +37,6 @@ local function resolveSavePath(book, page)
   return relative
 end
 
-local function loadLayout(path)
-  local fullPath = system.pathForFile(path, system.ResourceDirectory)
-  if not fullPath then
-    return nil
-  end
-
-  local file = io.open(fullPath, "r")
-  if not file then
-    return nil
-  end
-
-  local contents = file:read("*a")
-  io.close(file)
-
-  if not contents or contents == "" then
-    return nil
-  end
-
-  return json.decode(contents)
-end
 
 local instance = require("commands.kwik.baseCommand").new(
   function(params)
@@ -69,25 +49,22 @@ local instance = require("commands.kwik.baseCommand").new(
       return
     end
 
-    local layoutPath = "App/" .. book .. "/assets/images/" .. page .. "/layout.json"
-    local layout = loadLayout(layoutPath)
-    if not layout then
-      local savePath = resolveSavePath(book, page)
-      local command = "cd webEditor\nnode  src/server.js --save-path " .. tostring(savePath)
-      native.showAlert("layout.json not found", "Could not find " .. layoutPath .. "\n\nUse webEditor command:\n" .. command)
+    local folderPath = resolveSavePath(book, page)
+    local jsonFiles = jsonSelector.listJsonFiles(folderPath)
+
+    if #jsonFiles == 0 then
+      native.showAlert("No JSON files", "Could not find any JSON files in\n" .. folderPath)
       return
     end
 
-    native.showAlert(
-      "confirm",
-      "do you like to load layout.json in images/" .. page .. "?",
-      {"Yes", "No"},
-      function(event)
-        if event and event.action == "clicked" and event.index == 1 then
-          scripts.createFromLayout(book, page, layout)
-        end
+    jsonSelector.showSelector(UI, jsonFiles, function(selectedFiles)
+      local merged, loadedCount = jsonSelector.mergeLayouts(folderPath, selectedFiles)
+      if loadedCount == 0 then
+        native.showAlert("Import failed", "Could not decode selected JSON file(s).")
+        return
       end
-    )
+      scripts.createFromLayout(book, page, merged)
+    end)
   end
 )
 
