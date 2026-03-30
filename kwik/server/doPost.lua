@@ -8,11 +8,17 @@ local harness = require(parent.."harness")
 local json = require("json")
 local yaml = require(parent..'yaml')
 local util = require(kwikGlobal.ROOT.."editor.util")
+local helper = require(parent.."helper")
 -- local nanostores = require("nanostores.index")
 
 function M:process(request, parsers)
 	local data = request:post()
   local args = util.split(request._path, "/")
+
+  if args[1] == "api" and args[2] == "layout" then
+    return helper.handleApiLayoutPost(data, request, parsers, harness)
+  end
+
   print(request._path)
   if request._path == "/hprint" then
   end

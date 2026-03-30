@@ -270,13 +270,14 @@ lib.setCustomModule = function(pathMod, props)
 end
 
 lib.bootstrap = function(props)
-  -- print("kwik", "bootstrap")
   ---
   local controller = require(kwikGlobal.ROOT.."controller.index")
   props.common = lib.common
   kwikGlobal.gotoLastBook = props.gotoLastBook
   kwikGlobal.unitTest = props.unitTest
-  kwikGlobal.httpSever = props.httpSever
+  kwikGlobal.httpServer = props.httpServer
+  -- Backward-compat alias for existing callers with the old typo.
+  kwikGlobal.httpSever = kwikGlobal.httpServer
   kwikGlobal.showPageName = props.showPageName
     kwikGlobal.editor = props.editor and true or false
   kwikGlobal.scale        = props.scale or 1
