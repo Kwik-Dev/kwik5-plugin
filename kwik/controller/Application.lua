@@ -266,7 +266,24 @@ function M.loadPage(UI)
     local sceneIndex = require( "App."..bookName..".index")
     if path == nil then
       print("# models folder is missing for", bookName)
-      path = "App/"..bookName.."/models"
+      print(system.getInfo("environment") )
+      if system.getInfo("environment") == "simulator" then
+        local lfs = lfs or require("lfs")
+        local base = system.pathForFile("", system.ResourceDirectory)
+        if base then
+          local full = base .. "/App/" .. bookName .. "/models"
+          local ok, err = lfs.mkdir(full)
+          if ok then
+            print("Created models folder:", full)
+          else
+            print("Failed to create models folder:", err)
+          end
+        else
+          print("Unable to determine resource base path; models folder not created")
+        end
+      else
+        print("Not running in simulator; skipping models folder creation (environment=", tostring(env), ")")
+      end
     end
     local success = lfs.chdir( path ) -- isDir works with current dir
     if success then

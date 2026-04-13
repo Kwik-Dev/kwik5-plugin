@@ -56,12 +56,12 @@ function M:newUI( options )
 	textGroupContainer:toBack()
 
 	-- Check system for font selection
-	local useFont
-	if ( "android" == system.getInfo( "platform" ) or isWindows ) then
-		useFont = native.systemFont
-	else
-		useFont = "HelveticaNeue-Light"
-	end
+	local useFont = native.systemFont
+	-- if ( "android" == system.getInfo( "platform" ) or isWindows ) then
+	-- 	useFont = native.systemFont
+	-- else
+	-- 	useFont = "HelveticaNeue-Light"
+	-- end
 	self.appFont = useFont
 
 	-- Place Solar2D title

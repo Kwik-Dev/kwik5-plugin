@@ -276,13 +276,13 @@ local function newText(option)
   return obj
 end
 
-local appFont
-if ( "android" == system.getInfo( "platform" ) or isWindows ) then
-  appFont = native.systemFont
-else
-  -- appFont = "HelveticaNeue-Light"
-  appFont = "HelveticaNeue"
-end
+local appFont = native.systemFont
+-- if ( "android" == system.getInfo( "platform" ) or isWindows ) then
+--   appFont = native.systemFont
+-- else
+--   -- appFont = "HelveticaNeue-Light"
+--   appFont = "HelveticaNeue"
+-- end
 ---
 function exports.newTextFactory(_option) -- this is global
   local option = {
