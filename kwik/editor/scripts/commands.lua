@@ -221,9 +221,9 @@ function M.renamePage(book, page, oldName, newName, _dst)
     file = nil
   end
 
-  -- print('"' .. page .. '"', '"' .. newName .. '"', contents)
-  contents = contents:gsub('"' .. page .. '"', '"' .. newName .. '"')
-
+  contents = contents:gsub("%f[%w]" .. page .. "%f[%W]", newName)
+  --contents = contents:gsub('"' .. page .. '"', '"' .. newName .. '"')
+  --print(contents)
   local nfile = io.open(newFile, "w+")
   if nfile then
     contents = nfile:write(contents)
