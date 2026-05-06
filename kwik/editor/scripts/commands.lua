@@ -8,10 +8,27 @@ local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
 local util = require(kwikGlobal.ROOT.."editor.util")
-local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
 local currentScript
 local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
+
+-- Ensure the directory for a relative path in TemporaryDirectory exists.
+local function ensureTmpDir(relPath)
+  if not relPath then
+    return
+  end
+  local dir = util.getPath(relPath)
+  if not dir then
+    return
+  end
+  local parts = {}
+  for part in dir:gmatch("[^/\\]+") do
+    parts[#parts+1] = part
+  end
+  if #parts > 0 then
+    util.mkdir(unpack(parts))
+  end
+end
 
 -- Helper function to format paths for Windows and non-Windows systems
 local function formatPaths(root, ...)
@@ -66,6 +83,7 @@ local function saveScript(filename, model)
     output = output:gsub("&quot;", '"')
     output = output:gsub("&gt;", '>')
 
+    ensureTmpDir(cmd)
     local path = system.pathForFile(cmd, system.TemporaryDirectory)
     --print(path)
     local file, errorString = io.open(path, "w+")
@@ -172,6 +190,7 @@ function M.createPage(book, _index, _page, _root, _weight)
   local updatedModel = util.createIndexModel(nil, nil, nil)
   updatedModel.components.layers[1] = {name = "bg"}
   local newPageIndex = util.renderIndex(book, page, updatedModel)
+  ensureTmpDir(newPageIndex)
   newPageIndex = system.pathForFile(newPageIndex, system.TemporaryDirectory)
 
   local plugin_path = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory)
@@ -190,7 +209,9 @@ function M.renamePage(book, page, oldName, newName, _dst)
   -- components/page1
 
   -- index.lua gsub
-  local newFile = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
+  local relNewFile = "App/"..book.."/index.lua"
+  ensureTmpDir(relNewFile)
+  local newFile = system.pathForFile(relNewFile, system.TemporaryDirectory)
   local path = system.pathForFile("App/" .. book .. "/index.lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
@@ -222,7 +243,9 @@ function M.copyPage(book, page, newName, _dst)
   -- components/page1
 
   -- index.lua gsub
-  local newIndex = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
+  local relNewIndex = "App/"..book.."/index.lua"
+  ensureTmpDir(relNewIndex)
+  local newIndex = system.pathForFile(relNewIndex, system.TemporaryDirectory)
   local scenes = require("App." .. book .. ".index")
   local model = {}
   for i, v in next, scenes do
@@ -263,7 +286,9 @@ end
 function M.removePages(book, pages, _dst)
   local root = _dst or Solar2DPath
 
-  local newIndex = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
+  local relNewIndex = "App/"..book.."/index.lua"
+  ensureTmpDir(relNewIndex)
+  local newIndex = system.pathForFile(relNewIndex, system.TemporaryDirectory)
   local scenes = require("App." .. book .. ".index")
   local newScenes = {}
   for i, v in next, scenes do
@@ -792,7 +817,9 @@ end
 
 function M.deleteBook(book, _dst)
   local root = _dst or Solar2DPath
-  local newFile = system.pathForFile("main.lua", system.TemporaryDirectory)
+  local relNewFile = "main.lua"
+  ensureTmpDir(relNewFile)
+  local newFile = system.pathForFile(relNewFile, system.TemporaryDirectory)
   local path    = system.pathForFile("main.lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
@@ -824,7 +851,9 @@ end
 
 function M.renameBook(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
-  local newFile = system.pathForFile("main.lua", system.TemporaryDirectory)
+  local relNewFile = "main.lua"
+  ensureTmpDir(relNewFile)
+  local newFile = system.pathForFile(relNewFile, system.TemporaryDirectory)
   local path    = system.pathForFile("main.lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")

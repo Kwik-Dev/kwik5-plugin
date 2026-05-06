@@ -2,6 +2,9 @@
 
 cd {{dst}}
 copy /Y {{newIndex}} App\{{book}}\
+if exist main.lua (
+	powershell -Command "(Get-Content -Raw main.lua) -replace '\"{{page}}\"','\"{{newName}}\"' | Set-Content -Encoding UTF8 main.lua"
+)
 move App\{{book}}\assets\images\{{page}} App\{{book}}\assets\images\{{newName}}
 move App\{{book}}\commands\{{page}} App\{{book}}\commands\{{newName}}
 move App\{{book}}\components\{{page}} App\{{book}}\components\{{newName}}
