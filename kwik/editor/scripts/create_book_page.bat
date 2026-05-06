@@ -69,7 +69,7 @@ for %%p in (!pages!) do (
   copy "!src!" "!book_path!\components\!page!\layers\!layer!.lua"
   set src_class=!src:%layer%=%layer%_%class%!
   copy "!src_class!" "!book_path!\components\!page!\layers\!layer!_!class!.lua"
-  powershell -Command "(Get-Content '!book_path!\components\!page!\layers\!layer!_!class!.lua') -replace 'emitter_gemini\.lua', '!page!.json' | Set-Content '!book_path!\components\!page!\layers\!layer!_!class!.lua'"
+  powershell -Command "$s = Get-Content -Raw '!book_path!\components\!page!\layers\!layer!_!class!.lua'; $s = $s -replace 'emitter_gemini\.lua','!page!.json'; [System.IO.File]::WriteAllText('!book_path!\components\!page!\layers\!layer!_!class!.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
 
   echo local sceneName = ... > "!book_path!\!page!.lua"
   echo -- >> "!book_path!\!page!.lua"

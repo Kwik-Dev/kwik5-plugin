@@ -3,5 +3,5 @@
 cd {{dst}}
 copy /Y {{newIndex}} App\{{book}}\components\{{page}}\
 move App\{{book}}\components\{{page}}\variables\{{variable}}.lua App\{{book}}\components\{{page}}\variables\{{newName}}.lua
-powershell -Command "(Get-Content App\{{book}}\components\{{page}}\variables\{{newName}}.lua) -replace '{{group}}', '{{newName}}' | Set-Content App\{{book}}\components\{{page}}\variables\{{newName}}.lua"
+powershell -Command "$s = Get-Content -Raw 'App\\{{book}}\\components\\{{page}}\\variables\\{{newName}}.lua'; $s = $s -replace '{{group}}','{{newName}}'; [System.IO.File]::WriteAllText('App\\{{book}}\\components\\{{page}}\\variables\\{{newName}}.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
 exit
