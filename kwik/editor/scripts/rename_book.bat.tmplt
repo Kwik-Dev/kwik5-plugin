@@ -2,7 +2,7 @@
 
 cd {{dst}}
 copy /Y {{newMain}} .
-REM move App/{{book}} App/{{newName}}
-start explorer App\{{book}}
+move App/{{book}} App/{{newName}}
+REM start explorer App\{{book}}
 
 exit
