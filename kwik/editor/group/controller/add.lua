@@ -25,12 +25,13 @@ local command = function (params)
       workTable[#workTable + 1] = obj.text
     end
   end
-
+  
+  print("layersTable")
   local newLayersTable = {}
   for i=1, #props.layersTable do
     -- remove them from layersTableSelections
-    local value = props.layersTable[i].text
-    print(i, value) -- 1, hello
+    local value = props.layersTable[i]
+    print("",i, value) -- 1, hello
     newLayersTable[#newLayersTable+1] = value
   end
 
