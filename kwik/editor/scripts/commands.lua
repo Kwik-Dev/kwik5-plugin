@@ -778,10 +778,25 @@ end
 function M.renameGroup(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  -- collect any class entries referencing this group (same logic as renameLayer)
+  local classEntries = {}
+  local scene = require("App." .. book .. "." .. page)
+  local model = util.selectFromIndexModelForGroups(scene.model, {oldName})
+
+  if model and model.value then
+    for k, v in pairs(model.value) do
+      if k == "class" then
+        for i, class in next, v do
+          classEntries[#classEntries + 1] = class
+        end
+      end
+    end
+  end
+
   root = formatPaths(root)
   return executeScript(
     "rename_group.",
-    {dst = root, book = book, page = page, group =oldName, newName = newName, newIndex = newFile}
+    {dst = root, book = book, page = page, group = oldName, newName = newName, newIndex = newFile, class = classEntries}
   )
 end
 

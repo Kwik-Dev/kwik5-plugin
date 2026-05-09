@@ -424,6 +424,54 @@ function M.selectFromIndexModel(model, args)
   return out
 end
 
+function M.selectFromIndexModelForGroups(model, args)
+  -- same logic as selectFromIndexModel but operates on groups
+  local function processLayers(layers, target, level)
+    local nextTarget = target[level+1]
+    for i = 1, #layers do
+      local layer = layers[i]
+      local children = {}
+      for key, value in pairs(layer) do
+        if isTarget(target[level], layer) then
+          if nextTarget == nil then
+            return {type = "layer", file = key, value = value}
+          elseif layer.class and isClass(layer, nextTarget) then
+            return {type = "class", file = key .. "_" .. nextTarget}
+          else
+            if key == "class" then
+            elseif key == "event" then
+            else
+              if next(value) then
+                if value.class == nil then
+                  children[#children + 1] = value
+                else
+                  local field, child = next(value, nil)
+                  while field do
+                    if field ~= "class" then
+                      children[#children + 1] = child
+                    elseif layer.class == nil then
+                    end
+                    field, child = next(value, field)
+                  end
+                end
+              end
+
+              if #children > 0 then
+                local ret = processLayers(children, target, level + 1)
+                return {type = ret.type, file = target .. "/" .. ret.file}
+              end
+            end
+          end
+        end
+      end
+      return nil
+    end
+  end
+
+  local out = processLayers(model.components.groups, args, 1)
+  return out
+end
+
 -- https://stackoverflow.com/questions/640642/how-do-you-copy-a-lua-table-by-value
 function M.copyTable(tbl, convert)
   local new_tbl = {}
