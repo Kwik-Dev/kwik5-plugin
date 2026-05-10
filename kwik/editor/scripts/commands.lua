@@ -716,7 +716,7 @@ local function renameInIndex(book, page, oldName, newName, _dst)
   -- name in index.lua, use gsub
   --
   -- contents = contents:gsub('"' .. oldName .. '"', '"' .. newName .. '"')
-  contents = contents:gsub(oldName, newName)
+  contents = contents:gsub("%f[%w]"..oldName.."%f[%W]", newName)
   --
   util.mkdir("App", book)
 --
