@@ -740,14 +740,14 @@ function M.renameLayer(book, page, layer, newName, _dst)
   local classEntries = {}
   local scene = require("App." .. book .. "." .. page)
   local model = util.selectFromIndexModel(scene.model, {layer})
-
+  -- print(json.encode(model))
   if model and model.value then
     for k, v in pairs(model.value) do
       -- print(k, v)
       if k == "class" then
         for i, class in next, v do
           classEntries[#classEntries+1] = class
-          -- print(class)
+          -- print("", class)
         end
       end
     end

@@ -2,6 +2,8 @@
 
 cd {{dst}}
 cp {{newIndex}} App/{{book}}/
+[ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.png" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}.png App/{{book}}/assets/images/{{page}}/{{newName}}.png
+[ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.jpg" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}.jpg App/{{book}}/assets/images/{{page}}/{{newName}}.jpg
 mv App/{{book}}/components/{{page}}/layers/{{layer}}.lua App/{{book}}/components/{{page}}/layers/{{newName}}.lua
 sed -i '' 's/{{layer}}/{{newName}}/g'  App/{{book}}/components/{{page}}/layers/{{newName}}.lua
 {{#class}}

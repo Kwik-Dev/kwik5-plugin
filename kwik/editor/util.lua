@@ -414,9 +414,9 @@ function M.selectFromIndexModel(model, args)
           end
         end
       end
-      -- print("return nil")
-      return nil
     end
+    -- print("return nil")
+    return nil
   end
   --
   local out = processLayers(model.components.layers, args, 1)
@@ -464,8 +464,8 @@ function M.selectFromIndexModelForGroups(model, args)
           end
         end
       end
-      return nil
     end
+    return nil
   end
 
   local out = processLayers(model.components.groups, args, 1)
