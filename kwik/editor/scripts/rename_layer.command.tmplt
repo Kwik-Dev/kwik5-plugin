@@ -1,7 +1,7 @@
 #!/bin/bash
 
 cd {{dst}}
-cp {{newIndex}} App/{{book}}/components/{{page}}/
+cp {{newIndex}} App/{{book}}/
 mv App/{{book}}/components/{{page}}/layers/{{layer}}.lua App/{{book}}/components/{{page}}/layers/{{newName}}.lua
 sed -i '' 's/{{layer}}/{{newName}}/g'  App/{{book}}/components/{{page}}/layers/{{newName}}.lua
 {{#class}}
