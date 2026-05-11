@@ -4,6 +4,30 @@ local util = require(kwikGlobal.ROOT.."editor.util")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
 local json = require("json")
 
+local function readLua(path)
+  local _path = system.pathForFile(path, system.ResourceDirectory)
+  local file, errorString = io.open(_path, "r")
+  if not file then
+    print("ERROR:" .. errorString)
+    return nil
+  else
+    local contents = file:read("*a")
+    io.close(file)
+    return contents
+  end
+end
+
+local function writeLua(path, contents)
+  local _path = system.pathForFile(path, system.TemporaryDirectory)
+  local file, errorString = io.open(_path, "w+")
+  if not file then
+    print("ERROR:" .. errorString)
+  else
+    file:write(contents)
+    io.close(file)
+  end
+end
+
 local function resolveClipboardEntries(UI, data, class, indexModel)
   local mod, entries, indexEntries
   -- local isLayerClass = false
@@ -82,22 +106,36 @@ local function processModelChange(updatedModel, model, class, dataType, classFol
       end
     end
     table.insert(updatedModel.components.layers, newLayer)
+  elseif model.properties and model.properties.folder then
+    -- printKeys(updatedModel.components.audios)
+    if updatedModel.components.audios.short == nil then
+      updatedModel.components.audios.short = {}
+    end
+    if updatedModel.components.audios.long == nil then
+      updatedModel.components.audios.long = {}
+    end
+    if model.properties.folder == "short" then
+      table.insert(updatedModel.components.audios.short, model.name)
+    elseif model.properties.folder == "long" then
+      table.insert(updatedModel.components.audios.long, model.name)
+    end
   else
+    -- print("@@@ no table insert @@")
     updatedModel = util.updateIndexModel(updatedModel, model.name, class, model.type)
   end
 
   return updatedModel, classFolder, class
 end
 
-local function renderAndSave(files, controller, book, page, layerName, classFolder, class, model)
-  if class == "timer" then
-    files[#files+1] = controller:render(book, page, nil, layerName, model)
-    files[#files+1] = controller:save(book, page, nil, layerName, model)
-  else
-    files[#files+1] = controller:render(book, page, layerName, classFolder, class, model)
-    files[#files+1] = controller:save(book, page, layerName, classFolder, model)
-  end
-end
+-- local function renderAndSave(files, controller, book, page, layerName, classFolder, class, model)
+--   if class == "timer" then
+--     files[#files+1] = controller:render(book, page, nil, layerName, model)
+--     files[#files+1] = controller:save(book, page, nil, layerName, model)
+--   else
+--     files[#files+1] = controller:render(book, page, layerName, classFolder, class, model)
+--     files[#files+1] = controller:save(book, page, layerName, classFolder, model)
+--   end
+-- end
 
 local function normalizeIndexKeys(node)
   if type(node) ~= "table" then
@@ -141,7 +179,8 @@ end
 -- Multi-class paste: clipboard layers each carry their own class field.
 -- Only process layers whose names already exist in the destination page.
 --
-local function pasteMultiLayersClass(UI, data, indexModel, updatedModel, files, book, page, class)
+--[[
+local function pasteMultiLayersClass(UI, data, indexModel, updatedModel, files, book, page, class,controller)
   local indexEntries = indexModel.components.layers
   util:createNamesMapByLayer(indexEntries)
   for i, model in next, data.components.layers do
@@ -152,14 +191,24 @@ local function pasteMultiLayersClass(UI, data, indexModel, updatedModel, files, 
       local controller = mod.controller
       local layerClassFolder = UI.editor:getClassFolderName(layerClass)
       updatedModel = util.updateIndexModel(updatedModel, model.name, layerClass, model.type)
-      files[#files+1] = controller:render(book, page, model.name, layerClassFolder, layerClass, model)
+      local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/layers/"..model.name.."_"..layerClass..".lua")
+      local dstPath
+      if UI.editor.currentType == "group" then
+        dstPath = "App/"..book.."/components/"..page.."/groups/"..model.name.."_"..layerClass..".lua"
+      else
+        dstPath = "App/"..book.."/components/"..page.."/layers/"..model.name.."_"..layerClass..".lua"
+      end
+      writeLua(dstPath, srcContents)
+      files[#files+1] = dstPath
       files[#files+1] = controller:save(book, page, model.name, layerClassFolder, model)
     end
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
+--]]
 
-local function pasteMultiGroupsClass(UI, data, indexModel, updatedModel, files, book, page, class)
+--[[
+local function pasteMultiGroupsClass(UI, data, indexModel, updatedModel, files, book, page, class,controller)
   local indexEntries = indexModel.components.groups
   util:createNamesMapByLayer(indexEntries)
   for i, model in next, data.components.groups do
@@ -170,43 +219,62 @@ local function pasteMultiGroupsClass(UI, data, indexModel, updatedModel, files, 
       local controller = mod.controller
       local layerClassFolder = UI.editor:getClassFolderName(layerClass)
       updatedModel = util.updateIndexModel(updatedModel, model.name, layerClass, model.type)
-      files[#files+1] = controller:render(book, page, model.name, layerClassFolder, layerClass, model)
+      local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/groups/"..model.name.."_"..layerClass..".lua")
+      local dstPath = "App/"..book.."/components/"..page.."/groups/"..model.name.."_"..layerClass..".lua"
+      writeLua(dstPath, srcContents)
+      files[#files+1] = dstPath
       files[#files+1] = controller:save(book, page, model.name, layerClassFolder, model)
     end
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
+--]]
 
 --
 -- Multi-layer paste with no class: render each layer with layer_image template.
 --
-local function pasteMultiLayers(data, indexModel, updatedModel, files, book, page, class, classFolder)
-  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
-  local indexEntries = indexModel.components.layers
-  util:createNamesMapByLayer(indexEntries)
+local function pasteMultiLayers(UI, data, indexModel, updatedModel, files, book, page, class, classFolder, controller)
+  -- local indexEntries = indexModel.components.layers
+  -- util:createNamesMapByLayer(indexEntries)
   for i, model in next, data.components.layers do
+    local original_name = model.name
     local entry = util.namesMap[model.name]
-    if not entry then
+    if entry then
       model.name = util.uniqueName(model.name)
     end
+    --
+    local t = {}
+    t[model.name] = {}
+    table.insert(updatedModel.components.layers, t)
+    --
     updatedModel = util.updateIndexModel(updatedModel, model.name, class, model.type)
-    files[#files+1] = controller:render(book, page, model.name, classFolder, class, model)
+    local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/layers/"..original_name..".lua")
+    local dstPath = "App/"..book.."/components/"..page.."/layers/"..model.name..".lua"
+    writeLua(dstPath, srcContents)
+    files[#files+1] = dstPath
     files[#files+1] = controller:save(book, page, model.name, classFolder, model)
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
 
-local function pasteMultiGroups(data, indexModel, updatedModel, files, book, page, class, classFolder)
-  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
-  local indexEntries = indexModel.components.groups
-  util:createNamesMapByLayer(indexEntries)
+local function pasteMultiGroups(UI, data, indexModel, updatedModel, files, book, page, class, classFolder, controller)
+  -- local indexEntries = indexModel.components.groups
+  -- util:createNamesMapByLayer(indexEntries)
   for i, model in next, data.components.groups do
+    local original_name = model.name
     local entry = util.namesMap[model.name]
-    if not entry then
+    if entry then
       model.name = util.uniqueName(model.name)
     end
+        local t = {}
+    t[model.name] = {}
+    table.insert(updatedModel.components.groups, t)
+    ---
     updatedModel = util.updateIndexModel(updatedModel, model.name, class, model.type)
-    files[#files+1] = controller:render(book, page, model.name, classFolder, class, model)
+    local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/groups/"..original_name..".lua")
+    local dstPath = "App/"..book.."/components/"..page.."/groups/"..model.name..".lua"
+    writeLua(dstPath, srcContents)
+    files[#files+1] = dstPath
     files[#files+1] = controller:save(book, page, model.name, classFolder, model)
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
@@ -224,27 +292,40 @@ end
 --
 -- Copy a class model to selected layers or groups.
 --
-local function pasteClassToSelections(data, entries, controller, updatedModel, files, book, page, class, classFolder, selections)
-  local model = entries[1]
-  for i, v in next, selections do
-    local layer = v.layer
-    model.name = layer
-    model.layer = layer
-    if model.properties and model.properties.target then
-      model.properties.target = layer
-    end
-    if data.type == "group" then
-      -- classFolder = "group"
-      model.type  = "group" -- is a linear/button copied from a normal layer instead of a group?
-    end
-    -- print ("@@@", layer, class, data,type)
-    -- print(json.prettify(model))
+local function pasteClassToSelections(UI, data, entries, updatedModel, files, book, page, selections,controller)
+  for ii, vv in next, entries do
+    local model = entries[ii]
+    local contents = readLua("App/"..data.book.."/components/"..data.page.."/layers/"..model.name..".lua")
+    local class = model.name:split("_")[2] or "layer"
+    local classFolder = UI.editor:getClassFolderName(class)
+    print(model.name, class, classFolder)
+    for i, v in next, selections do
+      local layer = v.layer
+      model.name = layer
+      model.layer = layer
+      if model.properties and model.properties.target then
+        model.properties.target = layer
+      end
+      --
+      -- print ("@@@", layer, class, UI.editor.currentType)
+      -- print(json.prettify(model))
 
-    updatedModel = util.updateIndexModel(updatedModel, layer, class, data.type) -- data.type for group
-    -- save lua
-    files[#files+1] = controller:render(book, page, layer, classFolder, class, model)
-        -- save json
-    files[#files+1] = controller:save(book, page, layer, classFolder, model)
+      updatedModel = util.updateIndexModel(updatedModel, layer, class, UI.editor.currentType) -- data.type for group
+      -- save lua
+      -- print(book, page, layer, classFolder, class)
+      --printKeys(model)
+      local newPath
+      if UI.editor.currentType == "group" then
+        newPath = "App/"..book.."/components/"..page.."/groups/"..model.name.."_"..class..".lua"
+      else
+        newPath = "App/"..book.."/components/"..page.."/layers/"..model.name.."_"..class..".lua"
+      end
+      -- save lua
+      writeLua(newPath, contents)
+      files[#files+1] = newPath
+      -- save json
+      files[#files+1] = controller:save(book, page, layer, classFolder, model)
+    end
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
@@ -252,7 +333,8 @@ end
 --
 -- Paste entries that have a known class (audio, variable, timer, joint, layer, group).
 --
-local function pasteMulti(UI, data, class, indexModel, updatedModel, files, book, page, classFolder)
+--[[
+local function pasteMulti(UI, data, class, indexModel, updatedModel, files, book, page, classFolder,controller)
   local controller = mod.controller
   ---
   -- print(json.prettify(indexEntries))
@@ -263,26 +345,72 @@ local function pasteMulti(UI, data, class, indexModel, updatedModel, files, book
     local entry = util.namesMap[model.name]
     if  entry then
       updatedModel, classFolder, class = processModelChange(updatedModel, model, class, data.type, classFolder)
-      renderAndSave(files, controller, book, page, model.name, classFolder, class, model)
+      if class == "timer" then
+        local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/timers/"..model.name..".lua")
+        local dstPath = "App/"..book.."/components/"..page.."/timers/"..model.name..".lua"
+        writeLua(dstPath, srcContents)
+        files[#files+1] = dstPath
+        files[#files+1] = controller:save(book, page, nil, model.name, model)
+      else
+        local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/layers/"..model.name.."_"..class..".lua")
+        local dstPath
+        if classFolder == "group" then
+          dstPath = "App/"..book.."/components/"..page.."/groups/"..model.name.."_"..class..".lua"
+        else
+          dstPath = "App/"..book.."/components/"..page.."/layers/"..model.name.."_"..class..".lua"
+        end
+        writeLua(dstPath, srcContents)
+        files[#files+1] = dstPath
+        files[#files+1] = controller:save(book, page, model.name, classFolder, model)
+      end
     end
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
+--]]
 
-local function pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, files, book, page, classFolder)
-  local controller = mod.controller
+local function pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, files, book, page, classFolder, controller, entries)
   ---
   -- print(json.prettify(indexEntries))
   --
   for i, model in next, entries do
     local entry = util.namesMap[model.name]
+    local original_name = model.name
     if entry then -- and (data.class == nil or data.class:len() ==0)
       -- print("####", model.name)
       model.name = util.uniqueName(model.name)
-      -- print("@@@@", model.name)
-      updatedModel, classFolder, class = processModelChange(updatedModel, model, class, data.type, classFolder)
-      renderAndSave(files, controller, book, page, model.name, classFolder, class, model)
     end
+    -- print("@@@@", model.name)
+    updatedModel, classFolder, class = processModelChange(updatedModel, model, class, data.type, classFolder)
+
+    -- if class == "timer" then
+      local srcContents, dstPath
+      --
+      if model.properties.folder == "long" or model.properties.folder == "short" then
+        srcContents = readLua("App/"..data.book.."/components/"..data.page.."/"..class .. "s/"..model.properties.folder.."/"..original_name..".lua")
+        dstPath = "App/"..book.."/components/"..page.."/".. class.."s/"..model.properties.folder.."/"..model.name..".lua"
+        writeLua(dstPath, srcContents)
+        files[#files+1] = dstPath
+        files[#files+1] = controller:save(book, page, model.properties.folder, model.name, model)
+      else
+        srcContents = readLua("App/"..data.book.."/components/"..data.page.."/"..class .. "s/"..original_name..".lua")
+        dstPath = "App/"..book.."/components/"..page.."/".. class.."s/"..model.name..".lua"
+        writeLua(dstPath, srcContents)
+        files[#files+1] = dstPath
+        files[#files+1] = controller:save(book, page, class, model.name, model)
+      end
+    -- else
+    --   local srcContents = readLua("App/"..data.book.."/components/"..data.page.."/layers/"..original_name.."_"..class..".lua")
+    --   local dstPath
+    --   if classFolder == "group" then
+    --     dstPath = "App/"..book.."/components/"..page.."/groups/"..model.name.."_"..class..".lua"
+    --   else
+    --     dstPath = "App/"..book.."/components/"..page.."/layers/"..model.name.."_"..class..".lua"
+    --   end
+    --   writeLua(dstPath, srcContents)
+    --   files[#files+1] = dstPath
+    --   files[#files+1] = controller:save(book, page, model.name, classFolder, model)
+    -- end
   end
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
@@ -293,6 +421,7 @@ function(params)
   --  print(name)
 
   local layer = UI.editor.currentLayer
+  local book, page = UI.book, UI.page
   local selections = UI.editor.selections or { layer }
 
   local data = UI.editor.clipboard:read()
@@ -308,39 +437,57 @@ function(params)
   -- UI.scene.model
   util.namesMap = {}
 
+
+  local  layerDirs = util.getLayerDirs(book, page, layer)
+  util.mkdir(unpack(layerDirs))
+  -- when copy/paste is used in a different PC with a sample, these folders needs to be created
+  util.mkdir("App", book, "components", page, "joints")
+  util.mkdir("App", book, "components", page, "timers")
+  util.mkdir("App", book, "components", page, "variables")
+  util.mkdir("App", book, "components", page, "groups")
+  util.mkdir("App", book, "components", page, "audios", "short")
+  util.mkdir("App", book, "components", page, "audios", "long")
+  util.mkdir("App", book, "components", page, "audios", "sync")
+
   local classFolder = UI.editor:getClassFolderName(data.class or "")
   local book, page, class = UI.book, UI.page, data.class
   local mod, entries, indexEntries = resolveClipboardEntries(UI, data, class, indexModel)
   local isGroup = (class and class:len() > 0 and class == "group" or data.type == "group")
   --
   --if params.selections then
-  if #entries == 1 then
-    pasteClassToSelections(data, entries, controller, updatedModel, files, book, page, class, classFolder, selections)
-  elseif data.components and data.components.layers then
-      if data.class == "" and #data.components.layers > 1 then
-        pasteMultiLayers(data, indexModel, updatedModel, files, book, page, class, classFolder)
-      elseif data.class == nil and #data.components.layers == 1 then
-        pasteMultiLayersClass(UI, data, indexModel, updatedModel, files, book, page, class)
-      end
-  elseif data.components and data.components.groups then
-      if data.class == "" and #data.components.groups > 1 then
-        pasteMultiGroups(data, indexModel, updatedModel, files, book, page, class, classFolder)
-      elseif data.class == nil and #data.components.groups == 1 then
-        pasteMultiGroupsClass(UI, data, indexModel, updatedModel, files, book, page, class)
-      end
-  elseif data.class == nil then
-      pastePage(data, book)
-  else
-    --
-    -- audio, variable etc
-    --
-    if #entries == 1 then
-      pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, files, book, page, classFolder)
-    else
-      pasteMulti(UI, data, class, indexModel, updatedModel, files, book, page, classFolder)
+  if data.class == nil then
+    -- print("pastePage")
+    pastePage(data, book)
+  elseif data.class:len() > 0 and #data.components.layers > 0 then
+    -- print("pasteClassToSelections")
+    pasteClassToSelections(UI, data, entries, updatedModel, files, book, page, selections, mod.controller)
+  elseif data.class == "" then
+     if #data.components.layers > 0 then
+      -- if  #data.components.layers > 1 and classFolder ==nil  then
+        -- print("pasteMultiLayers")
+        pasteMultiLayers(UI, data, indexModel, updatedModel, files, book, page, class, classFolder, mod.controller)
+      -- elseif #data.components.layers == 1 then -- many classes to one layer
+      --   print("pasteMultiLayersClass")
+      --   pasteMultiLayersClass(UI, data, indexModel, updatedModel, files, book, page, class, mod.controller)
+      -- end
+    elseif #data.components.groups > 0  then
+      -- if data.class == "" and #data.components.groups > 1 then
+      -- print("pasteMultiGroups")
+        pasteMultiGroups(UI, data, indexModel, updatedModel, files, book, page, class, classFolder, mod.controller)
+      -- elseif #data.components.groups == 1 then
+      --   pasteMultiGroupsClass(UI, data, indexModel, updatedModel, files, book, page, class, mod.controller)
+      -- end
     end
+  else
+      --
+      --  audio, variable etc
+      --
+      -- if #entries == 1 then
+      pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, files, book, page, classFolder, mod.controller, entries)
+      -- else
+      --   pasteMulti(UI, data, class, indexModel, updatedModel, files, book, page, classFolder, mod.controller)
+      -- end
   end
-
 end)
 --
 return instance

@@ -35,9 +35,11 @@ local instance = require("commands.kwik.baseCommand").new(
     local props = params.props
 
     local layer= UI.editor.currentLayer
-    local selections = UI.editor.selections or {layer}
+    local selections = UI.editor.selections or {}
     local class= props.class
-    print(layer, #selections, class)
+
+    --print(json.encode(selections))
+    --print(layer, #selections, class)
     --
     local clipboard = UI.editor.clipboard
     local data, components = {}, {}
@@ -49,16 +51,18 @@ local instance = require("commands.kwik.baseCommand").new(
     components.variables = {}
     components.joints = {}
     components.page = {}
-    data.components = components
     data.book = UI.book
     data.page = UI.page
     data.class = props.class -- if not nil, components.layers have a class's model.
+    data.components = components
 
     for i, v in next, selections do
       local params, model
       if props.class =="audio" then
         params = require("App."..UI.book..".components."..UI.page..".audios."..v.subclass.."."..v.audio)
+        --printKeys(params)
         model = getModel(params)
+        -- printKeys(model)
         table.insert(components.audios, model)
       elseif UI.editor.currentType =="group" then
         -- printKeys(v)
@@ -87,7 +91,8 @@ local instance = require("commands.kwik.baseCommand").new(
       elseif props.class =="page" then
         table.insert(components.page, v.page)
       elseif props.class and props.class:len()>0 then -- layer's class like linear, button, sprite ..
-        print("App."..UI.book..".components."..UI.page..".layers."..v.layer.."_"..v.class)
+        -- printKeys(v)
+        -- print("App."..UI.book..".components."..UI.page..".layers."..v.layer.."_"..v.class)
         params = require("App."..UI.book..".components."..UI.page..".layers."..v.layer.."_"..v.class)
         model = getModel(params)
         table.insert(components.layers, model)

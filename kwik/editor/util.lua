@@ -472,6 +472,7 @@ function M.selectFromIndexModelForGroups(model, args)
   return out
 end
 
+-- local debug_cnt = 0
 -- https://stackoverflow.com/questions/640642/how-do-you-copy-a-lua-table-by-value
 function M.copyTable(tbl, convert)
   local new_tbl = {}
@@ -481,7 +482,9 @@ function M.copyTable(tbl, convert)
         key ~= "__index" and key ~= "_class" and key ~= "_tableListeners" and key ~= "_proxy" and
         key ~= "_functionListeners" and
         key ~= "selections" and
-        key ~= "rect"
+        key ~= "rect" and
+        key ~= "audioHandle" and
+        key ~= "UI"
       local value_type = type(value)
       local new_value
       if value_type == "function" then
@@ -492,7 +495,10 @@ function M.copyTable(tbl, convert)
         if value == NIL then
           new_value = ""
         else
-          new_value = M.copyTable(value, convert)
+          -- debug_cnt = debug_cnt + 1
+          -- if debug_cnt < 5 then
+            new_value = M.copyTable(value, convert)
+          -- end
         end
       elseif convert then
         new_value = tostring(value)
