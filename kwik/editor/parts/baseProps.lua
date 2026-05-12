@@ -40,16 +40,16 @@ util.sortProps = function(tbl)
     table.sort(tbl, compare)
 end
 ---
-local appFont
+local appFont = native.systemFont
 local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
-if ( "android" == system.getInfo( "platform" ) or isWindows ) then
-  appFont = native.systemFont
-else
-  -- appFont = "HelveticaNeue-Light"
-  appFont = "HelveticaNeue"
-end
+-- if ( "android" == system.getInfo( "platform" ) or isWindows ) then
+--   appFont = native.systemFont
+-- else
+--   -- appFont = "HelveticaNeue-Light"
+--   appFont = "HelveticaNeue"
+-- end
 ---
 local option, newText = util.newTextFactory {
   text = "",

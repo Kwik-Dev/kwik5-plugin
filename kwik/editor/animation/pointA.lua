@@ -17,7 +17,7 @@ M.ptAcolor = {0/255, 178/255, 200/255, 0.5}
 M.ptAtext = "A"
 
 local Props = {
-  ptTextFont = "Helvetica-Bold",
+  ptTextFont = native.sytemFontBold, -- "Helvetica-Bold",
   ptTextSize = 18,
   ptTextColor = {255, 255, 255, 255},
 }

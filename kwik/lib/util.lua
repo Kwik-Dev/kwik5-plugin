@@ -9,6 +9,32 @@ local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
 
+-- Common key-event handler shared by all editor tables that track
+-- altDown / controlDown / shiftDown on a target object (self or M).
+function exports.onKeyEvent(target, event)
+  target.altDown    = false
+  target.controlDown = false
+  target.shiftDown  = false
+  if isWindows then
+    if event.phase == "down" then
+      target.altDown = event.isCtrlDown and event.isShiftDown
+      if event.keyName == "leftControl" or event.keyName == "rightControl" then
+        target.controlDown = true
+      elseif event.keyName == "leftShift" or event.keyName == "rightShift" then
+        target.shiftDown = true
+      end
+    end
+  else
+    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+      target.altDown = true
+    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+      target.controlDown = true
+    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+      target.shiftDown = true
+    end
+  end
+end
+
 function exports.pwd(path)
   return path:match("(.-)[^%.]+$")
 end
@@ -276,13 +302,13 @@ local function newText(option)
   return obj
 end
 
-local appFont
-if ( "android" == system.getInfo( "platform" ) or isWindows ) then
-  appFont = native.systemFont
-else
-  -- appFont = "HelveticaNeue-Light"
-  appFont = "HelveticaNeue"
-end
+local appFont = native.systemFont
+-- if ( "android" == system.getInfo( "platform" ) or isWindows ) then
+--   appFont = native.systemFont
+-- else
+--   -- appFont = "HelveticaNeue-Light"
+--   appFont = "HelveticaNeue"
+-- end
 ---
 function exports.newTextFactory(_option) -- this is global
   local option = {
