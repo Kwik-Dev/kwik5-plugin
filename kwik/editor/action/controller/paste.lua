@@ -12,9 +12,14 @@ local command = function (params)
   local root, commands
 	local UI    = params.UI
   print("action.paste at", params.action, params.class)
+
   local book = UI.editor.currentBook
   local page = UI.page
   local data = UI.editor.clipboard:read()
+  --
+
+  util.mkdir("App", book, "commands", page)
+
   -- clipboard.actions = {}
   -- clipboard.actionCommands = {}
   -- --
@@ -39,7 +44,9 @@ local command = function (params)
             table.insert(updatedModel.commands, decoded.name)
             --
             local srcContents = readLua("App/"..data.book.."/commands/"..data.page.."/"..original_name..".lua")
-            local dstPath = "App/"..book.."/commands/"..page.."/layers/"..decoded.name..".lua"
+            local dstPath = "App/"..book.."/commands/"..page.."/"..decoded.name..".lua"
+            -- print ("App/"..data.book.."/commands/"..data.page.."/"..original_name..".lua")
+            -- print(srcContents)
             writeLua(dstPath, srcContents)
             -- save lua
             files[#files+1] = dstPath
