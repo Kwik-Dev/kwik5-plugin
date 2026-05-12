@@ -50,9 +50,10 @@ local instance =
     --
     local oldValue, _type, script = getListener(params.props, UI.editor.selections)
     --
-    if _type == "book" and isWindows then
-      script(UI.book, UI.page, oldValue, "") -- renname book in Windows not work so open explorer
-    elseif _type then
+    --if _type == "book" and isWindows then
+    --  script(UI.book, UI.page, oldValue, "") -- renname book in Windows not work so open explorer
+    --elseif _type then
+    if _type then
       local function listener(value)
         -- print("newValue=", value)
         if value and value == "Continue" and picker.obj.field.text:len() > 0 then

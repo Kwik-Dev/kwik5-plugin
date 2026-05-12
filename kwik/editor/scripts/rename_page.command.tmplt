@@ -1,7 +1,10 @@
 #!/bin/bash
 
 cd {{dst}}
-cp "{{newIndex}}" App/{{book}}/
+cp {{newIndex}} App/{{book}}/
+if [ -f main.lua ]; then
+	sed -i.bak "s/\"{{page}}\"/\"{{newName}}\"/g" main.lua || true
+fi
 mv App/{{book}}/assets/images/{{page}} App/{{book}}/assets/images/{{newName}}
 mv App/{{book}}/commands/{{page}} App/{{book}}/commands/{{newName}}
 mv App/{{book}}/components/{{page}} App/{{book}}/components/{{newName}}

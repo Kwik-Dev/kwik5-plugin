@@ -414,9 +414,9 @@ function M.selectFromIndexModel(model, args)
           end
         end
       end
-      -- print("return nil")
-      return nil
     end
+    -- print("return nil")
+    return nil
   end
   --
   local out = processLayers(model.components.layers, args, 1)
@@ -424,6 +424,55 @@ function M.selectFromIndexModel(model, args)
   return out
 end
 
+function M.selectFromIndexModelForGroups(model, args)
+  -- same logic as selectFromIndexModel but operates on groups
+  local function processLayers(layers, target, level)
+    local nextTarget = target[level+1]
+    for i = 1, #layers do
+      local layer = layers[i]
+      local children = {}
+      for key, value in pairs(layer) do
+        if isTarget(target[level], layer) then
+          if nextTarget == nil then
+            return {type = "layer", file = key, value = value}
+          elseif layer.class and isClass(layer, nextTarget) then
+            return {type = "class", file = key .. "_" .. nextTarget}
+          else
+            if key == "class" then
+            elseif key == "event" then
+            else
+              if next(value) then
+                if value.class == nil then
+                  children[#children + 1] = value
+                else
+                  local field, child = next(value, nil)
+                  while field do
+                    if field ~= "class" then
+                      children[#children + 1] = child
+                    elseif layer.class == nil then
+                    end
+                    field, child = next(value, field)
+                  end
+                end
+              end
+
+              if #children > 0 then
+                local ret = processLayers(children, target, level + 1)
+                return {type = ret.type, file = target .. "/" .. ret.file}
+              end
+            end
+          end
+        end
+      end
+    end
+    return nil
+  end
+
+  local out = processLayers(model.components.groups, args, 1)
+  return out
+end
+
+-- local debug_cnt = 0
 -- https://stackoverflow.com/questions/640642/how-do-you-copy-a-lua-table-by-value
 function M.copyTable(tbl, convert)
   local new_tbl = {}
@@ -433,7 +482,9 @@ function M.copyTable(tbl, convert)
         key ~= "__index" and key ~= "_class" and key ~= "_tableListeners" and key ~= "_proxy" and
         key ~= "_functionListeners" and
         key ~= "selections" and
-        key ~= "rect"
+        key ~= "rect" and
+        key ~= "audioHandle" and
+        key ~= "UI"
       local value_type = type(value)
       local new_value
       if value_type == "function" then
@@ -444,7 +495,10 @@ function M.copyTable(tbl, convert)
         if value == NIL then
           new_value = ""
         else
-          new_value = M.copyTable(value, convert)
+          -- debug_cnt = debug_cnt + 1
+          -- if debug_cnt < 5 then
+            new_value = M.copyTable(value, convert)
+          -- end
         end
       elseif convert then
         new_value = tostring(value)
@@ -1134,6 +1188,30 @@ function M.getLayerContextMenuPosition(target, event, buttons)
   end
 
   return posX, posY
+end
+
+function M.readLua(path)
+  local _path = system.pathForFile(path, system.ResourceDirectory)
+  local file, errorString = io.open(_path, "r")
+  if not file then
+    print("ERROR:" .. errorString)
+    return nil
+  else
+    local contents = file:read("*a")
+    io.close(file)
+    return contents
+  end
+end
+
+function M.writeLua(path, contents)
+  local _path = system.pathForFile(path, system.TemporaryDirectory)
+  local file, errorString = io.open(_path, "w+")
+  if not file then
+    print("ERROR:" .. errorString)
+  else
+    file:write(contents)
+    io.close(file)
+  end
 end
 
 --

@@ -4,14 +4,22 @@ local controller = require(kwikGlobal.ROOT.."editor.action.controller.index")
 local json = require("json")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
 
+local readLua = util.readLua
+local writeLua = util.writeLua
+
 --
 local command = function (params)
   local root, commands
 	local UI    = params.UI
   print("action.paste at", params.action, params.class)
+
   local book = UI.editor.currentBook
   local page = UI.page
   local data = UI.editor.clipboard:read()
+  --
+
+  util.mkdir("App", book, "commands", page)
+
   -- clipboard.actions = {}
   -- clipboard.actionCommands = {}
   -- --
@@ -29,12 +37,19 @@ local command = function (params)
         for i, contents in next, data.actions do
             local decoded = json.decode(contents)
             local index = namesMap[decoded.name]
+            local original_name = decoded.name
             if index then
               decoded.name = decoded.name.."_copied"
             end
             table.insert(updatedModel.commands, decoded.name)
+            --
+            local srcContents = readLua("App/"..data.book.."/commands/"..data.page.."/"..original_name..".lua")
+            local dstPath = "App/"..book.."/commands/"..page.."/"..decoded.name..".lua"
+            -- print ("App/"..data.book.."/commands/"..data.page.."/"..original_name..".lua")
+            -- print(srcContents)
+            writeLua(dstPath, srcContents)
             -- save lua
-            files[#files+1] = controller:render(book, page, decoded.name, decoded.actions)
+            files[#files+1] = dstPath
             -- save json
             files[#files+1] = controller:save(book, page, decoded.name, decoded)
         end

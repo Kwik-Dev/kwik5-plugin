@@ -1,8 +1,19 @@
 @echo off
 
 cd {{dst}}
-copy /Y {{newMain}} .
-REM move App/{{book}} App/{{newName}}
-start explorer App\{{book}}
+move "App\{{book}}" "App\{{newName}}"
+if "%ERRORLEVEL%" NEQ "0" (
+	echo Move failed. Will copy {{newMain}} and open original folder.
+	copy /Y "{{newMain}}" .
+	start explorer "App\{{book}}"
+) else (
+	rem Move succeeded — still copy the new main file into the destination
+	copy /Y "{{newMain}}" .
+	if "%ERRORLEVEL%" NEQ "0" (
+		echo Copy failed.
+  	start explorer "App\{{newName}}"
+		exit /b 1
+	)
+)
 
 exit
