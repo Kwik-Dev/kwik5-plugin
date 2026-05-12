@@ -9,6 +9,7 @@ M = {}
 
 local json = require("json")
 local keyEventManager = require(kwikGlobal.ROOT.."editor.keyEventManager")
+local libUtil         = require(kwikGlobal.ROOT.."lib.util")
 
 -- local transition = require("transition2")
 
@@ -202,33 +203,7 @@ function M.drawRect(UI, listener)
   end
 
   onKeyEvent= function(event)
-    -- Print which key was pressed down/up
-    local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-    -- print(M.name, message)
-    -- for k, v in pairs(event) do print(k, v) end
-    M.altDown = false
-    M.controlDown = false
-    M.shiftDown = false
-    if isWindows then
-      if event.phase == "down" then
-        -- print("shape", message)
-        M.altDown = event.isCtrlDown and event.isShiftDown
-      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-        M.controlDown = true
-      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-        M.shiftDown = true
-      end
-    else
-      if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-        print("shape", message)
-        M.altDown = true
-      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-        M.controlDown = true
-      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-        M.shiftDown = true
-      end
-    end
-    -- print("controlDown", M.controlDown)
+    libUtil.onKeyEvent(M, event)
   end
   ---
   Runtime:addEventListener( "touch", touchListener )
@@ -532,33 +507,7 @@ function M.drawText(UI, listener)
 
 
   local function onKeyEvent(event)
-    -- Print which key was pressed down/up
-    local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-    -- print(M.name, message)
-    -- for k, v in pairs(event) do print(k, v) end
-    M.altDown = false
-    M.controlDown = false
-    M.shiftDown = false
-    if isWindows then
-      if event.phase == "down" then
-        -- printKeys(event)
-        M.altDown = event.isCtrlDown and event.isShiftDown
-      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-        M.controlDown = true
-      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-        M.shiftDown = true
-      end
-    else
-      if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-        -- print(message)
-        M.altDown = true
-      elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-        M.controlDown = true
-      elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-        M.shiftDown = true
-      end
-    end
-    -- print("controlDown", M.controlDown)
+    libUtil.onKeyEvent(M, event)
   end
   ---
   Runtime:addEventListener( "touch", touchListener )

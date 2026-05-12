@@ -1,38 +1,14 @@
 local current = ...
 local parent,root, M = newModule(current)
 local keyEventManager = require("editor.keyEventManager")
+local libUtil         = require(kwikGlobal.ROOT.."lib.util")
 
 local archInfo = system.getInfo("architectureInfo")
 local isWindows = archInfo == "x86" or archInfo == "x64" or
                  archInfo == "IA64" or archInfo == "ARM"
 
 local function onKeyEvent(self, event)
-  -- Print which key was pressed down/up
-  local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-  -- print(M.name, message)
-  -- for k, v in pairs(event) do print(k, v) end
-  self.altDown = false
-  self.controlDown = false
-  if isWindows then
-    if event.phase == "down" then
-      -- printKeys(event)
-      self.altDown = event.isCtrlDown and event.isShiftDown
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      self.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      self.shiftDown = true
-    end
-  else
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      -- print("baseTable", self.name, message)
-      self.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      self.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      self.shiftDown = true
-    end
-  end
-  -- print("controlDown", M.controlDown)
+  libUtil.onKeyEvent(self, event)
 end
 --
 local basePropsControl   = require(kwikGlobal.ROOT.."editor.parts.basePropsControl")

@@ -24,7 +24,7 @@ local command = function (params)
   local newLayersTable = {}
   for i=1, #props.layersTable do
     -- remove them from layersTableSelections
-    local value = props.layersTable[i].text
+    local value = props.layersTable[i]
     print(i, value) -- 1, hello
 
     if workMap[value] == nil then
