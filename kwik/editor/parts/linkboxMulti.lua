@@ -1,6 +1,7 @@
 local name = ...
 local parent = name:match("(.-)[^%.]+$")
-local util = require(kwikGlobal.ROOT.."editor.util")
+local util    = require(kwikGlobal.ROOT.."editor.util")
+local libUtil = require(kwikGlobal.ROOT.."lib.util")
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local keyEventManager = require("editor.keyEventManager")
 
@@ -14,28 +15,7 @@ local M = {
 }
 
 local function onKeyEvent(event)
-  -- Print which key was pressed down/up
-  local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-  --for k, v in pairs(event) do print(k, v) end
-  if isWindows then
-    if event.phase == "down" then
-      -- print("shape", message)
-      M.altDown = event.isCtrlDown and event.isShiftDown
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      M.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      M.shiftDown = true
-    end
-  else
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      -- print("linkboxMulti", message)
-      M.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      M.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      M.shiftDown = true
-    end
-  end
+  libUtil.onKeyEvent(M, event)
 end
 
 function M:didShow(UI)
