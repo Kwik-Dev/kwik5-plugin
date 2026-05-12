@@ -4,29 +4,25 @@ local util = require(kwikGlobal.ROOT.."editor.util")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
 local json = require("json")
 
-local function readLua(path)
-  local _path = system.pathForFile(path, system.ResourceDirectory)
-  local file, errorString = io.open(_path, "r")
-  if not file then
-    print("ERROR:" .. errorString)
-    return nil
-  else
-    local contents = file:read("*a")
-    io.close(file)
-    return contents
-  end
-end
+--[[
+layer_path.lua path.filename
+audio.lua properties.filename properties;.folder
+layer_mask.lua properties.mask
+layer_particles.lua properites.filename textureFileName
+layer_sprite.lua properties.filename properties.sheefInfo
+layer_sync.lua
+  audioProps.filename = "sync/en/my_father_is_nice.mp3"
+    textProps.filename = "my_father_is_nice.txt"
+    textProps.sentenceDir = "sync/en/my_father_is_nice",
+  =>
+     sync/*/my_father_is_nice*
+layer_video_png.lua properties.url
+layer_video.lua properties.url
+layer_web.lua properties.url
+--]]
 
-local function writeLua(path, contents)
-  local _path = system.pathForFile(path, system.TemporaryDirectory)
-  local file, errorString = io.open(_path, "w+")
-  if not file then
-    print("ERROR:" .. errorString)
-  else
-    file:write(contents)
-    io.close(file)
-  end
-end
+local readLua = util.readLua
+local writeLua = util.writeLua
 
 local function resolveClipboardEntries(UI, data, class, indexModel)
   local mod, entries, indexEntries

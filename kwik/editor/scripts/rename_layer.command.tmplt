@@ -3,7 +3,11 @@
 cd {{dst}}
 cp {{newIndex}} App/{{book}}/
 [ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.png" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}.png App/{{book}}/assets/images/{{page}}/{{newName}}.png
+[ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.png" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}@2x.png App/{{book}}/assets/images/{{page}}/{{newName}}@2x.png
+[ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.png" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}@4x.png App/{{book}}/assets/images/{{page}}/{{newName}}@4x.png
 [ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.jpg" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}.jpg App/{{book}}/assets/images/{{page}}/{{newName}}.jpg
+[ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.jpg" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}@2x.jpg App/{{book}}/assets/images/{{page}}/{{newName}}@2x.jpg
+[ -f "App/{{book}}/assets/images/{{page}}/{{layer}}.jpg" ] && mv App/{{book}}/assets/images/{{page}}/{{layer}}@4x.jpg App/{{book}}/assets/images/{{page}}/{{newName}}@4x.jpg
 mv App/{{book}}/components/{{page}}/layers/{{layer}}.lua App/{{book}}/components/{{page}}/layers/{{newName}}.lua
 sed -i '' 's/{{layer}}/{{newName}}/g'  App/{{book}}/components/{{page}}/layers/{{newName}}.lua
 {{#class}}

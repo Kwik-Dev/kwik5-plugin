@@ -3,7 +3,11 @@
 cd {{dst}}
 copy /Y {{newIndex}} App\{{book}}\
 if exist App\{{book}}\assets\images\{{page}}\{{layer}}.png move App\{{book}}\assets\images\{{page}}\{{layer}}.png App\{{book}}\assets\images\{{page}}\{{newName}}.png
+if exist App\{{book}}\assets\images\{{page}}\{{layer}}.png move App\{{book}}\assets\images\{{page}}\{{layer}}@2x.png App\{{book}}\assets\images\{{page}}\{{newName}}@2x.png
+if exist App\{{book}}\assets\images\{{page}}\{{layer}}.png move App\{{book}}\assets\images\{{page}}\{{layer}}@4x.png App\{{book}}\assets\images\{{page}}\{{newName}}@4x.png
 if exist App\{{book}}\assets\images\{{page}}\{{layer}}.jpg move App\{{book}}\assets\images\{{page}}\{{layer}}.jpg App\{{book}}\assets\images\{{page}}\{{newName}}.jpg
+if exist App\{{book}}\assets\images\{{page}}\{{layer}}.jpg move App\{{book}}\assets\images\{{page}}\{{layer}}@2x.jpg App\{{book}}\assets\images\{{page}}\{{newName}}@2x.jpg
+if exist App\{{book}}\assets\images\{{page}}\{{layer}}.jpg move App\{{book}}\assets\images\{{page}}\{{layer}}@4x.jpg App\{{book}}\assets\images\{{page}}\{{newName}}@4x.jpg
 move App\{{book}}\components\{{page}}\layers\{{layer}}.lua App\{{book}}\components\{{page}}\layers\{{newName}}.lua
 powershell -Command "$s = Get-Content -Raw 'App\{{book}}\components\{{page}}\layers\{{newName}}.lua'; $s = $s -replace '{{layer}}','{{newName}}'; [System.IO.File]::WriteAllText('App\{{book}}\components\{{page}}\layers\{{newName}}.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
 {{#class}}

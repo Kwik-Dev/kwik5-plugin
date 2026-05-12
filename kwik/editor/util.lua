@@ -1190,6 +1190,30 @@ function M.getLayerContextMenuPosition(target, event, buttons)
   return posX, posY
 end
 
+function M.readLua(path)
+  local _path = system.pathForFile(path, system.ResourceDirectory)
+  local file, errorString = io.open(_path, "r")
+  if not file then
+    print("ERROR:" .. errorString)
+    return nil
+  else
+    local contents = file:read("*a")
+    io.close(file)
+    return contents
+  end
+end
+
+function M.writeLua(path, contents)
+  local _path = system.pathForFile(path, system.TemporaryDirectory)
+  local file, errorString = io.open(_path, "w+")
+  if not file then
+    print("ERROR:" .. errorString)
+  else
+    file:write(contents)
+    io.close(file)
+  end
+end
+
 --
 -- merge
 local exports = require(kwikGlobal.ROOT.."lib.util")
