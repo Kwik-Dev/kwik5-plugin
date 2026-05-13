@@ -5,24 +5,182 @@ local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
 local json = require("json")
 
 --[[
-layer_path.lua path.filename
-audio.lua properties.filename properties;.folder
-layer_mask.lua properties.mask
-layer_particles.lua properites.filename textureFileName
-layer_sprite.lua properties.filename properties.sheefInfo
-layer_sync.lua
-  audioProps.filename = "sync/en/my_father_is_nice.mp3"
-    textProps.filename = "my_father_is_nice.txt"
-    textProps.sentenceDir = "sync/en/my_father_is_nice",
-  =>
-     sync/*/my_father_is_nice*
-layer_video_png.lua properties.url
-layer_video.lua properties.url
-layer_web.lua properties.url
+pasteMultiLayers
+  Asset folder: App/"..book.."/assets/images/"..page
+ properties.name.."."..properites.type or imagePath: "portrait/bg.png"
+pasteMultiUniqueName
+  Asset folder: App/"..book.."/assets/audios"
+  audio.lua properties.filename properties;.folder
+pasteClassToSelections
+  animation
+    layer_path.lua path.filename
+    Asset folder: App/"..book.."/assets/images/"..page
+  replacement
+    layer_mask.lua properties.mask
+      Asset folder: App/"..book.."/assets/images/"..page
+    layer_particles.lua properites.filename textureFileName
+      Asset folder: App/"..book.."/assets/particles"
+    layer_sprite.lua properties.filename properties.sheefInfo
+      Asset folder: App/"..book.."/assets/sprites"
+    layer_sync.lua
+      Asset folder: App/"..book.."/assets/audios"
+      audioProps.filename = "sync/en/my_father_is_nice.mp3"
+        textProps.filename = "my_father_is_nice.txt"
+        textProps.sentenceDir = "sync/en/my_father_is_nice",
+      =>
+        sync/*/my_father_is_nice*
+    layer_video_png.lua properties.url
+      Asset folder: App/"..book.."/assets/videos"
+    layer_video.lua properties.url
+      Asset folder: App/"..book.."/assets/videos"
+    layer_web.lua properties.url
+      Asset folder: App/"..book.."/assets/www"
 --]]
 
 local readLua = util.readLua
 local writeLua = util.writeLua
+
+--
+-- Collect asset file pairs {src, dst} to copy when pasting a layer model.
+-- srcBook/srcPage: source book and page names.
+-- dstBook/dstPage: destination book and page names.
+-- model: the layer/replacement/audio model from the clipboard.
+-- class: the layer class string (e.g. "mask", "particles", "sprite", "sync", "video", "video_png", "web", "path"/"animation").
+--
+local function collectAssetPairs(srcBook, srcPage, dstBook, dstPage, model, class)
+  local result = {}
+  local function add(src, dst)
+    if src and dst then
+      result[#result + 1] = {src = src, dst = dst}
+    end
+  end
+
+  local srcAssets = "App/" .. srcBook .. "/assets/"
+  local dstAssets = "App/" .. dstBook .. "/assets/"
+
+  if class == "mask" then
+    -- layer_mask.lua: properties.mask -> images/{page}/{mask}.png
+    local p = model.properties
+    if p and p.mask and p.mask ~= "NIL" and p.mask ~= "nil" then
+      add(srcAssets .. "images/" .. srcPage .. "/" .. p.mask .. ".png",
+          dstAssets .. "images/" .. dstPage .. "/" .. p.mask .. ".png")
+    end
+
+  elseif class == "particles" then
+    -- layer_particles.lua: properties.filename (json/lua) -> particles/{filename}
+    -- textureFileName is embedded in the json file, not in the model
+    local p = model.properties
+    if p and p.filename then
+      add(srcAssets .. "particles/" .. p.filename,
+          dstAssets .. "particles/" .. p.filename)
+    end
+
+  elseif class == "sprite" then
+    -- layer_sprite.lua: properties.filename (png) and properties.sheetInfo (lua/json)
+    local p = model.properties
+    if p then
+      if p.filename then
+        add(srcAssets .. "sprites/" .. p.filename,
+            dstAssets .. "sprites/" .. p.filename)
+      end
+      if p.sheetInfo then
+        add(srcAssets .. "sprites/" .. p.sheetInfo,
+            dstAssets .. "sprites/" .. p.sheetInfo)
+      end
+    end
+
+  elseif class == "sync" then
+    -- layer_sync.lua: audioProps.filename (mp3) -> audios/{filename}
+    --                 textProps.filename (txt) -> audios/{filename_as_txt}
+    --                 textProps.sentenceDir (dir) -> audios/{sentenceDir}/*  (handled as glob, copy whole dir)
+    if model.audioProps and model.audioProps.filename then
+      add(srcAssets .. "audios/" .. model.audioProps.filename,
+          dstAssets .. "audios/" .. model.audioProps.filename)
+    end
+    if model.textProps then
+      if model.textProps.filename then
+        add(srcAssets .. "audios/" .. model.textProps.filename,
+            dstAssets .. "audios/" .. model.textProps.filename)
+      end
+      if model.textProps.sentenceDir then
+        -- sentenceDir is a directory like "sync/en/my_father_is_nice"
+        -- Pair with trailing / signals directory copy to the caller
+        local sDir = model.textProps.sentenceDir
+        result[#result + 1] = {
+          src = srcAssets .. "audios/" .. sDir,
+          dst = dstAssets .. "audios/" .. sDir,
+          isDir = true
+        }
+      end
+    end
+
+  elseif class == "video" or class == "video_png" then
+    -- layer_video.lua / layer_video_png.lua: properties.url -> videos/{url}
+    local p = model.properties
+    if p and p.url then
+      add(srcAssets .. "videos/" .. p.url,
+          dstAssets .. "videos/" .. p.url)
+    end
+
+  elseif class == "web" then
+    -- layer_web.lua: properties.url -> www/{url}
+    local p = model.properties
+    if p and p.url then
+      add(srcAssets .. "www/" .. p.url,
+          dstAssets .. "www/" .. p.url)
+    end
+
+  elseif class == "path" or (model.path and model.path.filename) then
+    -- animation path: path.filename -> images/{page}/{filename}
+    if model.path and model.path.filename
+        and model.path.filename ~= "nil" and model.path.filename ~= "NIL" then
+      add(srcAssets .. "images/" .. srcPage .. "/" .. model.path.filename,
+          dstAssets .. "images/" .. dstPage .. "/" .. model.path.filename)
+    end
+
+  else
+    -- Default image layer (pasteMultiLayers / layer_image):
+    -- imagePath is already "{page}/{name}.png" or properties.name + "." + properties.type
+    local imagePath = model.imagePath
+    if not imagePath then
+      local p = model.properties
+      if p and p.name then
+        local ext = (p.type and p.type ~= "NIL" and p.type) or "png"
+        imagePath = srcPage .. "/" .. p.name .. "." .. ext
+      end
+    end
+    if imagePath then
+      add(srcAssets .. "images/" .. imagePath,
+          dstAssets .. "images/" .. imagePath)
+    end
+  end
+
+  return result
+end
+
+--
+-- Execute asset copies using the scripts module.
+-- Handles both regular file pairs and directory pairs (isDir=true).
+--
+local function executeAssetCopies(assetPairs)
+  if not assetPairs or #assetPairs == 0 then return end
+  local filePairs = {}
+  local dirPairs  = {}
+  for _, p in ipairs(assetPairs) do
+    if p.isDir then
+      dirPairs[#dirPairs + 1] = p
+    else
+      filePairs[#filePairs + 1] = p
+    end
+  end
+  if #filePairs > 0 then
+    scripts.copyAssetFiles(filePairs)
+  end
+  for _, p in ipairs(dirPairs) do
+    -- Use a wildcard copy for the directory
+    scripts.copyAssetFiles({{src = p.src, dst = p.dst, isGlob = true}})
+  end
+end
 
 local function resolveClipboardEntries(UI, data, class, indexModel)
   local mod, entries, indexEntries
@@ -232,6 +390,7 @@ end
 local function pasteMultiLayers(UI, data, indexModel, updatedModel, files, book, page, class, classFolder, controller)
   -- local indexEntries = indexModel.components.layers
   -- util:createNamesMapByLayer(indexEntries)
+  local allAssetPairs = {}
   for i, model in next, data.components.layers do
     local original_name = model.name
     local entry = util.namesMap[model.name]
@@ -249,7 +408,11 @@ local function pasteMultiLayers(UI, data, indexModel, updatedModel, files, book,
     writeLua(dstPath, srcContents)
     files[#files+1] = dstPath
     files[#files+1] = controller:save(book, page, model.name, classFolder, model)
+    -- collect asset file pairs for this image layer
+    local assetPairs = collectAssetPairs(data.book, data.page, book, page, model, nil)
+    for _, p in ipairs(assetPairs) do allAssetPairs[#allAssetPairs+1] = p end
   end
+  executeAssetCopies(allAssetPairs)
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
 
@@ -289,12 +452,16 @@ end
 -- Copy a class model to selected layers or groups.
 --
 local function pasteClassToSelections(UI, data, entries, updatedModel, files, book, page, selections,controller)
+  local allAssetPairs = {}
   for ii, vv in next, entries do
     local model = entries[ii]
     local contents = readLua("App/"..data.book.."/components/"..data.page.."/layers/"..model.name..".lua")
     local class = model.name:split("_")[2] or "layer"
     local classFolder = UI.editor:getClassFolderName(class)
     print(model.name, class, classFolder)
+    -- collect asset pairs for this class model (same assets apply regardless of target layer)
+    local assetPairs = collectAssetPairs(data.book, data.page, book, page, model, class)
+    for _, p in ipairs(assetPairs) do allAssetPairs[#allAssetPairs+1] = p end
     for i, v in next, selections do
       local layer = v.layer
       model.name = layer
@@ -323,6 +490,7 @@ local function pasteClassToSelections(UI, data, entries, updatedModel, files, bo
       files[#files+1] = controller:save(book, page, layer, classFolder, model)
     end
   end
+  executeAssetCopies(allAssetPairs)
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
 
@@ -369,6 +537,7 @@ local function pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, f
   ---
   -- print(json.prettify(indexEntries))
   --
+  local allAssetPairs = {}
   for i, model in next, entries do
     local entry = util.namesMap[model.name]
     local original_name = model.name
@@ -378,6 +547,24 @@ local function pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, f
     end
     -- print("@@@@", model.name)
     updatedModel, classFolder, class = processModelChange(updatedModel, model, class, data.type, classFolder)
+
+    -- collect audio asset pairs
+    if class == "audio" and model.properties then
+      local folder = model.properties.folder
+      local filename = model.properties.filename
+      if filename then
+        local srcBase = "App/" .. data.book .. "/assets/audios/"
+        local dstBase = "App/" .. book .. "/assets/audios/"
+        if folder and folder ~= "" then
+          allAssetPairs[#allAssetPairs+1] = {
+            src = srcBase .. folder .. "/" .. filename,
+            dst = dstBase .. folder .. "/" .. filename
+          }
+        else
+          allAssetPairs[#allAssetPairs+1] = {src = srcBase .. filename, dst = dstBase .. filename}
+        end
+      end
+    end
 
     -- if class == "timer" then
       local srcContents, dstPath
@@ -408,6 +595,7 @@ local function pasteMultiUniqueName(UI, data, class, indexModel, updatedModel, f
     --   files[#files+1] = controller:save(book, page, model.name, classFolder, model)
     -- end
   end
+  executeAssetCopies(allAssetPairs)
   finalizeAndExecute(files, updatedModel, book, page, class)
 end
 
