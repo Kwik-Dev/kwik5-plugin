@@ -1377,8 +1377,13 @@ local function deleteFiles(files, _dst)
   return root, commands
 end
 
-function M.executeCopyFiles(files, _dst)
+function M.executeCopyFiles(files, _dst, extraCommands)
   local dst, commands = copyFiles(files, _dst)
+  if extraCommands and #extraCommands > 0 then
+    for _, cmd in ipairs(extraCommands) do
+      commands[#commands + 1] = cmd
+    end
+  end
   executeScript("copy_lua.", {dst = dst, cmd = commands})
 end
 
