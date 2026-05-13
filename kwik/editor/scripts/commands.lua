@@ -1377,53 +1377,14 @@ local function deleteFiles(files, _dst)
   return root, commands
 end
 
-function M.executeCopyFiles(files, _dst)
+function M.executeCopyFiles(files, _dst, extraCommands)
   local dst, commands = copyFiles(files, _dst)
-  executeScript("copy_lua.", {dst = dst, cmd = commands})
-end
-
--- Copy asset files already present in the resource directory from one relative path to another.
--- srcPath and dstPath are relative to Solar2DPath (the resource directory root).
--- Each entry in assetPairs is {src=..., dst=...[, isGlob=true]}.
--- When isGlob=true the src is treated as a directory and copied recursively.
-function M.copyAssetFiles(assetPairs)
-  if not assetPairs or #assetPairs == 0 then return end
-  local commands = {}
-  for _, pair in ipairs(assetPairs) do
-    local src = pair.src
-    local dst = pair.dst
-    if src and dst and src ~= dst then
-      if isWindows then
-        local srcW = src:gsub("/", "\\")
-        local dstW = dst:gsub("/", "\\")
-        local dstDir = pair.isGlob and dstW or (util.getPath(dstW) or "")
-        if dstDir ~= "" then
-          commands[#commands + 1] = "if not exist \"" .. dstDir .. "\" md \"" .. dstDir .. "\" 2>nul"
-        end
-        if pair.isGlob then
-          commands[#commands + 1] = "xcopy /E /I /Y \"" .. srcW .. "\" \"" .. dstW .. "\""
-        else
-          commands[#commands + 1] = "copy \"" .. srcW .. "\" \"" .. dstW .. "\""
-        end
-      else
-        local srcE = src:gsub(" ", "\\ ")
-        local dstE = dst:gsub(" ", "\\ ")
-        if pair.isGlob then
-          commands[#commands + 1] = "mkdir -p " .. dstE .. ";cp -r " .. srcE .. "/ " .. dstE .. "/"
-        else
-          local dstDir = util.getPath(dst) or ""
-          if dstDir ~= "" then
-            dstDir = dstDir:gsub(" ", "\\ ")
-          end
-          commands[#commands + 1] = "mkdir -p " .. dstDir .. ";cp " .. srcE .. " " .. dstE
-        end
-      end
+  if extraCommands and #extraCommands > 0 then
+    for _, cmd in ipairs(extraCommands) do
+      commands[#commands + 1] = cmd
     end
   end
-  if #commands > 0 then
-    local root = formatPaths(Solar2DPath)
-    executeScript("copy_lua.", {dst = root, cmd = commands})
-  end
+  executeScript("copy_lua.", {dst = dst, cmd = commands})
 end
 
 function M.deleteFiles(files, _dst)

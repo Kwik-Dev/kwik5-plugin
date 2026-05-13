@@ -1045,15 +1045,18 @@ function M.split(str, sep)
   return out
 end
 
-function M.uniqueName(str, _sep)
-  local sep = _sep or "_"
-  local out = M.split(str, sep)
-  if #out == 1 then
-    return str..sep.."1"
+function M.uniqueName(str)
+  -- Zero-padded 2-digit counter appended directly (no separator).
+  -- e.g. "rect"            -> "rect01"
+  --      "rect01"          -> "rect02"
+  --      "rect09"          -> "rect10"
+  --      "fish_particles"  -> "fish_particles01"
+  --      "fish_particles01"-> "fish_particles02"
+  local base, num = str:match("^(.-)(%d+)$")
+  if base and num then
+    return base .. string.format("%02d", tonumber(num) + 1)
   else
-    local num = tonumber(out[#out]) + 1
-    out[#out] = tostring(num)
-    return table.concat(out, "_")
+    return str .. "01"
   end
 end
 
