@@ -111,7 +111,7 @@ M.actionViews = require(parent .. "action.index").views
 M.views = nil
 M.rootGroup = nil
 
-local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+local nanostores = require(kwikGlobal.ROOT.."nanostores.index")
 --
 local App = require(kwikGlobal.ROOT.."controller.Application")
 
