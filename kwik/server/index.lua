@@ -208,6 +208,55 @@ local function normalizeRelativePath(path)
   return rel
 end
 
+-- GET /api/screenshot (or /screenshot) -> a PNG of the current Simulator screen.
+--
+-- The OS-level `screencapture` needs Screen Recording permission and a window id,
+-- which a build script usually cannot get; the Simulator can always save its own
+-- screen, so the capture happens here and the bytes go straight back. This is
+-- what `kwik screenshot` fetches.
+local function serveScreenshot(request, response)
+  if request._method ~= "GET" then
+    return false
+  end
+  local reqPath = (request._path or ""):gsub("/+$", "")
+  if reqPath ~= "/api/screenshot" and reqPath ~= "/screenshot" then
+    return false
+  end
+
+  local filename = "kwik-screenshot.png"
+  local ok, err = pcall(function()
+    local snapshot = display.captureScreen(false)
+    if snapshot == nil then
+      error("display.captureScreen returned nil")
+    end
+    display.save(snapshot, { filename = filename, baseDir = system.TemporaryDirectory })
+    snapshot:removeSelf()
+  end)
+  if not ok then
+    response:statusCode(500)
+    response:contentType("text/plain")
+    response:write("screenshot failed: " .. tostring(err))
+    return true
+  end
+
+  local path = system.pathForFile(filename, system.TemporaryDirectory)
+  local bytes = path and readFile(path, "rb")
+  if path then
+    os.remove(path)
+  end
+  if not bytes then
+    response:statusCode(500)
+    response:contentType("text/plain")
+    response:write("screenshot was not written")
+    return true
+  end
+
+  response:statusCode(200)
+  response:contentType("image/png")
+  response:write(bytes)
+  return true
+end
+
 local function serveSavedImage(request, response)
   if request._method ~= "GET" then
     return false
@@ -255,6 +304,10 @@ function M.run (params)
       print(request._method, request._path)
 
       if serveWebEditor(request, response) then
+        return
+      end
+
+      if serveScreenshot(request, response) then
         return
       end
 
