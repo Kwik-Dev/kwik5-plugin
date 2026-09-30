@@ -34,9 +34,12 @@ M.rotation   = {{rotation}}
 M.layerAsBg     = {{layerAsBg}}
 M.isSharedAsset = {{isSharedAsset}}
 --
--- See the layerProps are retrived from obj, so use setPropsFromDisplayObject
+-- The reference/exporter layer files call setProps, which scales width/height
+-- and normalises x/y to content coords. setPropsFromDisplayObject does neither
+-- (it expects already-normalised props taken off a display object), so an image
+-- layer generated from a design-sized --dummy-size rendered 4x too large.
 --
-M:setPropsFromDisplayObject(layerProps)
+M:setProps(layerProps)
 --
 function M:init(UI)
   --local sceneGroup = UI.sceneGroup
