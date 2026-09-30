@@ -272,15 +272,17 @@ function M.run (params)
             print(ret)
           end
         else
-          ret = doPost:process(request, parsers)
+          ret = doPost:process(request, parsers, response)
         end
-
       elseif request._method == "GET" then
         ret = doGet:process(request)
       elseif request._method == "PUT" then
         ret = doPut:process(request, parsers)
       elseif request._method == "DELETE" then
         ret = doDelete:process(request)
+      end
+      if response._deferred then
+        return
       end
       if ret == nil then
         -- response:write("Done"..request._path)

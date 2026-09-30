@@ -9,14 +9,19 @@ local json = require("json")
 local yaml = require(parent..'yaml')
 local util = require(kwikGlobal.ROOT.."editor.util")
 local helper = require(parent.."helper")
+local interactionManager = require(parent.."controller.interactionManager")
 -- local nanostores = require("nanostores.index")
 
-function M:process(request, parsers)
+function M:process(request, parsers, response)
 	local data = request:post()
   local args = util.split(request._path, "/")
 
   if args[1] == "api" and args[2] == "layout" then
     return helper.handleApiLayoutPost(data, request, parsers, harness)
+  end
+
+  if args[1] == "api" and args[2] == "interaction" then
+    return interactionManager.handlePost(data, request, parsers, harness, args[3], response)
   end
 
   print(request._path)

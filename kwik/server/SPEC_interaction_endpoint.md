@@ -25,6 +25,37 @@ Every behavior below was checked on a live simulator
 `interaction/drag`, `interaction/canvas`) with `env.props.httpServer = true`,
 using `POST /hprint` for introspection.
 
+### Implementation status
+
+Implemented in `kwik/server/controller/interactionManager.lua`, wired from
+`doPost.lua` and routed by `index.lua`. The acceptance checklist in section 7
+runs from `Solar2D/Test/verify_interaction_endpoint.py` in the sample-books repo:
+
+```
+Scripts/startSolar2D.command --singleton --refresh-off
+python3 Solar2D/Test/verify_interaction_endpoint.py
+```
+
+Two corrections to the design below, both found while implementing:
+
+1. **`swipe` must dispatch under the dmc gesture event name.** `layer_swipe`
+   registers with `Gesture.SWIPE_EVENT`, which `dmc_gesture.lua:48` defines as
+   the string `"swipe_event"`, not `"swipe"`. Dispatching `name="swipe"`
+   reaches nothing. The handler reads the real constant at runtime
+   (`swipeEventName()`), falling back to `"swipe"` if `dmc_gesture` is absent.
+2. **`properties.btaps` is on the layer module, not the display object.**
+   `obj.properties` is never assigned in the plugin, so the `numTaps` default
+   has to be read back from `package.loaded` by matching
+   `properties.target == layer` (section 2.1). `obj.btaps` is still checked
+   first in case a layer class does attach it.
+
+Also decided while implementing: the endpoint answers from a timer when a
+request needs `settleMs`, `book`/`page` selection, or a non-zero `stepMs`, which
+means the response is written after the request callback returns. `index.lua`
+therefore skips its `"null"` write when `response._deferred` is set, and
+`doPost:process` forwards the response object. Without that, the deferred write
+would target an already-closed socket.
+
 ---
 
 ## 1. The two object types, and why the caller should not name them
