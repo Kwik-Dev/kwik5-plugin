@@ -748,6 +748,18 @@ Read these before extending; several will bite a new endpoint.
     request is still in flight, producing a connection reset. Observed exactly
     this. Use `Scripts/startSolar2D.command --refresh-off` (sets the flag to 2)
     when driving the save endpoint from a script.
+23. **`loadPage` crashed when a book has no `models` folder (fixed).** Selecting
+    such a book raised
+    `Application.lua:288: bad argument #1 to 'chdir' (string expected, got nil)`
+    in `lfs.chdir(path)`. The auto-create branch above it called
+    `lfs.mkdir(full)` but never re-resolved `path`, which was already `nil`,
+    and the code then chdir'd into it. Because `path` is `nil`,
+    `system.pathForFile` had always returned `nil` for these books, so
+    auto-creation could never take effect either. The page list now comes from
+    the book's `index.lua` (it always did) and the `chdir` is gone; `path` is
+    re-resolved after `mkdir` so a created folder is used on the next load.
+    Verified on the `asset` book, whose empty `models/` folder was created by
+    this path.
 
 ---
 

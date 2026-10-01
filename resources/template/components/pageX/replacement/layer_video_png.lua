@@ -8,7 +8,7 @@ local M = {
     startIndex = "{{startIndex}}",
     url =  "{{elURL}}",
     prefix = "{{prefix}}",
-    suffix = "{{suffix}}"
+    suffix = "{{suffix}}",
     numOfImages= {{numOfImages}}
   {{/properties}}
   },

@@ -13,12 +13,17 @@ local helper = require(parent.."helper")
 --
 local customManager = require(parent.."controller.customManager")
 local layerManager = require(parent.."controller.toolLayerManager")
+local recordingManager = require(parent.."controller.recordingManager")
 
 --
 function M:process(request)
   --app = harness.run("src")
   local ret = nil
   local args = util.split(request._path, "/")
+
+  if args[1] == "api" and args[2] == "recording" then
+    return recordingManager.handleGet(args, request, harness)
+  end
 
   if request._path == "/health" then
     return json.encode({ status = "ok" })

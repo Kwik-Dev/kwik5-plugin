@@ -278,6 +278,9 @@ function M.loadPage(UI)
           else
             print("Failed to create models folder:", err)
           end
+          -- mkdir created the folder, so re-resolve the path; otherwise the
+          -- chdir below is handed the nil from before the folder existed.
+          path = system.pathForFile( "App/"..bookName.."/models", system.ResourceDirectory)
         else
           print("Unable to determine resource base path; models folder not created")
         end
@@ -285,15 +288,16 @@ function M.loadPage(UI)
         print("Not running in simulator; skipping models folder creation (environment=", tostring(env), ")")
       end
     end
-    local success = lfs.chdir( path ) -- isDir works with current dir
-    if success then
-      local pages = {}
-      for i, scene in next, sceneIndex do
-          table.insert(pages, {name = scene, path= util.PATH(path.."/"..scene)})
-      end
-      if #pages > 0 then
-        UI.editor.pageStore:set{value = pages}
-      end
+
+    -- The page list comes from the book's index.lua, so a book without a
+    -- models folder still has pages. Only the per-page `path` needs the folder.
+    local pages = {}
+    for i, scene in next, sceneIndex do
+      local pagePath = path and util.PATH(path.."/"..scene) or util.PATH("App/"..bookName.."/models/"..scene)
+      table.insert(pages, {name = scene, path = pagePath})
+    end
+    if #pages > 0 then
+      UI.editor.pageStore:set{value = pages}
     end
   end
 
