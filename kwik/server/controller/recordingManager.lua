@@ -89,6 +89,9 @@ local function startCapture(id, fps, maxFrames)
   if delay < 1 then
     delay = 1
   end
+  -- `iterations = -1` repeats forever; Solar2D defaults it to 1, so without it
+  -- the capture timer fires once and the recording is a single frame
+  -- (ISSUES #33). `finish` cancels the timer at `maxFrames`.
   rec.timer = timer.performWithDelay(delay, function()
     -- a force-restart cancels this timer; a late callback must not touch the
     -- new recording's state
@@ -99,7 +102,7 @@ local function startCapture(id, fps, maxFrames)
     if rec.frame >= rec.maxFrames then
       finish(rec)
     end
-  end)
+  end, -1)
   return rec
 end
 
