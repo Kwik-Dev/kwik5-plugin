@@ -25,7 +25,7 @@ local M = {
     autoSave   = true,
     brushSize  = {{brushSize}},
     {{#brushColor}}
-    brushColor = { {{{r}}, {{g}}, {{b}}, {{a}} },
+    brushColor = { {{r}}, {{g}}, {{b}}, {{a}} },
     {{/brushColor}}
     {{#canvasColor}}
     canvasColor    = { {{r}}, {{g}}, {{b}}, {{a}} },

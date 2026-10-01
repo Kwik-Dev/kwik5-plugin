@@ -16,8 +16,12 @@ local M = {
     verticalScrollDisabled = {{verticalScrollDisabled}},
     positionX = {{positionX}},
     positionY = {{positionY}},
+    {{#width}}
     width = {{width}}/4,
+    {{/width}}
+    {{#height}}
     height   = {{height}}/4,
+    {{/height}}
     {{/properties}}
   },
   --

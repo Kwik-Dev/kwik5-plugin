@@ -3,11 +3,17 @@ local M = {}
 function M:create(UI)
 {{#properties}}
   {{^touch}}
+  {{#bodyA}}
   local {{bodyA}} = UI.sceneGroup["{{bodyA}}"]
+  {{/bodyA}}
+  {{#bodyB}}
   local {{bodyB}} = UI.sceneGroup["{{bodyB}}"]
+  {{/bodyB}}
   {{/touch}}
   {{#touch}}
+  {{#body}}
   local {{body}} = UI.sceneGroup["{{body}}"]
+  {{/body}}
   {{/touch}}
   self.name = "{{name}}"
   self.class ="joint"
@@ -19,7 +25,7 @@ function M:create(UI)
     anchor_x = {{anchor_x}},
     anchor_y = {{anchor_y}},
     maxForce = {{maxForce}},
-    maxTorque = {{maxTorque}}
+    maxTorque = {{maxTorque}},
   {{/friction}}
   {{#touch}}
     body     = "{{body}}",
@@ -33,7 +39,7 @@ function M:create(UI)
     anchor_x = {{anchor_x}},
     anchor_y = {{anchor_y}},
     frequency = {{frequency}},
-    dampingRatio = {{dampingRatio}}
+    dampingRatio = {{dampingRatio}},
   {{/weld}}
   {{#pivot}}
     anchor_x = {{anchor_x}},
@@ -44,7 +50,7 @@ function M:create(UI)
     motorSpeed = {{motorSpeed}},
     isLimitEnabled = {{isLimitEnabled}},
     rotationX = {{rotationX}},
-    rotationY = {{rotationY}}
+    rotationY = {{rotationY}},
   {{/pivot}}
   {{#piston}}
     anchor_x = {{anchor_x}},
@@ -64,7 +70,7 @@ function M:create(UI)
     axisX = {{axisX}},
     axisY = {{axisY}},
     springFrequency = {{springFrequency}},
-    springDampingRatio = {{springDampingRatio}}
+    springDampingRatio = {{springDampingRatio}},
 
   {{/wheel}}
   {{#distance}}
@@ -89,7 +95,7 @@ function M:create(UI)
     offsetA_y= {{offsetA_y}},
     offsetB_x = {{offsetB_x}},
     offsetB_y = {{offsetB_y}},
-    maxLength = {{maxLength}}
+    maxLength = {{maxLength}},
   {{/rope}}
   {{#gear}}
     joint1="{{joint1}}",
