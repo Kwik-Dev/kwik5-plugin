@@ -430,13 +430,8 @@ function M:gotoLastSelection(_props)
     end
   end
 
-  local helper = require("test.helper")
   local bookTable = require(kwikGlobal.ROOT.."editor.parts.bookTable")
   local pageTable = require(kwikGlobal.ROOT.."editor.parts.pageTable")
-  local layerTable = require(kwikGlobal.ROOT.."editor.parts.layerTable")
-  local Shapes = require(kwikGlobal.ROOT.."editor.controller.index").Shapes
-
-  helper.init({bookTable = bookTable, pageTable = pageTable, layerTable = layerTable})
   --
   selectors.projectPageSelector:show()
   selectors.projectPageSelector:onClick(true)
@@ -451,13 +446,26 @@ function M:gotoLastSelection(_props)
     return
   end
   --
-  local obj = helper.selectBook(props.book)
-  if obj then
-    bookTable.commandHandler(obj, {phase = "ended"}, true)
-    timer.performWithDelay(
-      1000,
-      function()
-        pageTable.commandHandler({page = props.page}, {}, true)
+  -- the controller selects the book; when gotoLastSelection runs from didShow
+  -- the api is not built yet (buildApi runs after it), so the fallback repeats
+  -- exactly what api:selectBook does (controller/api.lua selectBook). Guarded so a
+  -- saved book that is no longer in bookTable prints and continues (as before)
+  -- instead of raising out of didShow.
+  if self.api then
+    local ok, err = pcall(self.api.selectBook, self.api, props.book)
+    if not ok then
+      print("gotoLastBook selection failed: " .. tostring(err))
+    end
+  else
+    local ok, err = pcall(bookTable.commandHandler, { book = props.book }, nil, true)
+    if not ok then
+      print("gotoLastBook selection failed: " .. tostring(err))
+    end
+  end
+  timer.performWithDelay(
+    1000,
+    function()
+      pageTable.commandHandler({page = props.page}, {}, true)
         --[[
       if props.selections and props.selections[1] then
         selectors.componentSelector.iconHander()
@@ -488,9 +496,6 @@ function M:gotoLastSelection(_props)
       --]]
       end
     )
-  else
-    print("gotoLastBook obj is null")
-  end
   return false
 end
 
