@@ -20,4 +20,4 @@ local M = {
   layerProps = layerProps
 }
 --
-return require("components.kwik.layer_video").set(M)
+return require("components.kwik.layer_video_png").set(M)
