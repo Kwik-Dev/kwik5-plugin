@@ -126,12 +126,22 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test -f "tooling/${{ env.ASSET }}"
-          got=$(tar -xzOf "tooling/${{ env.ASSET }}" version.txt | sed -n 's/^version=//p')
-          test "$got" = "${{ steps.version.outputs.tag }}"
-          tar -tzf "tooling/${{ env.ASSET }}" | grep -qx 'kwik.lua'
-          tar -tzf "tooling/${{ env.ASSET }}" | grep -qx 'metadata.lua'
-          (shasum -a 256 "tooling/${{ env.ASSET }}" 2>/dev/null || sha256sum "tooling/${{ env.ASSET }}")
+          asset="tooling/${{ env.ASSET }}"
+          test -f "$asset"
+
+          got=$(tar -xzOf "$asset" version.txt | sed -n 's/^version=//p')
+          test "$got" = "${{ steps.version.outputs.tag }}" \
+            || { echo "::error::the tarball declares '$got', the tag is '${{ steps.version.outputs.tag }}'"; exit 1; }
+
+          # The listing is read **once**, and grep is not given -q: `tar -tzf … | grep -q`
+          # exits when grep finds its match, tar takes SIGPIPE, and the runner's
+          # `bash -o pipefail` reports 141 for a check that passed. That cost a release.
+          listing=$(tar -tzf "$asset")
+          for f in kwik.lua metadata.lua version.txt; do
+            printf '%s\n' "$listing" | grep -x "$f" >/dev/null \
+              || { echo "::error::$f is not in the tarball"; exit 1; }
+          done
+          (shasum -a 256 "$asset" 2>/dev/null || sha256sum "$asset")
 
       # Re-runnable: a tag whose assets were lost can be repaired with
       # `workflow_dispatch` instead of being retagged.
