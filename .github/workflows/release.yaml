@@ -44,7 +44,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TOOLING_REPO: kwiksher/kwik5-plugin_build
+  TOOLING_REPO: Kwik-Dev/kwik5-plugin_build
   TOOLING_REF: 3dcadd122816d0d03097398d4c15115f69d8c3b0
   ASSET: kwik5-plugin.tgz
 
@@ -175,4 +175,4 @@ jobs:
             exit 0
           fi
           printf '{"event_type":"release","client_payload":{"channel":"plugin","tag":"%s"}}' "${TAG}" \
-            | GH_TOKEN="${TOKEN}" gh api repos/kwiksher/kwik5-CLI/dispatches --input -
+            | GH_TOKEN="${TOKEN}" gh api repos/Kwik-Dev/kwik5-CLI/dispatches --input -
