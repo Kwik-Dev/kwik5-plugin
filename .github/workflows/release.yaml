@@ -1,0 +1,178 @@
+name: Release plugin
+
+# One producer per release channel (docs/ci-and-deploy.md §9.3 and §9.5 step 1
+# in Kwik-Dev/kwik5-siteground): **this repository** builds and publishes
+# `kwik5-plugin.tgz`, and nothing uploads it to another repository's release any
+# more. Before this workflow the tarball was built on a laptop by
+# `kwik5-plugin_build/build.sh` and POSTed onto whatever `kwik5-project-template`
+# had released last, so "the plugin you install" was a human's build step with a
+# PAT rather than a provenance-bearing artifact.
+#
+# The build tooling stays where it is (`kwik5-plugin_build`: `build.sh`, the
+# committed `luac`, the archive layout the Simulator and `kwik install` expect).
+# It is checked out at a pinned commit rather than a branch, so a change to the
+# packer cannot alter a release without a commit here saying so.
+#
+# The source that gets compiled is the **working tree of this repository**,
+# exported with `git archive` and staged where `build.sh` looks for it
+# (`lua/plugin`). `build.sh` is not modified or re-implemented: two packers is
+# the defect this whole refactor exists to remove (D19).
+#
+# Runner: Windows. `build.sh` runs the binary at `bin/luac`, which is a Mach-O
+# x86_64 executable — on an arm64 macOS runner that needs Rosetta, and on Linux
+# it cannot run at all. The same repository already ships `bin/luac.exe` (PE32),
+# so a Windows runner executes the committed toolchain natively with no new
+# dependency. `bin/luac.exe` is copied over `bin/luac` before the build for
+# exactly that reason. The `.zip` half of `build.sh` needs an Info-ZIP `zip` that
+# Windows does not have; it is not a release asset, so its failure is tolerated by
+# `build.sh` (no `set -e`) and the tarball is still produced and verified below.
+on:
+  push:
+    tags:
+      - "[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag to publish (must already exist, e.g. 20261127-1200)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-plugin-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TOOLING_REPO: kwiksher/kwik5-plugin_build
+  TOOLING_REF: 3dcadd122816d0d03097398d4c15115f69d8c3b0
+  ASSET: kwik5-plugin.tgz
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout kwik5-plugin
+        uses: actions/checkout@v4
+        with:
+          path: src
+          fetch-depth: 1
+
+      - name: Checkout the build tooling at ${{ env.TOOLING_REF }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TOOLING_REPO }}
+          ref: ${{ env.TOOLING_REF }}
+          path: tooling
+
+      - name: Resolve the release tag
+        id: version
+        shell: bash
+        run: |
+          set -eu
+          tag="${{ github.event.inputs.tag }}"
+          if [ -z "${tag}" ]; then tag="${GITHUB_REF_NAME}"; fi
+          case "$tag" in
+            [0-9]*) ;;
+            *) echo "::error::tag '$tag' is not YYYYMMDD-HHMM"; exit 1 ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag"
+
+      # The source goes where build.sh expects it. `git archive` rather than a
+      # copy so `.git/` and untracked scratch can never reach the artifact.
+      - name: Stage this repository as the plugin source
+        shell: bash
+        run: |
+          set -eu
+          rm -rf tooling/lua/plugin
+          mkdir -p tooling/lua/plugin
+          git -C src archive --format=tar HEAD | tar -x -C tooling/lua/plugin
+          ls tooling/lua/plugin
+
+      # `version.txt` is the tarball's own identity (§9.6.1): the release tag
+      # inside it, plus the `requires.cli` floor the source declares. Stamping the
+      # tag here is what keeps the committed placeholder from ever shipping.
+      - name: Stamp version.txt
+        shell: bash
+        run: |
+          set -eu
+          f=tooling/lua/plugin/version.txt
+          test -f "$f" || printf 'version=0.0.0-dev\nrequires.cli=>=0.0.0\n' > "$f"
+          sed -i "s|^version=.*|version=${{ steps.version.outputs.tag }}|" "$f"
+          grep -q '^requires\.cli=' "$f" || printf 'requires.cli=>=0.0.0\n' >> "$f"
+          echo "--- $f"
+          grep -v '^#' "$f" | grep . || true
+
+      - name: Select the luac this runner can execute
+        shell: bash
+        run: |
+          set -eu
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            cp -f tooling/bin/luac.exe tooling/bin/luac
+          fi
+          tooling/bin/luac -v
+
+      - name: Build
+        shell: bash
+        working-directory: tooling
+        run: bash build.sh --no-upload
+
+      # A release that cannot prove what it contains is not a release. Three
+      # checks, all cheap: the file exists, it declares the tag being published,
+      # and it has the entry point the Simulator and `kwik install` load.
+      - name: Verify the tarball
+        shell: bash
+        run: |
+          set -eu
+          test -f "tooling/${{ env.ASSET }}"
+          got=$(tar -xzOf "tooling/${{ env.ASSET }}" version.txt | sed -n 's/^version=//p')
+          test "$got" = "${{ steps.version.outputs.tag }}"
+          tar -tzf "tooling/${{ env.ASSET }}" | grep -qx 'kwik.lua'
+          tar -tzf "tooling/${{ env.ASSET }}" | grep -qx 'metadata.lua'
+          (shasum -a 256 "tooling/${{ env.ASSET }}" 2>/dev/null || sha256sum "tooling/${{ env.ASSET }}")
+
+      # Re-runnable: a tag whose assets were lost can be repaired with
+      # `workflow_dispatch` instead of being retagged.
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          tag="${{ steps.version.outputs.tag }}"
+          asset="tooling/${{ env.ASSET }}"
+          requires=$(tar -xzOf "$asset" version.txt | sed -n 's/^requires\.cli=//p')
+          notes="kwik5-plugin.tgz for ${tag}
+
+          Built by .github/workflows/release.yaml from ${GITHUB_SHA:0:12}.
+          version: ${tag}
+          requires.cli: ${requires}"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag exists — uploading the asset"
+            gh release upload "$tag" "$asset" --clobber
+          else
+            gh release create "$tag" "$asset" --title "$tag" --notes "$notes"
+          fi
+          gh release view "$tag" --json url,assets --jq '{url: .url, assets: [.assets[].name]}'
+
+      # Tells kwik5-CLI's update feed what this release is
+      # (docs/ci-and-deploy.md §9.7). Optional by design: without the secret the
+      # feed simply stays behind until a scheduled refresh, and a release must
+      # never fail because a notification could not be sent.
+      - name: Notify the version feed
+        continue-on-error: true
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.VERSIONS_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -eu
+          if [ -z "${TOKEN}" ]; then
+            echo "no VERSIONS_TOKEN secret: skipping the feed dispatch"
+            exit 0
+          fi
+          printf '{"event_type":"release","client_payload":{"channel":"plugin","tag":"%s"}}' "${TAG}" \
+            | GH_TOKEN="${TOKEN}" gh api repos/kwiksher/kwik5-CLI/dispatches --input -
