@@ -198,7 +198,7 @@ if lib.pacakge_path_added == nil then
   if package.path == "(null)/?.lua;(null)/?.lua;" then
     package.path = ""
   end
-  -- /Users/ymmtny/Documents/GitHub/kwik-visual-code/develop/Solar2D/kwik-editor-proj/Solar2D_plugin/lib/util.lua
+  -- <PATH_TO_HOME>/Documents/GitHub/kwik-visual-code/develop/Solar2D/kwik-editor-proj/Solar2D_plugin/lib/util.lua
   for i, folder in next, folders do
     package.path = package.path .. ";" .. kwikPath .. folder .."/?.lua"
   end

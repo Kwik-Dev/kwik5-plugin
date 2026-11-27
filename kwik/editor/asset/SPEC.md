@@ -420,7 +420,7 @@ trustworthy after a hand edit, an export or a CLI run.
 
 - rename every `xtest_*` to `test_*` so lunatest runs it (`test/lunatest.lua:565` matches names
   starting with `test`), or delete the cases that were only notes;
-- remove the hardcoded `_TMP = "/Users/ymmtny/Documents/GitHub/kwik-visual-code/…"` and use a temp
+- remove the hardcoded `_TMP = "<PATH_TO_HOME>/Documents/GitHub/kwik-visual-code/…"` and use a temp
   fixture under the simulator's temporary directory;
 - add cases for: a merge that preserves a section the editor does not know; two assets with the
   same `name` in different folders; re-pointing a layer (old link removed); a sprite with

@@ -31,8 +31,8 @@ local command = function (params)
 
 	--
 
-	--local appFolder = "C:\\Users\\ymmtny\\Documents\\GitHub\\kwik5\\sandbox\\Ps\\react-uxp-styles\\Project\\Solar2D\\src\\App"
-  -- "/Users/ymmtny/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/src/App"
+	--local appFolder = "<PATH_TO_HOME>\\Documents\\GitHub\\kwik5\\sandbox\\Ps\\react-uxp-styles\\Project\\Solar2D\\src\\App"
+  -- "<PATH_TO_HOME>/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/src/App"
 	local appFolder = params.appFolder or system.pathForFile( "App", system.ResourceDirectory )
   -- print("", appFolder)
 
