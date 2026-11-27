@@ -160,13 +160,16 @@ jobs:
           version: ${tag}
           requires.cli: ${requires}"
 
-          if gh release view "$tag" >/dev/null 2>&1; then
+          # -R is not optional here: the checkout is `src/` and the tooling is `tooling/`,
+          # so the workspace root is not a git repository and gh cannot infer the repo.
+          # Its failure mode is `failed to run git: fatal: not a git repository`.
+          if gh release view "$tag" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             echo "release $tag exists — uploading the asset"
-            gh release upload "$tag" "$asset" --clobber
+            gh release upload "$tag" "$asset" -R "${GITHUB_REPOSITORY}" --clobber
           else
-            gh release create "$tag" "$asset" --title "$tag" --notes "$notes"
+            gh release create "$tag" "$asset" -R "${GITHUB_REPOSITORY}" --title "$tag" --notes "$notes"
           fi
-          gh release view "$tag" --json url,assets --jq '{url: .url, assets: [.assets[].name]}'
+          gh release view "$tag" -R "${GITHUB_REPOSITORY}" --json url,assets --jq '{url: .url, assets: [.assets[].name]}'
 
       # Tells kwik5-CLI's update feed what this release is
       # (docs/ci-and-deploy.md §9.7). Optional by design: without the secret the
