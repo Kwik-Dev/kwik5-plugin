@@ -45,7 +45,7 @@ concurrency:
 
 env:
   TOOLING_REPO: Kwik-Dev/kwik5-plugin_build
-  TOOLING_REF: 3dcadd122816d0d03097398d4c15115f69d8c3b0
+  TOOLING_REF: de4fe08a37ba17e9f62998949a5fd2bac3c58576
   ASSET: kwik5-plugin.tgz
 
 jobs:
