@@ -13,7 +13,7 @@ local command = function (params)
   local updatedModel = util.createIndexModel(UI.scene.model)
   local nameText     = UI.editor.currentAction.name -- picker.obj.field.text
 
-  -- print("action.save", nameText)
+  print("action.save", nameText, UI.editor.currentAction.isNew )
 
   -- if UI.editor.actionEditor.selectbox.selectedObj then
   --   nameText = UI.editor.actionEditor.selectbox.selectedObj.text
@@ -27,7 +27,7 @@ local command = function (params)
     --   end
     -- end
     table.insert(updatedModel.commands, nameText)
-  elseif nameText ~= UI.editor.currentAction.name_updated then
+  elseif UI.editor.currentAction.name_updated and nameText ~= UI.editor.currentAction.name_updated then
     nameText = UI.editor.currentAction.name_updated
     local updated = {}
     for i, v in next, updatedModel.commands do
@@ -46,13 +46,16 @@ local command = function (params)
   local actions = actionCommandTable.actions
   local readonly = actionCommandTable.readonly
 
-  --for i=1, #actions do print(i, actions[i].command) end
+  for i=1, #actions do
+    print(actions[i].command)
+  end
 
   -- print(nameText)
 
   local newAction = {
     name= nameText,
-    actions = actions
+    actions = actions,
+    isNew = false
   }
   UI.editor.currentAction = newAction
 
@@ -61,6 +64,7 @@ local command = function (params)
     newAction.controller = controller
     UI.editor.currentActionForSave = function() return newAction.name, newAction.actions, newAction.controller end
     local partsButtons       = require(kwikGlobal.ROOT.."editor.parts.buttons")
+    local audioButtons       = require(kwikGlobal.ROOT.."editor.audio.buttons")
     local classProps         = require(kwikGlobal.ROOT.."editor.parts.classProps")
     local classPropsPhysics  = require(kwikGlobal.ROOT.."editor.physics.classProps")
     local actionEditor  = require(kwikGlobal.ROOT.."editor.action.index")
@@ -78,6 +82,8 @@ local command = function (params)
       for i, v in next, actionEditor.otherButtons do
         v:show()
       end
+    elseif UI.editor.currentClass == "audio" then
+      audioButtons:show()
     else
       partsButtons:show()
     end

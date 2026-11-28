@@ -2,138 +2,133 @@ local physics = require("physics")
 
 local M = {
   properties = {
-    orientation = "landscaleLeft", -- portratiteUpsideDown
-    invert = false,
-    scale = 1,
-    gravityX = 0,
-    gravityY = 9.8,
-    drawMode = "Hybrid",
-    walls = {top=false, bottom=true, left=false, right=false}
+    orientation  = "landscapeLeft",
+    invert       = false,
+    scale        = 1,
+    gravityX     = 0,
+    gravityY     = 9.8,
+    drawMode     = "Hybrid",
+    walls        = { top=false, bottom=true, left=false, right=false },
   },
 }
---
 
-local centerX = display.contentCenterX
-local centerY = display.contentCenterY
-local areaWidth = 480
-local areaHeight = 320
+-- ---------------------------------------------------------------------------
+-- Local helpers
+-- ---------------------------------------------------------------------------
 
-if system.orientation == "portrait" then
-  areaWidth = 320
-  areaHeight = 480
+--- Build one static physics wall rect and insert it into parentGroup.
+-- @param x, y   center position in content space
+-- @param w, h   dimensions in content space
+-- @param group  display group to insert into
+-- @return display object
+local function newWall(x, y, w, h, group)
+  local r = display.newRect(x, y, w, h)
+  r:setFillColor(0, 0, 1, 0.7)
+  group:insert(r)
+  return r
 end
-  -- Create horizontal guide lines
-  local topGuideLine = display.newLine(centerX- areaWidth / 2, centerY - areaHeight / 2, centerX + areaWidth / 2, centerY - areaHeight / 2)
-  topGuideLine.strokeWidth = 2
-  topGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
 
-  local bottomGuideLine = display.newLine(centerX-areaWidth/2, centerY + areaHeight / 2, centerX + areaWidth / 2, centerY + areaHeight / 2)
-  bottomGuideLine.strokeWidth = 2
-  bottomGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
+--- Compute wall layout parameters for the current scale and orientation.
+-- Walls live in scene.view (unscaled, same parent as guides.lua) using
+-- content-space coordinates scaled by kwikGlobal.scale — identical to
+-- guides.lua's boundary lines.
+--
+-- Workaround for a Solar2D scale-dependent displacement in scene.view:
+--   bugOffsetY = 128 * (scale-1)  →  0 at scale=1, 128 at scale=2
+--   bugOffsetX = 192 * (scale-1)  →  0 at scale=1, 192 at scale=2
+local function wallLayout()
+  local scale      = (kwikGlobal and kwikGlobal.scale or 1)
+  local isPortrait = system.orientation == "portrait"
+  local areaW      = (isPortrait and 320 or 480) * scale
+  local areaH      = (isPortrait and 480 or 320) * scale
+  local cx         = display.contentCenterX
+  local cy         = display.contentCenterY
+  local thick      = 2 * scale
+  local half       = thick / 2
+  local bugY       = 128 * (scale - 1)
+  local bugX       = 192 * (scale - 1)
+  return {
+    cx    = cx,   cy    = cy,
+    areaW = areaW, areaH = areaH,
+    thick = thick, half  = half,
+    bugY  = bugY,  bugX  = bugX,
+  }
+end
 
-  -- Create vertical guide lines
-  local leftGuideLine = display.newLine(centerX - areaWidth / 2, centerY - areaHeight / 2, centerX - areaWidth / 2, centerY + areaHeight / 2)
-  leftGuideLine.strokeWidth = 2
-  leftGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
-
-  local rightGuideLine = display.newLine(centerX + areaWidth / 2, centerY - areaHeight / 2, centerX + areaWidth / 2, centerY + areaHeight / 2)
-  rightGuideLine.strokeWidth = 2
-  rightGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
+-- ---------------------------------------------------------------------------
+-- Lifecycle
+-- ---------------------------------------------------------------------------
 
 function M:init(UI)
-  local props       = self.properties
-  local  walls = self.properties.walls
-  local sceneGroup = UI.sceneGroup
-  if walls then
-    if walls.top then
-      self.wT = display.newRect(centerX,centerY-areaHeight/2,areaWidth,1)
-      self.wT:setFillColor(0,0,0)
-      sceneGroup:insert(self.wT)
-     end
-    if walls.bottom then
-      self.wB = display.newRect(centerX,centerY+areaHeight/2,areaWidth,1)
-      sceneGroup:insert(self.wB)
-      self.wB:setFillColor(0,0,0)
-    end
-    if walls.left then
-      self.wL = display.newRect(centerX-areaWidth/2, centerY, 1, areaHeight)
-      sceneGroup:insert(self.wL)
-      self.wL:setFillColor(0,0,0)
-    end
-    if walls.right then
-      self.wR = display.newRect(centerX+areaWidth/2, centerY,1,areaHeight)
-      sceneGroup:insert(self.wR)
-      self.wR:setFillColor(0,0,0)
-    end
-  end
+  local props = self.properties
   physics.start()
   physics.setDrawMode(props.drawMode)
-  physics.setScale = props.scale
-  -- print("physics.start",props.drawMode, props.gravityX, props.gravityY)
-  physics.setGravity(props.gravityX, props.gravityY)
+ physics.setGravity(props.gravityX, props.gravityY)
+  -- physics.setGravity(-props.gravityY, props.gravityX)
 
 end
 
 function M:create(UI)
-  local  walls = self.properties.walls
-  if walls then
-    if walls.top then
-      physics.addBody(self.wT, "static")
-     end
-    if walls.bottom then
-      physics.addBody(self.wB, "static")
-    end
-    if walls.left then
-      physics.addBody(self.wL, "static")
-    end
-    if walls.right then
-      physics.addBody(self.wR, "static")
-    end
+  local walls  = self.properties.walls
+  if not walls then return end
+
+  local L      = wallLayout()
+  local parent = UI.scene.view
+
+  if walls.top then
+    self.wT = newWall(L.cx, L.cy - L.areaH/2 - L.half + L.bugY, L.areaW, L.thick, parent)
+    physics.addBody(self.wT, "static")
+  end
+  if walls.bottom then
+    self.wB = newWall(L.cx, L.cy + L.areaH/2 + L.half - L.bugY, L.areaW, L.thick, parent)
+    physics.addBody(self.wB, "static")
+  end
+  if walls.left then
+    self.wL = newWall(L.cx - L.areaW/2 - L.half + L.bugX, L.cy, L.thick, L.areaH, parent)
+    physics.addBody(self.wL, "static")
+  end
+  if walls.right then
+    self.wR = newWall(L.cx + L.areaW/2 + L.half - L.bugX, L.cy, L.thick, L.areaH, parent)
+    physics.addBody(self.wR, "static")
   end
 end
---
+
 function M:didShow(UI)
-  local sceneGroup  = UI.scene.view
-  local layer       = UI.layer
-  local props       = self.properties
-   -- Physics
-  -- Invert gravity on orientation change
+  local props = self.properties
   if props.invert then
-   local kOrientation, gx, gy = system.orientation, physics.getGravity()
-   self.orientationHandler = function(event)
-      if (system.orientation == self.orientation and system.orientation ~= kOrientation) then
-         physics.setGravity(gx*-1,gy*-1)
+    local kOrientation, gx, gy = system.orientation, physics.getGravity()
+    self.orientationHandler = function(event)
+      if system.orientation == self.orientation and system.orientation ~= kOrientation then
+        physics.setGravity(gx * -1, gy * -1)
       else
-         physics.setGravity(gx, gy)
+        physics.setGravity(gx, gy)
       end
       return true
-   end
-   Runtime:addEventListener("orientation", self.orientationHandler);
+    end
+    Runtime:addEventListener("orientation", self.orientationHandler)
   end
-  --
 end
 
 function M:didHide()
   if self.orientationHandler then
-    Runtime:removeEventListener("orientation", self.orientationHandler);
+    Runtime:removeEventListener("orientation", self.orientationHandler)
     self.orientationHandler = nil
   end
-  print("didHide")
   physics.stop()
 end
 
---
 function M:destroy()
   if self.orientationHandler then
-    Runtime:removeEventListener("orientation", self.orientationHandler);
+    Runtime:removeEventListener("orientation", self.orientationHandler)
+    self.orientationHandler = nil
   end
-  print("destroy")
   physics.stop()
 end
---
+
+-- ---------------------------------------------------------------------------
 
 M.set = function(instance)
-	return setmetatable(instance, {__index=M})
+  return setmetatable(instance, { __index = M })
 end
 
 return M

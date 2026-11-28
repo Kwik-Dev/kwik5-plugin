@@ -1,16 +1,16 @@
 local name = ...
-local parent,root = newModule(name)
-local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new()
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local parent, root = newModule(name)
+local M      = require(kwikGlobal.ROOT.."editor.parts.baseBox").new()
+local shapes = require("shapes")
+local util   = require(kwikGlobal.ROOT.."lib.util")
 local widget = require( "widget" )
-local util = require(kwikGlobal.ROOT.."lib.util")
 
 M.name = name
-M.x = display.contentCenterX*0.5
+M.x = display.contentWidth - 175
 M.y = display.actualContentHeight - 30
-M.width = 96
+M.width = 110
 M.top = 22
-M.left = display.contentCenterX +480/4
+M.left = display.contentWidth - 175
 ---------------------------
 -- animation = {
 --   pause = {target = ""},
@@ -18,17 +18,26 @@ M.left = display.contentCenterX +480/4
 --   play = {target = ""},
 --   playAll = { animations = {}}
 -- },
-local option, newText = util.newTextFactory{ x = 50}
+local option, newText = util.newTextFactory{ x = 60}
 --
 --
 function M:setPosition(entries, model)
   -- self.x = self.x
   -- self.y = display.actualContentHeight- math.max(#entries, #model) * 20 -50
+  local propsTable = self.UI and self.UI.editor and self.UI.editor.viewStore and self.UI.editor.viewStore.actionCommandPropsTable
+  local gap = 12
+  if propsTable and propsTable.x then
+    self.left = propsTable.x - self.width - gap - self.width * 0.5
+  else
+    self.left = display.contentWidth - 175
+  end
+  self.x = self.left
   self.y = 22
   self.selectedText.x = self.left
   self.selectedText.y = self.y
 
   if self.scrollView then
+    self.scrollView.x = self.left + self.scrollView.width * 0.5
     self.scrollView.y = self.y + 8 + self.scrollView.height/2
   end
 end
@@ -42,8 +51,8 @@ function M:createTable(UI, selected)
     top                      = self.top, --self.triangle.contentBounds.yMin,
     left                     = self.left, --self.triangle.contentBounds.xMin - 48,
     width                    = self.width,
-    height                   = #self.model*16,
-    scrollHeight             = #self.model*16,
+    height                   = #self.model*option.height,
+    scrollHeight             = #self.model*option.height,
     verticalScrollDisabled   = false,
     horizontalScrollDisabled = true,
     friction                 = 2,
@@ -139,11 +148,11 @@ function M:create(UI)
   local obj = display.newText{
     parent = self.group,
     text = "",
-    x = self.x + 2,
+    x = self.x ,
     y = self.y,
     fontSize = 10,
   }
-  obj:setFillColor(1, 1, 0 )
+  obj:setFillColor( 0 )
   obj.anchorX = 0
 
   self.selectedText = obj

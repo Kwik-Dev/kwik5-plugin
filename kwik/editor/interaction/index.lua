@@ -18,7 +18,13 @@ controller:init{
 
 local M          = require(root.."parts.baseClassEditor").new(model, controller)
 --
-M.x				= display.contentCenterX + 480/2 -80
+local function getPanelAnchorX()
+  local panelRightExtent = 303
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x				= getPanelAnchorX()
 M.y				= 20
 M.width   = 100
 -- classProps.marginFieldX = 30
@@ -26,6 +32,7 @@ M.width   = 100
 --
 function M:init(UI)
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   -- UI.editor.viewStore = self.group
 --
@@ -74,7 +81,7 @@ function controller:useClassEditorProps(UI)
   local properties = self.classProps:getValue()
   local eventTypeIndex, isOver = false
   for i, entry in next, properties do
-    -- print("", properties[i].name, type(properties[i].value))
+    --print("", properties[i].name, type(properties[i].value))
     if entry.name == "_target" then
       props.properties[#props.properties+1] = {name = "target", value = entry.value}
       props.layer = entry.value
@@ -89,10 +96,16 @@ function controller:useClassEditorProps(UI)
     else
       if entry.name == "eventType" then
         eventTypeIndex = #props.properties+1
-      elseif entry.name == "over" and entry.value:len() > 0 then
+      elseif entry.name == "over" and entry.value:len() > 0 and (entry.value ~="nil" or entry.value ~="NIL") then
+        -- print("isOver true by", entry.value)
         isOver = true
       end
-      props.properties[#props.properties+1] = {name = entry.name, value = entry.value}
+      -- make boolean or number to string
+      if entry.value =="nil" or entry.value == NIL then
+        props.properties[#props.properties+1] = {name = entry.name, value = ""}
+      else
+        props.properties[#props.properties+1] = {name = entry.name, value = tostring(entry.value)}
+      end
     end
   end
   --

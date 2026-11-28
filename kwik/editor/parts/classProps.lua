@@ -1,21 +1,53 @@
 local M = require(kwikGlobal.ROOT.."editor.parts.baseProps").new()
--- local PNG = require(kwikGlobal.ROOT.."extlib.png")
+-- local PNG = require("png")
 ---------------------------
 M.name = "classProps"
 
 local Layer_Class = table:mySet {"variable"}
-M.onTapLayerSet = table:mySet {"_target", "over", "mask", "dropArea", "_filename", "sheetInfo", "to"}
+local PosXY_Class = table:mySet {"animation", "physics"}
+local baseSetHandler = M.setHandler
+M.onTapLayerSet = table:mySet {"_target", "over", "mask", "dropArea", "_filename", "sheetInfo", "to", "numFrame"}
 M.onTapActionSet = table:mySet {"onComplete"}
 M.onTapPosXYSet = table:mySet {"x", "y"}
+
+function M:setHandler(UI, prop, obj)
+  local currentClass = self.class
+  if currentClass == nil and self.UI and self.UI.editor then
+    currentClass = self.UI.editor.currentClass
+  end
+  if (currentClass == nil or tostring(currentClass) == "") and self.type then
+    if tostring(self.type):find("physics") then
+      currentClass = "physics"
+    elseif tostring(self.type):find("animation") then
+      currentClass = "animation"
+    end
+  end
+  currentClass = tostring(currentClass or ""):lower()
+  -- if prop and prop.name == "_target" then
+  --   print("[TRACE][classProps.setHandler]", "prop", prop.name, "self.class", tostring(self.class), "currentClass", currentClass, "type", tostring(self.type), "hasLayerTap", tostring(self.onTapLayerSet[prop.name]))
+  -- end
+  if prop and self.onTapPosXYSet[prop.name] then
+    if PosXY_Class[currentClass] then
+      return baseSetHandler(self, UI, prop, obj)
+    end
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'valuePopup') end)
+    return nil, nil
+  end
+  return baseSetHandler(self, UI, prop, obj)
+end
 --
-function M:setActiveProp(layer, class)
-  print("activeProp", self.class, class, self.activeProp, layer)
+function M:setActiveProp(layer, class, suffix)
+  -- print("activeProp", self.class, class, self.activeProp, layer)
   local name = self.activeProp
   local value = layer
   local UI = self.UI
 
-  if class and class ~= "variable" then
+  if class and class ~= "variable" and not self.onTapLayerSet[name] then
     value = layer .. "_" .. class
+    if suffix then
+      value = layer .. "_" .. class..suffix
+    end
   end
   --
   if self.activeProp == "sheetInfo" then
@@ -56,7 +88,7 @@ function M:setActiveProp(layer, class)
       self:getObj("numFrames").field.text = #sheetInfo.frames
     end
     --
-    self:showThumnail(self.activeProp, layer, self.class)
+    self:showThumnail(layer)
   elseif self.class == "video" and name == "url" then
     local obj = self:getObj(name)
     obj.field.text = value
@@ -69,7 +101,7 @@ function M:setActiveProp(layer, class)
       if Layer_Class[self.activeProp] then
         return self.activeProp == class
       elseif self.onTapLayerSet[self.activeProp] then
-        return class == nil
+        return true
       end
     end
 
@@ -79,7 +111,7 @@ function M:setActiveProp(layer, class)
       local obj = self:getObj(name)
       obj.field.text = value
       if name == "_filename" and self.class == "sprite" then
-        local w, h = self:showThumnail(self.activeProp, layer, self.class)
+        local w, h = self:showThumnail(layer)
         self:updateSheetInfo(w, h)
       -- local sheetOptions = {
       --   width = 50,
@@ -91,6 +123,7 @@ function M:setActiveProp(layer, class)
       -- print("@@@@", UI.editor.currentClass)
         return true -- this makes the table hide
       end
+      return true
     else
       -- TBI show popup
     end
@@ -131,13 +164,18 @@ function M:updateSheetInfo(sheetContentWidth, sheetContentHeight, modPath)
   end
 end
 
-function M:showThumnail(name, value, class)
+function M:showThumnail(value, class)
   if self.showThumnailObj then
     self.showThumnailObj:removeSelf()
     self.showThumnailObj = nil
   end
   --
   local path = "App/" .. self.UI.book .. "/assets/" .. value
+  if class then
+    print("class:", class)
+    path = "App/" .. self.UI.book .. "/assets/" ..class .."s/".. value
+  end
+  print("path", path)
   local obj = display.newImage(self.group, path)
   if obj then
     local w, h = obj.width, obj.height

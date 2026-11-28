@@ -129,7 +129,7 @@ function M:create(UI)
       {label = "", command = "selectBook", store = "bookTable", btree = "select book"},
       {label = "", command = "selectPage", store = "pageTable", btree = "select page"},
       {label = "      ", command = "empty"},
-      {label = "Properties", command = "selectPageIcons"},
+      {label = "main.lua", command = "selectPageIcons"},
       -- {label = "Browse", command = "selectApp"},
     },
     "openProject", --iconName

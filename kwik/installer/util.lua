@@ -31,8 +31,12 @@ M.split = function(str, pat)
    return t
 end
 
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+                 archInfo == "IA64" or archInfo == "ARM"                 
+--
 local COPY, MOVE, MKDIR
-if system.getInfo("platform") =="win32" then
+if isWindows then
    COPY = function(src, dst)
       local _src = src:gsub('/', '\\')
       local _dst = dst:gsub('/', '\\')
@@ -44,8 +48,9 @@ if system.getInfo("platform") =="win32" then
     table.insert(M.commands, 'xcopy "'..src..'" "'..dst..'" /s/q')
    end
    MKDIR = function(path)
-    local _path = pathc:gsub('/', '\\')
-    table.insert(M.commands, 'mkdir "'.._path..'"')
+    local _path = path:gsub('/', '\\')
+    -- Use md instead of mkdir and ensure it creates all intermediate directories
+    table.insert(M.commands, 'if not exist "'.. _path ..'" md "'.. _path ..'" 2>nul')
    end
 
 elseif system.getInfo("platform") == "macos" then

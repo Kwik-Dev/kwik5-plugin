@@ -1,4 +1,4 @@
-M = {}
+local M = {}
 
 local util = require(kwikGlobal.ROOT.."lib.util")
 local option, newText = util.newTextFactory {
@@ -56,9 +56,9 @@ function M:create(callback, message, props)
 end
 
 function M:continue(value)
-  self.obj.field.text = value
-  self.callback(value)
-  self:destroy()
+    self.obj.field.text = value
+    self.callback(value)
+    -- self:destroy()
 end
 
 function M:hide()

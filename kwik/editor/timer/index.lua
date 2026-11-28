@@ -22,11 +22,18 @@ local picker = require(kwikGlobal.ROOT.."editor.picker.name")
 local controller = require(kwikGlobal.ROOT.."editor.controller.index").new("timer")
 local M = require(root .. "parts.baseClassEditor").new(model, controller)
 --
-M.x = display.contentCenterX + display.actualContentWidth/8
+local function getPanelAnchorX()
+  local panelRightExtent = 273
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x = getPanelAnchorX()
 
 
 function M:init(UI)
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   -- UI.editor.viewStore = self.group
 
@@ -58,7 +65,7 @@ end
 
 function controller:render(book, page, class, name, model)
   local dst = "App/" .. book .. "/components/".. page .. "/timers/" .. name .. ".lua"
-  local tmplt = kwikGlobal.PATH.."template/components/pageX/timer/timer.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/components/pageX/timer/timer.lua"
   util.mkdir("App", book, "components", page, "timers")
   print(dst, tmplt)
   util.saveLua(tmplt, dst, model)

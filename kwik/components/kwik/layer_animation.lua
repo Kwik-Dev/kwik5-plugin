@@ -1,9 +1,9 @@
 local M = {}
 --
 local app = require "controller.Application"
-local util = require(kwikGlobal.ROOT.."lib.util")
-local gtween = require(kwikGlobal.ROOT.."extlib.gtween")
-local btween = require(kwikGlobal.ROOT.."extlib.btween")
+local util = require(kwikGlobal.ROOT .. "lib.util")
+local gtween = require("gtween")
+local btween = require("btween")
 
 ---
 local animationFactory = {}
@@ -56,6 +56,10 @@ local function groupPos(self, layer, _endX, _endY, isSceneGroup)
     mX = endX + width / 2
     mY = endY + height
   end
+
+  mX = mX + self.layerOptions.deltaX
+  mY = mY + self.layerOptions.deltaY
+
   if layer.randXStart then
     mX = layer.width + math.random(layer.randXStart, self.randXEnd)
   end
@@ -66,7 +70,7 @@ local function groupPos(self, layer, _endX, _endY, isSceneGroup)
 end
 --
 local function linearPos(self, layer, _endX, _endY, isSceneGroup)
-  local endX, endY = app.getPosition(_endX, _endY)
+  local endX, endY = app.getPosition(_endX, _endY, true)
   -- print("linearPos", endX, endY)
   local mX, mY
   local width, height = layer.width * layer.xScale, layer.height * layer.yScale
@@ -113,6 +117,10 @@ local function linearPos(self, layer, _endX, _endY, isSceneGroup)
     mX = endX + width / 2
     mY = endY + height
   end
+
+  mX = mX + self.layerOptions.deltaX
+  mY = mY + self.layerOptions.deltaY
+
   if layer.randXStart then
     mX = layer.width + math.random(layer.randXStart, self.randXEnd)
   end
@@ -155,20 +163,26 @@ local function createOptions(self, UI)
     options.ease = gtween.easing[easingName]
   end
 
-  if self.breadcrumbs and #self.breadcrumbs then
+  if self.breadcrumbs and self.breadcrumbs.enable then
+    -- print("@@@@@ breadcrumbs setup")
     options.breadcrumb = true
     options.breadAnchor = 5
     options.breadShape = self.breadcrumbs.shape
     options.breadW = self.breadcrumbs.width
     options.breadH = self.breadcrumbs.height
     if self.breadcrumbs.color then
-      local values = util.split(self.breadcrumbs.color, ",")
-      options.breadColor = {
-        tonumber(values[1]) / 255,
-        tonumber(values[2]) / 255,
-        tonumber(values[3]) / 255,
-        tonumber(values[4])
-      }
+      if type(self.breadcrumbs.color) == "string" then
+        local values = util.split(self.breadcrumbs.color, ",")
+        options.breadColor = {
+          tonumber(values[1]) / 255,
+          tonumber(values[2]) / 255,
+          tonumber(values[3]) / 255,
+          tonumber(values[4])
+        }
+      else
+        -- print("@@@@@ breadcrumbs color", self.breadcrumbs.color[1], self.breadcrumbs.color[2], self.breadcrumbs.color[3])
+        options.breadColor = self.breadcrumbs.color
+      end
     else
       options.breadColor = {"rand"}
     end
@@ -183,7 +197,7 @@ end
 --
 
 local function createPropsTo(self, layer, _mX, _mY)
-  local value  = self.to
+  local value = self.to
   local mX, mY = _mX or value.x, _mY or value.y
   -- print("createProps", self.class, mX, mY, value.x, value.y)
   local props = {}
@@ -294,16 +308,9 @@ local function createAnimationFunc(self, UI, tool)
   self.to = self.to or {}
   local class = self.class:lower()
   --
-  local mX, mY = getPos(self, layer, self.to.x, self.to.y, self.isSceneGroup)
-  -- print("@@@@@", layer.x, layer.y)
-  -- print("@@@@@", self.to.x, self.to.y, mX, mY)
-  -- print("@@@@@", self.from.x, self.from.y)
-
-  --
   local options = createOptions(self, UI)
-  -- local props = createProps(self, layer, mX, mY)
   local propsTo = createPropsTo(self, layer)
-  local propsFrom = createPropsFrom(self, layer)
+  -- local propsFrom = createPropsFrom(self, layer)
   ---
   local onEndHandler = function()
     local layer = self.obj
@@ -324,7 +331,7 @@ local function createAnimationFunc(self, UI, tool)
         layer.currentFrame = 1
       end
     end
-   self.onEndHandler(UI)
+    self.onEndHandler(UI)
   end
   ---
   if tool == "gtween" then
@@ -336,29 +343,35 @@ local function createAnimationFunc(self, UI, tool)
       --   print(k, v)
       -- end
       if class == "bounce" then
-         propsTo.y = layer.y + propsTo.y
+        propsTo.y = layer.y + propsTo.y
       end
       --
       animObjTo = gtween.new(layer, self.properties.duration / 1000, propsTo, options)
       animObjTo:pause()
+
+      if self.breadcrumbs and self.breadcrumbs.enable  and animObjTo.crumbGroup then
+        sceneGroup:insert(animObjTo.crumbGroup)
+      end
       return {to = animObjTo}
     else -- linear
       self.properties.duration = self.properties.duration or 1000
       --
       --
+      --[[
       if isFrom then
-      -- print("--- Linear propsFrom ---", propsFrom.x, propsFrom.y, self.properties.duration)
-      -- for k, v in pairs(propsFrom) do
-      --   print(k, v)
-      -- end
-      -- print("-------")
-      options.onComplete = function()
+        -- print("--- Linear propsFrom ---", propsFrom.x, propsFrom.y, self.properties.duration)
+        -- for k, v in pairs(propsFrom) do
+        --   print(k, v)
+        -- end
+        -- print("-------")
+        options.onComplete = function()
           -- print("Done From")
           animObjTo:play()
         end
         animObjFrom = gtween.new(layer, self.properties.duration / 1000, propsFrom, options)
         animObjFrom:pause()
       end
+      --]]
       --
       --
       if isTo then
@@ -367,12 +380,19 @@ local function createAnimationFunc(self, UI, tool)
         --   print(k, v)
         -- end
         options.onComplete = onEndHandler
-        options.delay = 0 -- notice
+        --options.delay = 0.5 -- notice
         animObjTo = gtween.new(layer, self.properties.duration / 1000, propsTo, options)
         animObjTo:pause()
+        if self.breadcrumbs and self.breadcrumbs.enable  and animObjTo.crumbGroup then
+          sceneGroup:insert(animObjTo.crumbGroup)
+        end
+        -- Reset layer to from position after repositionAnchor has shifted it,
+        -- so the tween starts from from.x/y/rotation (same as preview path)
+        self:_init(layer)
       end
       -- for k, v in pairs(animObj) do print(k, v) end
-      return {to = animObjTo, from = animObjFrom}
+      -- return {to = animObjTo, from = animObjFrom}
+      return {to = animObjTo}
     end
   elseif tool == "btween" then
     self.path.newAngle = tonumber(self.path.newAngle)
@@ -381,6 +401,9 @@ local function createAnimationFunc(self, UI, tool)
     animObj = btween.new(layer, self.properties.duration / 1000, self.curve, extraValues, options)
     animObj.pathAnim = true
     animObj:pause()
+    if self.breadcrumbs and animObj.crumbGroup then
+      sceneGroup:insert(animObj.crumbGroup)
+    end
     return {to = animObj}
   else
     print("Error")
@@ -448,20 +471,43 @@ function M:_init(layer)
   end
 end
 
+local function convertPosition(t)
+  local editorWidth, editorHeight = (display.contentWidth - 480)/2, (display.contentHeight-320)/2
+  -- local editorWidth, editorHeight = 960/2 - display.contentWidth/2, 590/2-display.contentHeight/2
+  local mX, mY
+  if t.x then
+    mX = t.x + editorWidth
+  end
+  if t.y then
+    mY= t.y + editorHeight
+  end
+  return mX, mY
+end
 --
 function M:initAnimation(UI, layer, _onEndHandler)
+  local config = require("config")
+  if application.content.scale == "adaptive" then -- this means config is letterbox
+    -- print("application.content.scale", application.content.scale)
+    if self.from then
+      self.from.x, self.from.y = convertPosition(self.from)
+    end
+    if self.to then
+      self.to.x, self.to.y = convertPosition(self.to)
+    end
+  end
+  --
   self.onEndHandler = _onEndHandler
   self:_init(layer)
   --
   if not (self.class == "switch" or self.class == "path") then
-    self.buildAnim = animationFactory["gtween"]
     -- print("self.buildAnim", self.buildAnim)
+    self.buildAnim = animationFactory["gtween"]
   else
     -- print(self.class)
     if self.class == "path" then
       local json = require("json")
-      print(json.prettify(self.path))
-      print(json.prettify(self.properties))
+      -- print(json.prettify(self.path))
+      -- print(json.prettify(self.properties))
       --
       if self.path.filename:len() == 0 then
         print("Error path json not found")
@@ -473,27 +519,31 @@ function M:initAnimation(UI, layer, _onEndHandler)
         system.ResourceDirectory
       )
       if path then
-        print(path)
+        -- print(path)
         local decoded, pos, msg = json.decodeFile(path)
         if not decoded then
           print("Decode failed at " .. tostring(pos) .. ": " .. tostring(msg))
           return
         end
         self.curve = self:setCurve(decoded, self.path.closed, self.path.pause)
-        -- print("@@@@", self.curve)
+      -- print("@@@@", self.curve)
       end
     end
     self.buildAnim = animationFactory[self.class]
   end
   ---
   self.obj = layer
-  self.obj.oriX = layer.x
-  self.obj.oriY = layer.y
   self.obj.oriXs = layer.xScale
   self.obj.oriYs = layer.yScale
 
   self.layerOptions = self.layerOptions or {}
   local referencePoint = self.layerOptions.referencePoint
+
+  if referencePoint == "Center" then
+    layer.anchorX = 0.5
+    layer.anchorY = 0.5
+    util.repositionAnchor(layer, 0.5, 0.5)
+  end
   if referencePoint == "TopLeft" then
     layer.anchorX = 0
     layer.anchorY = 0
@@ -534,12 +584,15 @@ function M:initAnimation(UI, layer, _onEndHandler)
     layer.anchorY = 1
     util.repositionAnchor(layer, 0.5, 1)
   end
+  -- oriX/oriY stored after repositionAnchor so resetAtEnd restores the correct position
+  self.obj.oriX = layer.x
+  self.obj.oriY = layer.y
   return true
 end
 
 function M:setCurve(pathPoints, _closed, _pause)
-  local pause  = util.toBoolean(_pause)
-  local closed =util.toBoolean(_closed)
+  local pause = util.toBoolean(_pause)
+  local closed = util.toBoolean(_closed)
 
   local pathCurve = {}
 
@@ -570,6 +623,12 @@ function M:setCurve(pathPoints, _closed, _pause)
     curX, curY = app.getPosition(pointA[1], pointA[2])
     curLX, curLY = app.getPosition(pointA[3], pointA[4])
     curRX, curRY = app.getPosition(pointA[5], pointA[6])
+
+    curX, curY = curX + self.layerOptions.deltaX, curY + self.layerOptions.deltaY
+    curLX, curLY = curLX + self.layerOptions.deltaX, curLY + self.layerOptions.deltaY
+    curRX, curRY = curRX + self.layerOptions.deltaX, curRY + self.layerOptions.deltaY
+
+
     if i == 1 then
       firstY = curY
       --saves for closed paths
@@ -580,6 +639,12 @@ function M:setCurve(pathPoints, _closed, _pause)
       nextX, nextY = app.getPosition(pointB[1], pointB[2]) -- anchor[0] anchor[1]
       nextLX, nextLY = app.getPosition(pointB[3], pointB[4]) -- leftDirection[0] leftDirection[1]
       nextRX, nextRY = app.getPosition(pointB[5], pointB[6]) -- rightDirection[0] rightDirection[1]
+
+      nextX,  nextY =  nextX + self.layerOptions.deltaX,  nextY + self.layerOptions.deltaY
+      nextLX, nextLY = nextLX + self.layerOptions.deltaX, nextLY + self.layerOptions.deltaY
+      nextRX, nextRY = nextRX + self.layerOptions.deltaX, nextRY + self.layerOptions.deltaY
+
+
       --builds the pathCurve
       pathCurve[#pathCurve + 1] = {x = curX, y = curY} --regular curve
       pathCurve[#pathCurve + 1] = {x = curLX, y = curLY}
@@ -612,7 +677,7 @@ function M:setCurve(pathPoints, _closed, _pause)
     pathCurve[#pathCurve + 1] = closed4
   end
   local json = require("json")
-  print(json.encode(pathCurve))
+  --print(json.encode(pathCurve))
   return pathCurve
 end
 ---------------------------

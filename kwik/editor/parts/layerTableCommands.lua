@@ -2,16 +2,12 @@ local name = ...
 local parent, root = newModule(name)
 
 local M = {} -- layerTable
-local bt = require(kwikGlobal.ROOT .. "editor.controller.BTree.btree")
-local tree = require(kwikGlobal.ROOT .. "editor.controller.BTree.selectorsTree")
 
 local propsTable = require(kwikGlobal.ROOT.."editor.parts.propsTable")
 local actionCommandPropsTable = require(kwikGlobal.ROOT.."editor.action.actionCommandPropsTable")
 local classProps = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local util = require(kwikGlobal.ROOT.."editor.util")
-
-local posX = display.contentCenterX * 0.4
 
 local isLastSelection = "class"
 local isMultiSelection = false
@@ -27,7 +23,8 @@ function M.mouseHandler(event)
     -- local posX, posY = event.target:contentToLocal(event.x, event.y)
     -- local posX, posY = event.target:localToContent(event.x, event.y)
     -- print(posX, posY)
-    buttons:showContextMenu(posX, event.y, {layer = event.target.layer, class = event.target.class, isMultiSelection = isMultiSelection, shapedWith=event.target.shapedWith})
+    local posX, posY = util.getLayerContextMenuPosition(event.target, event, buttons)
+    buttons:showContextMenu(posX, posY, {layer = event.target.layer, class = event.target.class, isMultiSelection = isMultiSelection, shapedWith=event.target.shapedWith})
   else
     -- print("@@@@not selected")
   end
@@ -47,6 +44,20 @@ local function clearSelections(layerTable, current)
     end
   end
   isLastSelection = current
+end
+
+local function restoreHomePosition(layerTable)
+  local group = layerTable and layerTable.group
+  if not group then
+    return
+  end
+
+  local restoreX = group.homeX
+  local restoreY = group.homeY
+  if restoreX == nil then restoreX = group.oriX end
+  if restoreY == nil then restoreY = group.oriY end
+  if restoreX ~= nil then group.x = restoreX end
+  if restoreY ~= nil then group.y = restoreY end
 end
 
 local function multiSelections(layerTable, target)
@@ -103,9 +114,15 @@ local function singleSelection(layerTable, target, isNotLayer)
     ---
     if not isNotLayer then
       UI.editor:setCurrnetSelection()
+      -- printKeys(target)
       if target.layer and target.layer:len() then
         local name = util.getLayerPath(target)
         UI.editor.currentLayer = name
+      elseif target.class == "audio" then
+        local name = util.getLayerPath(target)
+        UI.editor.currentLayer = name
+        UI.editor.currentClass = "audio"
+        print(name)
       else
         print("Warning target.layer is not found")
         --print(debug.traceback())
@@ -114,6 +131,9 @@ local function singleSelection(layerTable, target, isNotLayer)
       if target.name and target.variable == nil then
         -- print("### currentClass ##")
         UI.editor.currentClass = target.name
+        UI.editor.currentClassSuffix = target.suffix
+      else
+          print("TBI: target.variable", target.variable)
       end
     end
     return true
@@ -193,7 +213,7 @@ function M.commandHandler(layerTable, target, event)
   local path = util.getParent(target)
   --
 
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
   -- print("fromActive", fromActive.layer, fromActive.class)
 
   if UI.editor.selections then
@@ -214,24 +234,14 @@ function M.commandHandler(layerTable, target, event)
   if layerTable:isAltDown() then
     if showLayerProps(layerTable, target) then
       --
-      tree.backboard = {
+      UI.editor:setCurrnetSelection(target.layer)
+      UI:dispatchEvent {
+        name = "editor.selector.selectLayer",
+        UI = UI,
         layer = target.layer,
         path = path,
         isIndex = target.isIndex,
-        -- class = target.class
       }
-      -- print("###", target.layer)
-      tree:setConditionStatus("select layer", bt.SUCCESS, true)
-      tree:setActionStatus("load layer", bt.RUNNING, true)
-      tree:setConditionStatus("select props", bt.SUCCESS)
-
-      UI.editor:setCurrnetSelection(target.layer)
-      -- UI:dispatchEvent {
-      --   name = "editor.selector.selectLayer",
-      --   UI = UI,
-      --   layer = target.layer,
-      --   class = target.class
-      -- }
       --
     end
   elseif layerTable:isControlDown() then -- mutli selections
@@ -249,14 +259,14 @@ function M.commandHandler(layerTable, target, event)
       end
 
 
-      if actionCommandPropsTable:setActiveProp(layer, target.class) then
+      if actionCommandPropsTable:setActiveProp(layer, target.class, target.suffix) then
         -- print("@@@ fromActive.class")
         layerTable:hide()
         UI.editor.currentClass = fromActive.class
         UI.editor.currentLayer = fromActive.layer
+        UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
       --
@@ -269,9 +279,9 @@ function M.commandHandler(layerTable, target, event)
         -- print("@@@ fromActive.class", fromActive.class)
         UI.editor.currentClass = fromActive.class
         UI.editor.currentLayer = fromActive.layer
+        UI.editor.currentLayerSuffix = fromActive.suffix
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
     end
@@ -291,6 +301,9 @@ function M.commandHandler(layerTable, target, event)
 
   if  UI.editor.selections_backup == nil then
     UI.editor.selections = layerTable.selections
+    -- print("@@@@@", "UI.editor.selections_backup == nil", target.layer)
+    UI.editor.currentClass = ""
+    UI.editor.currentLayer = target.layer
   else
     UI.editor.selections = {}
     for i, v in next, UI.editor.selections_backup do
@@ -298,7 +311,9 @@ function M.commandHandler(layerTable, target, event)
       -- layerTable.selections[i] = v
       UI.editor.selections[i] = v
     end
-end
+  end
+
+  -- print("$$$$$$$", UI.editor.currentLayer)
 
   return true
 end
@@ -321,6 +336,7 @@ local function showClassProps(layerTable, target)
       name = "editor.selector.selectTool",
       UI = UI,
       class = target.class,
+      suffix = target.suffix,
       isNew = false,
       layer = layerName,
       toogle = true -- <========
@@ -354,27 +370,11 @@ local function showClassProps(layerTable, target)
       name = "editor.selector.selectTool",
       UI = UI,
       class = target.class,
+      suffix = target.suffix,
       isNew = false,
       layer = layerName,
     }
 
-    --[[
-    -- for load layer
-    tree.backboard = {
-      layer = layerName,
-      class = target.class,
-      path = path
-    }
-      tree:setConditionStatus("select "..type, bt.SUCCESS, true)
-      tree:setActionStatus("load "..type, bt.RUNNING) -- need tick to process load layer with tree.backboard
-      tree:setConditionStatus("select props", bt.FAILED, true)
-
-      -- For editor compoent. this fires selectTool event with backboard params
-      tree.backboard.isNew = false
-
-      tree:setConditionStatus("modify component", bt.SUCCESS)
-      tree:setActionStatus("editor component", bt.RUNNING, true)
-    --]]
   end
 end
 
@@ -385,7 +385,7 @@ function M.commandHandlerClass(layerTable, target, event)
     return
   end
 
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
 
   --
   clearSelections(layerTable, "class")
@@ -411,24 +411,25 @@ function M.commandHandlerClass(layerTable, target, event)
         layer = util.getLayerPath(target)
       end
 
-      if actionCommandPropsTable:setActiveProp(layer, target.class) then
+      if actionCommandPropsTable:setActiveProp(layer, target.class, target.suffix) then
         layerTable:hide()
         UI.editor.currentClass = fromActive.class
+        UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
 
-      if classProps:setActiveProp(layer, target.class) then
+      local classProps = layerTable.classProps or classProps
+      if classProps:setActiveProp(layer, target.class, target.suffix) then
         layerTable:hide()
         print("@@@ fromActive.class", fromActive.class)
         UI.editor.currentClass = fromActive.class
+        UI.editor.currentClassSuffix = fromActive.suffix
         UI.editor.currentLayer = fromActive.layer
         UI.editor.selections = fromActive.selections
-        layerTable.group.x = layerTable.group.oriX
-        layerTable.group.y = layerTable.group.oriY
+        restoreHomePosition(layerTable)
         return -- notice!
       end
 
@@ -448,38 +449,6 @@ function M.commandHandlerClass(layerTable, target, event)
 
   return true
 end
---
--- UI.scene.app:dispatchEvent {
-  --   name = "editor.selector.selectTool",
-  --   UI = UI,
-  --   class = target.class,
-  --   isNew = false,
-  --   layer = target.layer
-  -- }
-
-  --[[
-
-     print("==== cond")
-     tree.tree.conditions:forEach(function(____, c)
-       for i=1, #c do
-         if c[i].nodeStatus == 1 then
-           print("", c[i].name)
-         end
-       end
-     end)
-
-     print("==== action")
-     tree.tree.actions:forEach(function(____, a)
-       for i=1, #a do
-         if a[i].nodeStatus > 0 then
-           -- for k, v in pairs(a[i]) do
-           --   print("",k, v)
-           -- end
-           print("", a[i].name, a[i].nodeStatus, a[i]._active)
-         end
-       end
-     end)
-     --]]
 --
 M.singleSelection = singleSelection
 M.clearSelections = clearSelections

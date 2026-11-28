@@ -10,9 +10,11 @@ local selectors = require(root.."parts.selectors")
 
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local contextButtons = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local json = require("json")
+local AudioSet = table:mySet{"short","long"}
 
 local props = require(root.."model").assetTool
-props.anchorName = "selectAction"
+props.eventName = "selectAction"
 props.icons      = {"repVideo", "trash"}
 props.objs       = {}
 props.marginX = nil-- display.contentCenterX
@@ -20,7 +22,7 @@ props.marginX = nil-- display.contentCenterX
 ------------
 -- baseTable
 -----------
-local M, bt, tree = require(root.."parts.baseTable").new(props)
+local M = require(root.."parts.baseTable").new(props)
 --
 M.x = 22 -- display.contentCenterX + 480*0.75
 M.y = 22
@@ -35,10 +37,12 @@ end
 
 function M:setClassProps(classProps)
   self.classProps = classProps
+  -- print("##### setClassProps")
+  -- printKeys(classProps)
 end
 
 function M:createIcons (icons, class, tool)
-  -- print("createIcons", class, self.anchorName, self.x, self.y, _marginX, _marginY)
+  -- print("createIcons", class, self.eventName, self.x, self.y, _marginX, _marginY)
   local marginX = _marginX or self.marginX
   local marginY = _marginY or 0
   ---
@@ -99,6 +103,7 @@ function M:create(UI)
   --
   local function render(models, class)
     self:setPosition()
+    --print(json.prettify(models))
     -- print("group.x", self.group.x)
     self.linkGroup = display.newGroup()
 
@@ -108,7 +113,8 @@ function M:create(UI)
     option.y = self.y
     for i = 1, #models do
       local asset = models[i]
-      if asset.path:len() > 0 then
+      -- Show full path for assets with a folder (videos, particles, etc.)
+      if asset.path and asset.path:len() > 0 then
         option.text =  asset.path .."/"..asset.name
       else
         option.text =  asset.name
@@ -241,6 +247,8 @@ function M:show()
 end
 
 function M:hide()
+  -- Remove live preview before hiding
+  self:removePreview()
   self.group.isVisible = false
   if self.objs then
     for i=1, #self.objs do
@@ -260,6 +268,8 @@ end
 
 --
 function M:destroy()
+  -- Remove live preview before destroying
+  self:removePreview()
   for k, icon in next, self.icons do
     if type(icon) == "table" then
       -- for name, value in pairs(icon) do print(name, value) end

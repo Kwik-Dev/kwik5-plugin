@@ -83,7 +83,6 @@ function M:createTable(props)
     option.text = prop.name
     option.x = self.x
     option.y = i*option.height + self.y
-    option.text = prop.name
     -- print(self.group, option.x, option.y, option.width, option.height)
     local rect = display.newRect(self.group, option.x, option.y, option.width, option.height)
     rect:setFillColor(1 )
@@ -91,7 +90,9 @@ function M:createTable(props)
     local obj = newText(option)
     obj.rect = rect
     objs[#objs + 1] = obj
-    -- Edit
+    --
+    -- Edit field
+    --
     option.x =rect.x + rect.width/2
     option.y = rect.y
     if type(prop.value) == "boolean" then
@@ -102,12 +103,13 @@ function M:createTable(props)
     --
     self.group:insert(obj.rect)
     --
-    if prop.name == '_file' then
+    if prop.name == '_file' or prop.name == 'file' then
+      obj.text = "_filename"
       local class = "audio"..(prop.type or "short") -- audioshort or audiolong
       -- assetbox:load(self.UI, class, obj.x + obj.width*2.75 -6, obj.y - obj.height/4, prop.value)
       -- obj.assetbox = assetbox
       -- self.group:insert(obj.assetbox.scrollView)
-      self.activeProp = prop.name -- this allows selecting a file from assetTable
+      self.activeProp = "_filename" -- prop.name -- this allows selecting a file from assetTable
     end
 
     ---

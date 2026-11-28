@@ -5,7 +5,7 @@ local parent = current:match("(.-)[^%.]+$")
 local root = parent:sub(1, parent:len() - 1):match("(.-)[^%.]+$")
 
 local editorUtil = require(root .. "util")
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local shapes = require("shapes")
 local widget = require("widget")
 local App = require "Application"
 
@@ -44,7 +44,7 @@ function M:setValue(selectedValue)
   local page = UI.editor.currentPage or UI.page
   print("linkbox", book, page, self.type)
 
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
 
   self.model = editorUtil.updateIndexModel(scene.model)
   local class = typeMap[self.type]

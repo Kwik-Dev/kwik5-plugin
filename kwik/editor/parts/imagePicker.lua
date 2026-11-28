@@ -18,11 +18,11 @@ local M = {}
 --
 local widget = require("widget")
 local util   = require(kwikGlobal.ROOT.."editor.util")
-local wildcard = require(kwikGlobal.ROOT.."extlib.wildcard")
+local wildcard = require("wildcard")
 local json     = require("json")
 --
 local prevHover, hoverObj
-local mouseHover = require "extlib.plugin.mouseHover" -- the plugin is activated by default.
+local mouseHover = require "sg.btn.mouseHover" -- the plugin is activated by default.
 --
 local onMouseHover = function(event)
   local hoverText = event.target.imageFile

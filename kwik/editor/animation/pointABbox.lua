@@ -18,13 +18,27 @@ local model= {
 -- }
 
 local M = require(kwikGlobal.ROOT.."editor.parts.baseBox").new(model)
-local shapes = require(kwikGlobal.ROOT.."extlib.shapes")
+local util = require(kwikGlobal.ROOT.."lib.util")
+
+local shapes = require("shapes")
 local widget = require( "widget" )
 local numberOfRows=#model
 local halfW = display.contentCenterX
 local halfH = display.contentCenterY
+--
+-- local option, newText = util.newTextFactory{
+--   x = 0,
+--   y = 100,
+--   width = M.width,
+--   height = 20
+-- }
+
+local newTextField = util.newTextField
 
 local names = {"A", "B"}
+
+local pointA        = require(kwikGlobal.ROOT.."editor.animation.pointA")
+local pointB        = require(kwikGlobal.ROOT.."editor.animation.pointB")
 
 ---------------------------
 M.name = "settings"
@@ -38,10 +52,12 @@ M.labelText = nil
 function M:setValue(_fromProps, _toProps)
   local fromProps = _fromProps or {}
   local toProps   = _toProps or {}
+  -- printKeys(toProps)
   for i=1, #self.model do
     local entry = self.model[i]
-    entry.A = fromProps[entry.name]
-    entry.B = toProps[entry.name]
+    -- print("entry.name", entry.name, toProps[entry.name])
+    entry.A = fromProps[entry.name] or ""
+    entry.B = toProps[entry.name] or ""
   end
   return self.model
 end
@@ -57,7 +73,7 @@ function M:getValue()
   return self.model
 end
 --
-local function createTable(triangle, group)
+local function createTable(self, triangle, group)
   -- print("createTable")
   local labelText = display.newText{
       parent = group,
@@ -70,16 +86,33 @@ local function createTable(triangle, group)
   labelText:setFillColor( 1 )
   M.labelText = labelText
 
-  local obj = display.newText{
+  local objA = display.newText{
     parent = group,
-    text = "Point      From A     To B",
+    text = "Point      From A",
     x = triangle.x + 4,
     y = triangle.y,
     fontSize = 10,
   }
-  obj:setFillColor( 1 )
-  obj.anchorX = 0
-  M.selectedText = obj
+  objA:setFillColor( 1 )
+  objA.anchorX = 0
+  M.selectedText = objA
+  objA:addEventListener("tap", function()
+    pointA.group:toFront()
+  end)
+
+  local objB = display.newText{
+    parent = group,
+    text = "To B",
+    x = triangle.x + 90,
+    y = triangle.y,
+    fontSize = 10,
+  }
+  objB:setFillColor( 1 )
+  objB.anchorX = 0
+  objB:addEventListener("tap", function()
+    pointB.group:toFront()
+  end)
+  M.objB = objB
 
   --
   local scrollView = widget.newScrollView
@@ -113,7 +146,9 @@ local function createTable(triangle, group)
     local obj = M.newText(option)
     obj.name = entry.name
     --
-    local fieldA = native.newTextField(option.width-10, obj.y, 40, obj.height )
+    --
+    local fieldA = newTextField{x=option.width-10, y=obj.y, width=40, height=obj.height,     fontSize = 10
+ }
     -- fieldA.anchorY = 0.8
     -- local separator = display.newText{
     --   text     = ">>>>>>>>>",
@@ -123,10 +158,13 @@ local function createTable(triangle, group)
     --   fontSize = 10,
     -- }
     -- separator:setFillColor(0.8)
-    local fieldB = native.newTextField(option.width-12 + fieldA.width + 4, obj.y, 40, obj.height)
+    local fieldB = newTextField{x=option.width-12 + fieldA.width + 4, y=obj.y, width=40, height=obj.height,  fontSize = 10}
     -- fieldB.anchorY = 0.8
-    fieldA.text = entry.A
-    fieldB.text = entry.B
+    -- print("entry.name", entry.name)
+    -- print("fieldA.text", type(entry.A))
+    -- print("fieldB.text", type(entry.B))
+    fieldA.text = tostring(entry.A )
+    fieldB.text = tostring(entry.B)
     --field.inputType = "number"
     obj.fieldA = fieldA
     obj.fieldB = fieldB
@@ -142,7 +180,7 @@ local function createTable(triangle, group)
 
   end
   --
-  for k, entry in pairs(model) do
+  for k, entry in pairs(self.model) do
     createRow(entry, name)
   end
   --
@@ -199,7 +237,7 @@ function M:create(UI)
   end
   --
   group:insert(self.triangle)
-  createTable(self.triangle, group)
+  createTable(self, self.triangle, group)
   self.group = group
 end
 --
@@ -208,7 +246,7 @@ function M:didShow(UI)
     for i=1, #self.objs[name] do
       local obj = self.objs[name][i]
       function obj:tap(e)
-        print(e.target.name)
+        -- print(e.target.name)
         M.selectedText.text = e.target.name
         return true
       end
@@ -244,6 +282,7 @@ function  M:destroy(UI)
     self.triangle:removeSelf()
     self.labelText:removeSelf()
     self.selectedText:removeSelf()
+    self.objB:removeSelf()
     for i=1, #self.objs.groups do
       self.objs.groups[i]:removeSelf()
     end
@@ -256,6 +295,7 @@ function M:toggle()
   self.triangle.isVisible = self.scrollView.isVisible
   self.labelText.isVisible = self.scrollView.isVisible
   self.selectedText.isVisible  = self.scrollView.isVisible
+  self.objB = self.scrollView.isVisible
 end
 
 function M:show()
@@ -272,6 +312,7 @@ function M:show()
   self.triangle.isVisible = true
   self.labelText.isVisible = true
   self.selectedText.isVisible  = true
+  self.objB.isVisible = true
 end
 
 function M:hide()
@@ -288,6 +329,7 @@ function M:hide()
   self.triangle.isVisible = false
   self.labelText.isVisible = false
   self.selectedText.isVisible  = false
+  self.objB.isVisible = false
 end
 --
 return M

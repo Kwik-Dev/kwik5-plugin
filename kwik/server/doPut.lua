@@ -9,7 +9,7 @@ local json = require("json")
 local yaml = require(parent..'yaml')
 local util = require(kwikGlobal.ROOT.."editor.util")
 local scripts = require(kwikGlobal.ROOT.."editor.scripts.commands")
--- local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+-- local nanostores = require("nanostores.index")
 local customManager = require(parent.."controller.customManager")
 local layerManager = require(parent.."controller.toolLayerManager")
 --

@@ -1,9 +1,10 @@
 local name = ...
-local parent,root, M = newModule(name)
-local actionTableListener = require(parent.."actionTableListener")
-local buttonContext = require(parent.."buttonContext")
--- local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
-local util = require(kwikGlobal.ROOT.."lib.util")
+local parent,                   root, M = newModule(name)
+local actionTableListener      = require(parent.."actionTableListener")
+local buttonContext            = require(parent.."buttonContext")
+--    local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
+local util                     = require(kwikGlobal.ROOT.."lib.util")
+local keyEventManager          = require(kwikGlobal.ROOT .. "editor.keyEventManager")
 --
 -- local actionbox = require(root.."parts.actionbox")
 -- local buttons = require(parent.."buttons")
@@ -16,10 +17,6 @@ M.groupName = "rootGroup"
 
 local option, newText = util.newTextFactory{anchorX=0}
 
-local function onKeyEvent(event)
-  return M:onKeyEvent(event)
-end
-
 --
 --  Selector will show action Table
 --
@@ -27,9 +24,14 @@ end
 local widget = require("widget")
 
 function M:setPosition()
-  -- self.x = self.rootGroup.selectAction.rect.contentBounds.xMax
-  self.x = display.contentCenterX - 480*0.95
-  self.y = 22 -- self.rootGroup.selectAction.y
+  local actionIcon = self.UI and self.UI.editor and self.UI.editor.actionIcon
+  if actionIcon then
+    self.x = actionIcon.x
+    self.y = actionIcon.y + 24
+  else
+    self.x = 54
+    self.y = 22
+  end
 
   -- self.x = self.rootGroup.selectAction.contentBounds.xMax
   -- self.y = self.rootGroup.selectAction.y
@@ -165,8 +167,9 @@ function M:create(UI)
         --   self:hide()
         -- end
         if fooValue.isActiveProp then
-          self.group.x = display.contentCenterX+120
-          self.group.y = display.contentCenterY-120
+          self.group.x, self.group.y = self.actionbox.x - 200, self.actionbox.y -20
+          -- self.group.x = display.contentWidth - 135
+          -- self.group.y = display.contentCenterY-100
 
         end
       end
@@ -180,14 +183,14 @@ function M:didShow(UI)
   if self.newButton then
     self.newButton.isVisible = true
   end
-  Runtime:addEventListener("key", onKeyEvent)
+  keyEventManager.register("actionTable", function(event) return M:onKeyEvent(event) end, 1)
 end
 --
 function M:didHide(UI)
   if self.newButton then
     self.newButton.isVisible = false
   end
-  Runtime:removeEventListener("key", onKeyEvent)
+  keyEventManager.unregister("actionTable")
 end
 
 function M:hide()

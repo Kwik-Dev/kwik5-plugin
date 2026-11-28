@@ -7,7 +7,7 @@ local App = require("Application")
 local Props = {
   name = "audio",
   commandClass = "audio",
-  anchorName = "selectAudio",
+  eventName = "selectAudio",
   model = {
       {name="save",   label="Save"},
       {name="cancel", label="Cancel"}}

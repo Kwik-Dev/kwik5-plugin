@@ -1,6 +1,7 @@
 local M = {}
 --
-local MultiTouch = require(kwikGlobal.ROOT.."extlib.dmc_multitouch")
+local MultiTouch = require("dmc_multitouch")
+local layerDrag  = require(kwikGlobal.ROOT.."components.kwik.layer_drag")
 --
 
 M.pinchHandler = function(event)
@@ -32,32 +33,40 @@ end
 function M:activate(UI)
   local obj = self.obj
   if obj == nil then return end
-  --- as same as drag except activate with rotate
+  --- as same as drag except activate with scale
   local options = {}
   if self.properties.constrainAngle then
-    options.constrainAngle=self.properties.constrainAngle
+    options.constrainAngle = self.properties.constrainAngle
   end
-  if self.properties.xStart then
-    options.xBounds ={ self.properties.xStart, self.properties.xEnd }
-  end
-  if self.properties.yStart then
-    options.yBounds ={ self.properties.yStart, self.properties.yEnd }
-  end
+  -- Build a normalised boundaries table from xStart/xEnd/yStart/yEnd and
+  -- delegate offset+bounds computation to the shared layer_drag helper.
+  local boundaries = {
+    xMin = self.properties.xStart, xMax = self.properties.xEnd,
+    yMin = self.properties.yStart, yMax = self.properties.yEnd,
+  }
+  layerDrag.applyBoundsOptions(options, boundaries)
   --
   if self.properties.move then
-    MultiTouch.activate( obj,  "move", {"single"})
+    MultiTouch.activate(obj, "move", "single", options)
   end
-  MultiTouch.activate( obj, "scale", "multi", {minScale = self.properties.scaleMin, maxScale = self.properties.scaleMax })
-  obj:addEventListener( MultiTouch.MULTITOUCH_EVENT,self.pinchHandler)
+  MultiTouch.activate(obj, "scale", "multi",
+      { minScale = self.properties.scaleMin, maxScale = self.properties.scaleMax })
+  obj:addEventListener(MultiTouch.MULTITOUCH_EVENT, self.pinchHandler)
+  --
+  self.debugRect = layerDrag.drawDebugBoundsRect(boundaries)
 end
 --
 function M:deactivate(UI)
   local obj = self.obj
-  obj:removeEventListener( MultiTouch.MULTITOUCH_EVENT,self.pinchHandler)
+  obj:removeEventListener(MultiTouch.MULTITOUCH_EVENT, self.pinchHandler)
   if self.properties.move then
-    MultiTouch.dactivate( obj,  "move", {"single"})
+    MultiTouch.deactivate(obj, "move", "single")
   end
-  MultiTouch.deactivate( obj, "rotate", "single")
+  MultiTouch.deactivate(obj, "scale", "multi")
+  if self.debugRect then
+    display.remove(self.debugRect)
+    self.debugRect = nil
+  end
 end
 --
 -- Helper function to calculate distance

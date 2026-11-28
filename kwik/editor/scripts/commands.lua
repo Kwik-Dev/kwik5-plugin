@@ -2,22 +2,70 @@ local M = {}
 
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require "extlib.lustache"
-local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
-local platform = system.getInfo("platformName")
+local lustache = require("lustache")
+--local formatter = require("formatter")
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 local util = require(kwikGlobal.ROOT.."editor.util")
-local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
 local currentScript
 local Solar2DPath = system.pathForFile("./", system.ResourceDirectory)
 
+-- Ensure the directory for a relative path in TemporaryDirectory exists.
+local function ensureTmpDir(relPath)
+  if not relPath then
+    return
+  end
+  local dir = util.getPath(relPath)
+  if not dir then
+    return
+  end
+  local parts = {}
+  for part in dir:gmatch("[^/\\]+") do
+    parts[#parts+1] = part
+  end
+  if #parts > 0 then
+    util.mkdir(unpack(parts))
+  end
+end
+
+-- Helper function to format paths for Windows and non-Windows systems
+local function formatPaths(root, ...)
+  local formattedPaths = {}
+
+  if isWindows then
+    root = '"'..root:gsub("/", "\\") .. '"'
+    for i, path in ipairs({...}) do
+      if path then
+        formattedPaths[i] = '"'..path:gsub("/", "\\").. '"'
+      else
+        formattedPaths[i] = nil
+      end
+    end
+  else
+    root = root:gsub(" ", "\\ ")
+    for i, path in ipairs({...}) do
+      if path then
+        formattedPaths[i] = path:gsub(" ", "\\ ")
+      else
+        formattedPaths[i] = nil
+      end
+    end
+  end
+
+  return root, unpack(formattedPaths)
+end
+
 local function saveScript(filename, model)
+  -- print("saveScript")
   local ext = "command"
-  if platform == "win32" then
+  if isWindows then
     ext = "bat"
   end
   --
   local path = system.pathForFile(kwikGlobal.PATH.."editor/scripts/" .. filename .. ext .. ".tmplt", system.ResourceDirectory)
+  -- print("", path)
   local file, errorString = io.open(path, "r")
   local cmd = filename .. ext -- create_book.command
   local cmdFile
@@ -28,9 +76,14 @@ local function saveScript(filename, model)
     local contents = file:read("*a")
     io.close(file)
     output = lustache:render(contents, model)
+    -- print(output)
     output = output:gsub("&#39;", '"')
     output = output:gsub("&#x2F;", "/")
+    -- for win
+    output = output:gsub("&quot;", '"')
+    output = output:gsub("&gt;", '>')
 
+    ensureTmpDir(cmd)
     local path = system.pathForFile(cmd, system.TemporaryDirectory)
     --print(path)
     local file, errorString = io.open(path, "w+")
@@ -41,7 +94,7 @@ local function saveScript(filename, model)
       file:write(output)
       io.close(file)
     end
-    if platform == "win32" then
+    if isWindows then
       cmdFile = '"' .. path:gsub("/", "\\") .. '"'
     else
       cmdFile = path:gsub(" ", "\\ ")
@@ -52,22 +105,36 @@ local function saveScript(filename, model)
 end
 
 local function executeScript(filename, model)
-  timer.performWithDelay( 500, function ()
+  local function runNow()
     local cmd, cmdFile = saveScript(filename, model)
-    if platform == "win32" then
-      -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.TemporaryDirectory))
-      os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
-      os.execute("cd " .. system.pathForFile("..\\", system.TemporaryDirectory) .. " & start cmd /k call " .. cmd)
+    if isWindows then
+      -- print(cmd)
+      -- print(cmdFile)
+      local command = 'call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
+      -- local command = 'start /min "" cmd /c /k call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
+      -- print(command)
+      os.execute(command)
+      -- os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
+      -- os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) .. '" && ./' .. cmd)
     else
-      print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
-      os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
+      -- print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
+      -- os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
       os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) ..'"'.. "; source " .. cmd)
     end
     return cmd
+  end
+
+  -- Unit tests need deterministic file side-effects before assertions run.
+  if kwikGlobal and kwikGlobal.unitTest then
+    return runNow()
+  end
+
+  timer.performWithDelay( 500, function ()
+      runNow()
   end )
 end
 
-function M.createBook(book, _dst, weight)
+function M.createBook(book, _dst)
   local root = _dst or Solar2DPath
   return executeScript("create_book_bg.", {dst = root, book = book})
   --
@@ -80,10 +147,11 @@ end
 function M.createPage(book, _index, _page, _root, _weight)
   local root = _root or Solar2DPath
   local dst = root .. "/App/" .. book .. "/index.lua"
-  local tmplt = kwikGlobal.PATH.."template/index.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/index.lua"
   local pages = {}
   local weight = _weight or 1 -- for book.index
   --
+  -- print("createPage", book, _index, _page, root)
   local scenes = require("App." .. book .. ".index")
   local index = #scenes
   if _page ~= nil and _index == nil then
@@ -113,6 +181,8 @@ function M.createPage(book, _index, _page, _root, _weight)
     print("Could not get attributes")
     pages[1] =  page
   end
+  --
+  -- print(tmplt)
   local newIndex = util.saveLua(tmplt, "App/" .. book .. "/index.lua", {pages = pages})
   -- page index
   util.mkdir("App", book, "components", page)
@@ -120,20 +190,15 @@ function M.createPage(book, _index, _page, _root, _weight)
   local updatedModel = util.createIndexModel(nil, nil, nil)
   updatedModel.components.layers[1] = {name = "bg"}
   local newPageIndex = util.renderIndex(book, page, updatedModel)
+  ensureTmpDir(newPageIndex)
   newPageIndex = system.pathForFile(newPageIndex, system.TemporaryDirectory)
 
-
-  if platform == "win32" then
-    newPageIndex = '"' .. newPageIndex:gsub("/", "\\") .. '"'
-    newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
-  else
-    newIndex = newIndex:gsub(" ", "\\ ")
-    newPageIndex = newPageIndex:gsub(" ", "\\ ")
-  end
-
+  local plugin_path = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory)
+  root, newPageIndex, newIndex, plugin_path = formatPaths(root, newPageIndex, newIndex, plugin_path)
+  --
   return executeScript(
     "create_page.",
-    {dst = root, book = book, page = page, newIndex = newIndex, newPageIndex = newPageIndex}
+    {dst = root, book = book, page = page, newIndex = newIndex, newPageIndex = newPageIndex, plugin=plugin_path, weight = weight}
   )
 end
 
@@ -144,7 +209,9 @@ function M.renamePage(book, page, oldName, newName, _dst)
   -- components/page1
 
   -- index.lua gsub
-  local newFile = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
+  local relNewFile = "App/"..book.."/index.lua"
+  ensureTmpDir(relNewFile)
+  local newFile = system.pathForFile(relNewFile, system.TemporaryDirectory)
   local path = system.pathForFile("App/" .. book .. "/index.lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
@@ -154,15 +221,17 @@ function M.renamePage(book, page, oldName, newName, _dst)
     file = nil
   end
 
-  -- print('"' .. page .. '"', '"' .. newName .. '"', contents)
-  contents = contents:gsub('"' .. page .. '"', '"' .. newName .. '"')
-
+  contents = contents:gsub("%f[%w]" .. page .. "%f[%W]", newName)
+  --contents = contents:gsub('"' .. page .. '"', '"' .. newName .. '"')
+  --print(contents)
   local nfile = io.open(newFile, "w+")
   if nfile then
     contents = nfile:write(contents)
     io.close(nfile)
     nfile = nil
   end
+
+  root, newFile = formatPaths(root, newFile)
 
   return executeScript("rename_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newFile})
 end
@@ -174,23 +243,30 @@ function M.copyPage(book, page, newName, _dst)
   -- components/page1
 
   -- index.lua gsub
-  local newIndex = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
+  local relNewIndex = "App/"..book.."/index.lua"
+  ensureTmpDir(relNewIndex)
+  local newIndex = system.pathForFile(relNewIndex, system.TemporaryDirectory)
   local scenes = require("App." .. book .. ".index")
+  local model = {}
   for i, v in next, scenes do
+    table.insert(model, v)
     if v == page then
-      table.insert(scenes, i-1,newName)
-      break
+      table.insert(model,newName)
     end
   end
-
-  local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
+  -- if copied to a different book
+  if #scenes == #model then
+    table.insert(model,newName)
+  end
+  --
+  local path = system.pathForFile(kwikGlobal.RESOUECES_PATH.."template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
-    if not file then
+  if not file then
     print("ERROR: " .. errorString)
   else
     local contents = file:read("*a")
     io.close(file)
-    output = lustache:render(contents, {page=scenes})
+    output = lustache:render(contents, {pages=model})
     output = output:gsub("&#39;", '"')
     output = output:gsub("&#x2F;", "/")
 
@@ -201,13 +277,18 @@ function M.copyPage(book, page, newName, _dst)
       nfile = nil
     end
   end
+
+  root, newIndex = formatPaths(root, newIndex)
+
   return executeScript("copy_page.", {dst = root, book = book, page = page, newName = newName, newIndex = newIndex})
 end
 
 function M.removePages(book, pages, _dst)
   local root = _dst or Solar2DPath
 
-  local newIndex = system.pathForFile("App/"..book.."/index.lua", system.TemporaryDirectory)
+  local relNewIndex = "App/"..book.."/index.lua"
+  ensureTmpDir(relNewIndex)
+  local newIndex = system.pathForFile(relNewIndex, system.TemporaryDirectory)
   local scenes = require("App." .. book .. ".index")
   local newScenes = {}
   for i, v in next, scenes do
@@ -225,7 +306,7 @@ function M.removePages(book, pages, _dst)
     end
   end
 
-  local path = system.pathForFile(kwikGlobal.PATH.."template/index.lua", system.ResourceDirectory)
+  local path = system.pathForFile(kwikGlobal.RESOUECES_PATH.."template/index.lua", system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
     if not file then
     print("ERROR: " .. errorString)
@@ -250,15 +331,12 @@ function M.removePages(book, pages, _dst)
     table.insert(files, "App/" .. book .. "/commands/"..page)
     table.insert(files, "App/" ..book.."/assets/images/"..page)
     table.insert(files, "App/" ..book.."/models/"..page)
+    table.insert(files, "App/" ..book.."/"..page..".lua")
   end
   --
   --
   local  root, commands = M.deleteFiles(files)
-  if platform == "win32" then
-    newIndex = '"' .. newIndex:gsub("/", "\\") .. '"'
-  else
-    newIndex = newIndex:gsub(" ", "\\ ")
-  end
+  newIndex = formatPaths(newIndex)
 
   --
   -- for undo
@@ -268,19 +346,15 @@ function M.removePages(book, pages, _dst)
     model[#model+1] = {file=file}
   end
   table.insert(model, {file = "App/"..book.."/index.lua"})
-  local cmd, cmdFile = saveScript("undo_lua.", {dst = _dst or Solar2DPath, files = model})
-  if platform == "win32" then
-    os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.ResourceDirectory))
-  else
-    os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.ResourceDirectory))
-  end
-
+  local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = model})
+  --
   return executeScript("delete_pages.", {dst = root, book = book, page = page, cmd = commands, newIndex = newIndex})
 
 end
 
 local function backupFiles(files, _dst)
   local root = _dst or Solar2DPath
+  -- print("backupFiles", #files)
   --
   -- cp (system.TemporaryDirectory)copy_lua.command ( system.ResourceDirectory)../copy_lua.command
   -- cd (system.ResourceDirectory)..; source copy_lua.command
@@ -293,10 +367,9 @@ local function backupFiles(files, _dst)
       --local dst = system.pathForFile(nil, system.ResourceDirectory )
       local dir = util.getPath(files[i])
       local dst = files[i]
-      local tmp
-      if platform == "win32" then
+      if isWindows then
         dst = '"' .. dst:gsub("/", "\\") .. '"'
-        entries[#entries + 1] = {file = tmp}
+        entries[#entries + 1] = {file = dst}
       else
         src = src:gsub(" ", "\\ ")
         dst = dst:gsub(" ", "\\ ")
@@ -307,14 +380,9 @@ local function backupFiles(files, _dst)
     end
   end
   if #entries > 0 then
+    root = formatPaths(root)
+    --
     local cmd, cmdFile = saveScript("undo_lua.", {dst = root, files = entries})
-    if platform == "win32" then
-      -- print("copy " .. cmdFile .. " " .. system.pathForFile("", system.ResourceDirectory))
-      os.execute("copy " .. cmdFile .. " " .. system.pathForFile("..\\", system.ResourceDirectory))
-    else
-      -- print("cd " .. system.pathForFile("../", system.ResourceDirectory) .. "; source " .. cmd)
-      os.execute("cp " .. cmdFile .. " " .. system.pathForFile("../", system.ResourceDirectory))
-    end
     ---
     executeScript("backup_lua.", {dst = root, files = entries})
   end
@@ -334,9 +402,18 @@ local function copyFiles(files, _dst)
     local dir = util.getPath(files[i])
     local dst = files[i]
     local tmp
-    if platform == "win32" then
-      tmp = "copy " .. src .. " " .. dst
-      tmp = '"' .. tmp:gsub("/", "\\") .. '"'
+    if isWindows then
+      local dirPath = dst:gsub("/", "\\")
+      local dirFolder = util.getPath(dirPath)
+
+      -- Create a single command that creates directory structure recursively
+      -- The /s option in md (mkdir) creates all intermediate directories if they don't exist
+      if dirFolder and dirFolder ~= "" then
+        commands[#commands + 1] = "if not exist \"" .. dirFolder .. "\" md \"" .. dirFolder .. "\" 2>nul"
+      end
+
+      tmp =  '"' .. src .. '"  "' .. dst..'"'
+      tmp = "copy " ..tmp:gsub("/", "\\")
       commands[#commands + 1] = tmp
     else
       src = src:gsub(" ", "\\ ")
@@ -349,12 +426,174 @@ local function copyFiles(files, _dst)
       commands[#commands + 1] = tmp
     end
   end
+  --
+  root = formatPaths(root)
   return root, commands
+end
+
+local function toBoolean(value, defaultValue)
+  if value == nil then
+    return defaultValue
+  end
+  if type(value) == "boolean" then
+    return value
+  end
+  local asString = tostring(value)
+  return asString == "true" or asString == "1"
+end
+
+local function toNumberOr(value, defaultValue)
+  local n = tonumber(value)
+  if n == nil then
+    return defaultValue
+  end
+  return n
+end
+
+local function toNilString(value)
+  if value == nil then
+    return "nil"
+  end
+  local asString = tostring(value)
+  if asString == "" then
+    return "nil"
+  end
+  return asString
+end
+
+local function loadLayerDefaults()
+  local path = kwikGlobal.RESOUCES.."template.components.pageX.layer.defaults.properties"
+  local ok, data = pcall(require, path)
+  if not ok then
+    print("Failed to load layer defaults", path)
+    return {}
+  end
+  return util.copyTable(data)
+end
+
+local function loadGroupDefaults()
+  local path = kwikGlobal.RESOUCES.."template.components.pageX.group.defaults.group"
+  local ok, data = pcall(require, path)
+  if not ok then
+    print("Failed to load group defaults", path)
+    return {}
+  end
+  return util.copyTable(data)
+end
+
+local function buildImageModel(page, layerName, imageEntry)
+  local defaults = loadLayerDefaults()
+  local props = defaults.properties or {}
+  local width = toNumberOr(imageEntry.width, toNumberOr(props.width, 100))
+  local height = toNumberOr(imageEntry.height, toNumberOr(props.height, 100))
+  local x = toNumberOr(imageEntry.x, toNumberOr(props.x, display.contentCenterX))
+  local y = toNumberOr(imageEntry.y, toNumberOr(props.y, display.contentCenterY))
+  local halfWidth = width / 2
+  local halfHeight = height / 2
+
+  local model = {
+    name = layerName,
+    parent = "",
+    page = page,
+    kind = props.kind or "image",
+    type = props.type or "png",
+    blendMode = props.blendMode or "normal",
+    opacity = toNumberOr(props.alpha, 1) * 100,
+    bounds = {
+      left = x - halfWidth,
+      right = x + halfWidth,
+      top = y - halfHeight,
+      bottom = y + halfHeight
+    },
+    scaleW = toNumberOr(imageEntry.scaleX, toNumberOr(props.xScale, 1)),
+    scaleH = toNumberOr(imageEntry.scaleY, toNumberOr(props.yScale, 1)),
+    rotation = toNumberOr(imageEntry.rotation, toNumberOr(props.rotation, 0)),
+    layerAsBg = toBoolean(props.layerAsBg, false),
+    kwk = toBoolean(props.isSharedAsset, false),
+    attachToEdge = props.attachToEdge or "",
+    randXStart = toNilString(props.randXStart),
+    randXEnd = toNilString(props.randXEnd),
+    randYStart = toNilString(props.randYStart),
+    randYEnd = toNilString(props.randYEnd),
+    infinity = {
+      enabled = false,
+      speed = 1,
+      distance = 0,
+      direction = "right"
+    },
+    contents = props.text or "",
+    font = props.font or "",
+    fontSize = toNumberOr(props.fontSize, 16),
+    alignment = props.align or "",
+    orientation = "",
+    imagePath = imageEntry.path,
+    originalPath = imageEntry.originalPath
+  }
+  return model
+end
+
+local function layerNameFromImage(imageEntry, fallback)
+  local path = imageEntry and (imageEntry.path or imageEntry.originalPath) or nil
+  local filename = path and path:match("([^/\\]+)$") or nil
+  if filename and filename:len() > 0 then
+    local base = filename:gsub("%.[^%.]+$", "")
+    if base:len() > 0 then
+      return base
+    end
+  end
+  if fallback and tostring(fallback):len() > 0 then
+    return tostring(fallback)
+  end
+  local id = imageEntry and imageEntry.id or nil
+  if id ~= nil then
+    return "layer_" .. tostring(id)
+  end
+  return "layer"
+end
+
+local function hasNamedEntry(entries, name)
+  for i = 1, #entries do
+    if entries[i] and entries[i].name == name then
+      return true
+    end
+  end
+  return false
+end
+
+local function getGroupModel(groupEntry, imagesById)
+  local defaults = loadGroupDefaults()
+  local properties = util.copyTable(defaults.properties or {})
+  properties.alpha = toNumberOr(properties.alpha, 1)
+  properties.xScale = toNumberOr(groupEntry and groupEntry.scaleX, toNumberOr(properties.xScale, 1))
+  properties.yScale = toNumberOr(groupEntry and groupEntry.scaleY, toNumberOr(properties.yScale, 1))
+  properties.rotation = toNumberOr(groupEntry and groupEntry.rotation, toNumberOr(properties.rotation, 0))
+  properties.x = groupEntry and groupEntry.x or properties.x
+  properties.y = groupEntry and groupEntry.y or properties.y
+  properties.isLuaTable = toBoolean(properties.isLuaTable, false)
+
+  local members = {}
+  local ids = groupEntry and groupEntry.imageIds or {}
+  for i = 1, #ids do
+    local memberName = imagesById and imagesById[ids[i]]
+    if memberName then
+      members[#members + 1] = memberName
+    end
+  end
+
+  local id = groupEntry and groupEntry.id or 1
+  local groupName = "group_" .. tostring(id)
+  return groupName, {
+    name = groupName,
+    members = members,
+    properties = properties,
+    type = "group",
+    layerProps = {name = groupName}
+  }
 end
 
 function M.createLayer(book, page, index, layer, _props)
   local files = {}
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
   local updatedModel = util.createIndexModel(scene.model)
   local entry = {}
   entry[layer] = {}
@@ -377,12 +616,93 @@ function M.createLayer(book, page, index, layer, _props)
   return executeScript("copy_lua.", {dst = root, cmd = commands})
 end
 
+function M.createLayerImage(book, page, index, layerName, imageEntry, _dst)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = util.createIndexModel(scene.model)
+  local resolvedLayerName = layerNameFromImage(imageEntry, layerName)
+  local entry = {name = resolvedLayerName}
+  local at = index or (#updatedModel.components.layers + 1)
+  table.insert(updatedModel.components.layers, at, entry)
+
+  local model = buildImageModel(page, resolvedLayerName, imageEntry or {})
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
+  files[#files + 1] = controller:render(book, page, resolvedLayerName, "layer", "image", model)
+  files[#files + 1] = controller:save(book, page, resolvedLayerName, nil, model)
+
+  local root, commands = copyFiles(files, _dst)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
+M.cresteLayerImage = M.createLayerImage
+
+function M.createGroup(book, page, index, groupEntry, imagesById, _dst)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = util.createIndexModel(scene.model)
+  local groupName, groupModel = getGroupModel(groupEntry, imagesById)
+  local at = index or (#updatedModel.components.groups + 1)
+
+  table.insert(updatedModel.components.groups, at, {name = groupName})
+
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
+  files[#files + 1] = controller:renderPage(book, page, "group", groupName, groupModel)
+  files[#files + 1] = controller:save(book, page, groupName, nil, groupModel)
+
+  local root, commands = copyFiles(files, _dst)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
+function M.createFromLayout(book, page, layout, _dst, _indexModel)
+  local files = {}
+  local scene = require("App." .. book .. "." .. page)
+  local updatedModel = _indexModel or util.createIndexModel(scene.model)
+  local controller = require(kwikGlobal.ROOT.."editor.controller.index")
+  local imagesById = {}
+
+  local images = (layout and layout.images) or {}
+  for i = 1, #images do
+    local imageEntry = images[i]
+    local resolvedLayerName = layerNameFromImage(imageEntry, nil)
+    if not hasNamedEntry(updatedModel.components.layers, resolvedLayerName) then
+      table.insert(updatedModel.components.layers, {name = resolvedLayerName})
+    end
+    imagesById[imageEntry.id] = resolvedLayerName
+
+    local model = buildImageModel(page, resolvedLayerName, imageEntry)
+    files[#files + 1] = controller:render(book, page, resolvedLayerName, "layer", "image", model)
+    files[#files + 1] = controller:save(book, page, resolvedLayerName, nil, model)
+  end
+
+  local groups = (layout and layout.groups) or {}
+  for i = 1, #groups do
+    local groupEntry = groups[i]
+    local groupName, groupModel = getGroupModel(groupEntry, imagesById)
+    if not hasNamedEntry(updatedModel.components.groups, groupName) then
+      table.insert(updatedModel.components.groups, {name = groupName})
+    end
+    files[#files + 1] = controller:renderPage(book, page, "group", groupName, groupModel)
+    files[#files + 1] = controller:save(book, page, groupName, nil, groupModel)
+  end
+
+  files[#files + 1] = controller:renderIndex(book, page, updatedModel)
+  files[#files + 1] = controller:saveIndex(book, page, nil, nil, updatedModel)
+
+  local root, commands = copyFiles(files, _dst)
+  return executeScript("copy_lua.", {dst = root, cmd = commands})
+end
+
 function M.createLayerWithClass(book, page, layer, class, _dst)
 end
 
 local function renameInIndex(book, page, oldName, newName, _dst)
-  local newFile = system.pathForFile("App/" ..book.. "/components/"..page.."/index.lua", system.TemporaryDirectory)
-  local path    = system.pathForFile("App/" ..book.. "/components/"..page.."/index.lua", system.ResourceDirectory)
+  local newFile = system.pathForFile("App/" ..book.. "/"..page..".lua", system.TemporaryDirectory)
+  local path    = system.pathForFile("App/" ..book.. "/"..page..".lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
   if file then
@@ -396,9 +716,9 @@ local function renameInIndex(book, page, oldName, newName, _dst)
   -- name in index.lua, use gsub
   --
   -- contents = contents:gsub('"' .. oldName .. '"', '"' .. newName .. '"')
-  contents = contents:gsub(oldName, newName)
+  contents = contents:gsub("%f[%w]"..oldName.."%f[%W]", newName)
   --
-  util.mkdir("App", book, "components", page)
+  util.mkdir("App", book)
 --
   local nfile = io.open(newFile, "w+")
   if nfile then
@@ -407,11 +727,7 @@ local function renameInIndex(book, page, oldName, newName, _dst)
     nfile = nil
   end
 
-  if platform == "win32" then
-    newFile = '"' .. newFile:gsub("/", "\\") .. '"'
-  else
-    newFile = newFile:gsub(" ", "\\ ")
-  end
+  newFile = formatPaths(newFile)
   return newFile
 end
 
@@ -422,20 +738,22 @@ function M.renameLayer(book, page, layer, newName, _dst)
   -- layer.lua and layer_xxx.lua
   --
   local classEntries = {}
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  local scene = require("App." .. book .. "." .. page)
   local model = util.selectFromIndexModel(scene.model, {layer})
-
+  -- print(json.encode(model))
   if model and model.value then
     for k, v in pairs(model.value) do
       -- print(k, v)
       if k == "class" then
         for i, class in next, v do
           classEntries[#classEntries+1] = class
-          -- print(class)
+          -- print("", class)
         end
       end
     end
   end
+
+  root = formatPaths(root)
 
   return executeScript(
     "rename_layer.",
@@ -450,6 +768,7 @@ function M.renameAudio(book, page, type, oldName, newName, _dst)
   if type =="audio/long" then
     subclass = "long"
   end
+  root = formatPaths(root)
   return executeScript(
     "rename_audio.",
     {dst = root, book = book, page = page, audio =oldName, newName = newName, newIndex = newFile, subclass = subclass}
@@ -459,15 +778,32 @@ end
 function M.renameGroup(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  -- collect any class entries referencing this group (same logic as renameLayer)
+  local classEntries = {}
+  local scene = require("App." .. book .. "." .. page)
+  local model = util.selectFromIndexModelForGroups(scene.model, {oldName})
+
+  if model and model.value then
+    for k, v in pairs(model.value) do
+      if k == "class" then
+        for i, class in next, v do
+          classEntries[#classEntries + 1] = class
+        end
+      end
+    end
+  end
+
+  root = formatPaths(root)
   return executeScript(
     "rename_group.",
-    {dst = root, book = book, page = page, group =oldName, newName = newName, newIndex = newFile}
+    {dst = root, book = book, page = page, group = oldName, newName = newName, newIndex = newFile, class = classEntries}
   )
 end
 
 function M.renameTimer(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  root = formatPaths(root)
   return executeScript(
     "rename_timer.",
     {dst = root, book = book, page = page, timer =oldName, newName = newName, newIndex = newFile}
@@ -477,6 +813,7 @@ end
 function M.renameJoint(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  root = formatPaths(root)
   return executeScript(
     "rename_joint.",
     {dst = root, book = book, page = page, joint =oldName, newName = newName, newIndex = newFile}
@@ -486,15 +823,18 @@ end
 function M.renameVarialble(book, page, oldName, newName, _dst)
   local root = _dst or Solar2DPath
   local newFile = renameInIndex(book, page, oldName, newName, _dst)
+  root = formatPaths(root)
   return executeScript(
     "rename_variable.",
     {dst = root, book = book, page = page, variable =oldName, newName = newName, newIndex = newFile}
   )
 end
 
-function M.renameBook(book, page, oldName, newName, _dst)
+function M.deleteBook(book, _dst)
   local root = _dst or Solar2DPath
-  local newFile = system.pathForFile("main.lua", system.TemporaryDirectory)
+  local relNewFile = "main.lua"
+  ensureTmpDir(relNewFile)
+  local newFile = system.pathForFile(relNewFile, system.TemporaryDirectory)
   local path    = system.pathForFile("main.lua", system.ResourceDirectory)
   local contents
   local file = io.open(path, "r")
@@ -516,7 +856,41 @@ function M.renameBook(book, page, oldName, newName, _dst)
     io.close(nfile)
     nfile = nil
   end
+  root, newFile = formatPaths(root, newFile)
+  return executeScript(
+    "delete_book.",
+    {dst = root, book = book}
+  )
+end
 
+
+function M.renameBook(book, page, oldName, newName, _dst)
+  local root = _dst or Solar2DPath
+  local relNewFile = "main.lua"
+  ensureTmpDir(relNewFile)
+  local newFile = system.pathForFile(relNewFile, system.TemporaryDirectory)
+  local path    = system.pathForFile("main.lua", system.ResourceDirectory)
+  local contents
+  local file = io.open(path, "r")
+  if file then
+    contents = file:read("*a")
+    io.close(file)
+    file = nil
+  end
+
+  -- print('"' .. oldName .. '"', '"' .. newName .. '"', contents)
+  --
+  -- name in index.lua, use gsub
+  --
+  contents = contents:gsub('"' .. oldName .. '"', '"' .. newName .. '"')
+  --
+  local nfile = io.open(newFile, "w+")
+  if nfile then
+    contents = nfile:write(contents)
+    io.close(nfile)
+    nfile = nil
+  end
+  root, newFile = formatPaths(root, newFile)
   return executeScript(
     "rename_book.",
     {dst = root, book = book, newName = newName, newMain = newFile}
@@ -639,20 +1013,21 @@ function M.publish(UI, args, controller, decoded)
   local updatedModel = args.updatedModel
   local layer = args.layer or UI.editor.currentLayer
   local class = args.class -- timer
+  local suffx = args.suffix
   --local actionbox = args.actionbox
   -- local name = args.name -- args.selected.timer
   --
   -- print(args.model)
-  local model  -- getModelFrom uses args.props.properties
+  local modelBase  -- getModelFrom uses args.props.properties
   if args.props.properties  and #args.props.properties > 0 then
-    model = getModelFrom(args)
+    modelBase = getModelFrom(args)
   else
-    model = args.model  or args.props
+    modelBase = args.model  or args.props
   end
   ---
-  -- local _dump = util.copyTable(model)
+  -- local _dump = util.copyTable(modelBase)
   -- print(json.encode(_dump))
-  print(json.prettify(model))
+  -- print(json.prettify(modelBase))
 
   local files = {}
   --
@@ -671,9 +1046,9 @@ function M.publish(UI, args, controller, decoded)
   if pageTools[class] then
     -- local classFolder = class
     -- save lua
-    files[#files + 1] = controller:renderPage(book, page, class, model.name, model)
+    files[#files + 1] = controller:renderPage(book, page, class, modelBase.name, modelBase)
     -- save json
-    files[#files + 1] = controller:save(book, page, class, model.name, model)
+    files[#files + 1] = controller:save(book, page, class, modelBase.name, modelBase)
   else
     --
     --  'shape' class will be avairable and expected here for creating a new layer if isNew
@@ -682,17 +1057,17 @@ function M.publish(UI, args, controller, decoded)
     local classFolder = args.class and UI.editor:getClassFolderName(args.class) or nil
     -- print(classFolder)
     -- save lua
-    -- print("@@@", model.name)
-    files[#files + 1] = controller:render(book, page, layer, classFolder, class, model)
+    -- print("@@@", modelBase.name)
+    files[#files + 1] = controller:render(book, page, layer, classFolder, class, modelBase, suffix)
     -- save json
-    files[#files + 1] = controller:save(book, page, layer, classFolder, decoded or model) -- decoded will be nil
+    files[#files + 1] = controller:save(book, page, layer, classFolder, decoded or modelBase, suffix) -- decoded will be nil
     -- save asset
     if classWithAssets[class] then
-      files[#files + 1] = controller:renderAssets(book, page, layer, classFolder, class, model)
+      files[#files + 1] = controller:renderAssets(book, page, layer, classFolder, class, modelBase)
     end
   end
     -- save the lastSelection
-  saveSelection(book, page, {{name = layer, class = class}})
+  saveSelection(book, page, {{name = layer, class = class, suffix=suffix}})
   -- publish
   backupFiles(files)
   --
@@ -716,87 +1091,119 @@ function M.publishForSelections(UI, args, controller, decoded)
   local files = {}
   local class = (args.class or "layer"):lower()
   local classFolder = UI.editor:getClassFolderName(class)
+  local suffix = args.suffix or ""
   -------------
   local book = args.book or UI.editor.currentBook
   local page = args.page or UI.page
   local layer = args.layer or UI.editor.currentLayer or args.props.properties.target
 
-  print("publishForSelections", book, page, layer, class)
+  -- print("publishForSelections", book, page, layer, class, suffix)
   -- print("", "classFolder="..classFolder)
 
   -- print(json.encode(args))
-  local model  -- getModelFrom uses args.props.properties
+  local models = {}, modelBase  -- getModelFrom uses args.props.properties
   if args.props.properties and #args.props.properties > 0 then
-    model = getModelFrom(args)
+    modelBase = getModelFrom(args)
   else
-    model = args.model  or args.props
+    modelBase = args.modelBase  or args.props
   end
   --
-  model.class = class
-  -- print("---model----", model)
-  -- for k, v in pairs(model) do print("", k, v) end
-  if model.properties then
-    for k, v in pairs(model.properties) do print("properties", k, v) end
-  end
-  if model.actions then
-    for k, v in pairs(model.actions) do print("actions", k, v) end
-  end
+  modelBase.class = class
+  -- print("---modelBase----", modelBase)
+  -- for k, v in pairs(modelBase) do print("", k, v) end
+  -- if modelBase.properties then
+  --   for k, v in pairs(modelBase.properties) do print("properties", k, v) end
+  -- end
+  -- if modelBase.actions then
+  --   for k, v in pairs(modelBase.actions) do print("actions", k, v) end
+  -- end
 
   ---------
-  --- Update components/pageX/index.lua model/pageX/index.json
-  local scene = require("App." .. book .. ".components." .. page .. ".index")
+  --- Update App/book/pageX.lua modelBase/pageX/index.json
+  local scene = require("App." .. book .. "." .. page)
   local updatedModel = scene.model
   -- print(json.encode(updatedModel))
   local selections = UI.editor.selections or {}
   if #selections == 0 and UI.editor.currentLayer:len() == 0 then
     -- cueentLayer is not set when user selecting an asset like particle, and use activeProp to set the target
     -- print(UI.editor.selections, UI.editor.currentLayer:len(), UI.editor.currentClass)
-    local target =  model.properties.target or model.properties._target
+    local target =  modelBase.properties.target or modelBase.properties._target
     if target == nil or target:len() == 0 then
        native.showAlert( "alert", "Please select a layer or _target for creating a component")
       return false
     else
-      selections =  {{text=target, class =UI.editor.currentClass, layer=target }}
+      selections =  {{text=target, class =UI.editor.currentClass, layer=target, suffix = UI.editor.currentSuffix }}
     end
   else
     -- selections = {{text=UI.editor.currentLayer, class =UI.editor.currentClass, layer=UI.editor.currentLayer }}
-    print(json.prettify(selections))
+    -- print(json.prettify(selections))
+
+    -- get propperteis from each selection, and overrite it with modelBase
+
+
   end
-  print("@@@@", layer)
+  -- print("@@@@", layer, #selections)
   for i, obj in next, selections do
     if obj.parentObj then
       -- class has been set, so the layer == "witch/en/button"
       layer = util.getLayerPath(obj)
-    else
+    elseif obj.layer or obj.name then
       layer = obj.layer or obj.name
     end
-    model.layer = layer
-    model.name = obj.layer or obj.name
-    print("@@@@", layer, model.layer)
-    local groupType =  model.properties and (model.properties._type or model.properties.type) or nil
-    updatedModel = util.updateIndexModel(updatedModel, model.layer, class, groupType)
+    modelBase.layer = layer
+    modelBase.name = obj.layer or obj.name
+    -- print("@@@@", layer, modelBase.layer)
+    local groupType =  modelBase.properties and (modelBase.properties._type or modelBase.properties.type) or nil
+    updatedModel = util.updateIndexModel(updatedModel, modelBase.layer, class, groupType)
     -- print(json.prettify(updatedModel))
 
+    if #selections > 1 then
+      -- modifying multiple selections of layer properties or class properties
+      local asset = nil
+      local isNew = false -- notice this!      --
+      models[i] = controller:loadLua(
+        UI.editor.currentBook,
+        UI.page,
+        layer,
+        class,
+        isNew,
+        UI.editor.currentType,
+        UI.editor.currentClassSuffix)
+      -- models[i].properties needs to be overwritten with modelBase.properties
+      if models[i] and modelBase.properties then
+        for k, v in pairs(modelBase.properties) do
+          if v ~= nil then
+            models[i].properties[k] = v
+          end
+        end
+      else
+        -- setting a class to selections
+        models[i] = modelBase
+      end
+    else
+      -- case of singale selection
+      models[i] = modelBase
+    end
     --- save json
     -----------
-    -- print(book, page, model.layer, classFolder, args.index)
-    if model.index then
-      decoded[model.index] = model
+    -- print(book, page, modelBase.layer, classFolder, args.index)
+    if modelBase.index then
+      decoded[modelBase.index] = models[i]
     else
-      decoded = model
+      decoded = models[i]
     end
-    -- decoded[model.index].properties = model.properties
-    -- decoded[model.index].actionName = model.actionName
-    -- decoded[model.index].name=model.name
+    -- decoded[models[i].index].properties = models[i].properties
+    -- decoded[models[i].index].actionName = models[i].actionName
+    -- decoded[models[i].index].name=models[i].name
     --
-    -- print(json.prettify(model))
+    -- print(json.prettify(models[i]))
     -- save lua
-    files[#files + 1] = controller:render(book, page, model.layer, classFolder, class, model)
+    files[#files + 1] = controller:render(book, page, models[i].layer, classFolder, class, models[i], suffix)
     -- save json
-    files[#files + 1] = controller:save(book, page, model.layer, classFolder, decoded)
+    files[#files + 1] = controller:save(book, page, models[i].layer, classFolder, decoded, suffix)
     -- save asset
     if classWithAssets[class] then
-      files[#files + 1] = controller:renderAssets(book, page, model.layer, classFolder, class, model)
+      files[#files + 1] = controller:renderAssets(book, page, models[i].layer, classFolder, class, models[i])
     end
   end
   ---
@@ -903,7 +1310,7 @@ function M.openEditorForLayer(book, page, layer, class, type)
       path = path .. "/components/" .. page .. "/layers/" .. layer .. "_" .. class .. ".lua"
     end
   elseif layer == "index" then
-    path = path .. "/components/" .. page .. "/index.lua"
+    path = path .. "/" .. page .. ".lua"
   else
     if type == "group" then
       path = path .. "/components/" .. page .. "/groups/" .. layer .. ".lua"
@@ -949,9 +1356,9 @@ local function deleteFiles(files, _dst)
     local dir = util.getPath(files[i])
     local dst = files[i]
     local tmp
-    if platform == "win32" then
-      tmp = "del " .. src .. " " .. dst
-      tmp = '"' .. tmp:gsub("/", "\\") .. '"'
+    if isWindows then
+      tmp =  src .. " " .. src..".bak"
+      tmp = "move " ..'"' .. tmp:gsub("/", "\\") .. '"'
       commands[#commands + 1] = tmp
     elseif src then
       src = src:gsub(" ", "\\ ")
@@ -965,15 +1372,25 @@ local function deleteFiles(files, _dst)
       commands[#commands + 1] = tmp
     end
   end
+
+  root = formatPaths(root)
   return root, commands
 end
 
-function M.executeCopyFiles(files, _dst)
+function M.executeCopyFiles(files, _dst, extraCommands)
   local dst, commands = copyFiles(files, _dst)
+  if extraCommands and #extraCommands > 0 then
+    for _, cmd in ipairs(extraCommands) do
+      commands[#commands + 1] = cmd
+    end
+  end
   executeScript("copy_lua.", {dst = dst, cmd = commands})
 end
 
-M.deleteFiles = deleteFiles
+function M.deleteFiles(files, _dst)
+  return deleteFiles(files, _dst)
+end
+
 M.copyFiles = copyFiles
 M.backupFiles = backupFiles
 M.saveSelection = saveSelection

@@ -4,8 +4,6 @@ local parent,  root, M = newModule(current)
 -- local root = parent:sub(1, parent:len() - 1):match("(.-)[^%.]+$")
 
 local json = require("json")
-local bt = require(parent .. "controller.BTree.btree")
-local tree = require(parent .. "controller.BTree.selectorsTree")
 local util = require(kwikGlobal.ROOT.."lib.util")
 local guides = require(parent .. "parts.guides")
 M.clipboard = require(kwikGlobal.ROOT.."editor.clipboard")
@@ -14,7 +12,7 @@ local pageTools = require(parent .. "model").pageTools
 local assetTool = require(parent .. "model").assetTool
 
 M.actionViews = require(parent .. "action.index").views
-local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+local nanostores = require("nanostores.index")
 local App = require(kwikGlobal.ROOT.."controller.Application")
 local mui = require("materialui.mui")
 
@@ -44,58 +42,23 @@ M.viewStore = {}
 -- editor is singleton
 --
 M.commands = {
-  {name = "selectApp", btree = nil},
-  {name = "selectBook", btree = "load book"},
-  {name = "selectPage", btree = "load page"},
-  {name = "selectLayer", btree = "load layer"},
-  {name = "selectPageIcons", btree = nil},
-  {name = "lockPage", btree = nil},
-  -- {name="selectAction", btree=""},
-  {name = "selectTool", btree = "editor component"},
-  -- {name="selectActionCommand", btree=""}
-  {name = "selectAudio", btree = "load audio"},
-  {name = "selectGroup", btree = "load group"},
-  {name = "selectTimer", btree = "load timer"},
-  {name = "selectVariable", btree = "load variable"},
-  {name = "selectJoint", btree = "load joint"}
-
+  {name = "selectApp"},
+  {name = "selectBook"},
+  {name = "selectPage"},
+  {name = "selectLayer"},
+  {name = "selectPageIcons"},
+  {name = "lockPage"},
+  -- {name="selectAction"},
+  {name = "selectTool"},
+  -- {name="selectActionCommand""}
+  {name = "selectAudio"},
+  {name = "selectGroup"},
+  {name = "selectTimer"},
+  {name = "selectVariable"},
+  {name = "selectJoint"}
   -- {name="selectVideo", btree="load video"},
 }
 
--- connects with BTree ----
-local BTMap = {}
-for i = 1, #M.commands do
-  if M.commands[i].btree then
-    BTMap[M.commands[i].btree] = {eventName = "editor.selector." .. M.commands[i].name, name = M.commands[i].name}
-  end
-end
--- BTree calls this when activating actionNode
-M.BThandler = function(name, status)
-  -- print(debug.traceback())
-
-  -- print("#BTHandler: dispathEvent")
-  --  print("", name,  bt.getFriendlyStatus( nil,status ))
-  local target = BTMap[name]
-  -- print("", target)
-  if target and M.UI then
-    --print("", target.eventName)
-    --local obj = M.UI.editor.rootGroup[target.name]
-    local params = {
-      name = target.eventName,
-      UI = M.UI -- beaware UI is belonged to a page
-      -- show = not obj.isVisible,
-    }
-    if tree.backboard then
-      for k, v in pairs(tree.backboard) do
-        -- print("", k, v)
-        params[k] = v
-      end
-    end
-    -- print("@@@", M.UI.scene.app.props.appName)
-    M.UI.scene.app:dispatchEvent(params)
-  end
-  return bt.SUCCESS
-end
 --
 -- See selects.lua selectorBase.new, store = "xxxTable"
 --
@@ -145,6 +108,7 @@ function M:initStores()
   self.bookStore = nanostores.createStore()
   self.pageStore = nanostores.createStore()
   self.layerStore = nanostores.createStore()
+  self.layerClassFilterStore = nanostores.createStore()
   self.layerJsonStore = nanostores.createStore()
   self.propsStore = nanostores.createStore()
   self.actionStore = nanostores.createStore()
@@ -182,12 +146,13 @@ function M:init(UI)
       parent = sceneGroup,
       text = UI.page,
       font = native.systemFont,
-      fontSize = 20,
+      fontSize = 12,
       align = "center",
       x = display.contentCenterX,
-      y = display.contentCenterY - 360/2,
+      y = 12
     }
     local pageText = display.newText(options)
+    pageText:setFillColor(0.2)
     self.rootGroup:insert(pageText)
   end
 
@@ -198,7 +163,7 @@ function M:init(UI)
     for i = 1, #self.commands do
       app.context:mapCommand(
         "editor.selector." .. self.commands[i].name,
-        "editor.controller.selector." .. self.commands[i].name
+        kwikGlobal.ROOT.."editor.controller.selector." .. self.commands[i].name
       )
     end
     app.editorContextInit = true
@@ -255,7 +220,7 @@ function M:init(UI)
 
   ------
   -- asset tool
-  print("@@@@@@@@@@",parent .. assetTool.id .. ".index")
+  -- print("@@@@@@@@@@",parent .. assetTool.id .. ".index")
   local mod = require(parent .. assetTool.id .. ".index")
   mod.name = mod.name or assetTool.id
   self.views[#self.views + 1] = mod
@@ -275,20 +240,16 @@ function M:init(UI)
   -- display.setDefault( "fillColor", 1, 0, 0 )
   -- display.setDefault( "background", 1, 1, 1, 0.01 )
   mui.init(nil, {parent = self.rootGroup, useSvg = true})
-
-  tree:init(self.BThandler)
-  tree:setConditionStatus("select book", bt.SUCCESS, true)
-  tree:tick()
-
   -- end
 end
 --
-function M:setCurrnetSelection(layer, class, _type)
+function M:setCurrnetSelection(layer, class, _type, suffix)
   -- print("##### setCurrentSelection", class)
   -- print(debug.traceback())
   self.currentLayer = layer or ""
   self.currentClass = class or ""
   self.currentType = _type
+  self.currentClassSuffix = suffix or ""
 end
 --
 function M:create(UI)
@@ -297,14 +258,13 @@ function M:create(UI)
   for i = 1, #self.views do
     self.views[i]:create(UI)
   end
-  guides:create(UI)
 end
 --
 function M:runTest(UI)
   timer.performWithDelay(
     500,
     function()
-      require("test.index").run {
+      require("Test.index").run {
         selectors = selectors,
         UI = UI,
         bookTable = bookTable,
@@ -337,6 +297,34 @@ function M:showPageView()
   selectors.projectPageSelector:onClick(true)
 end
 
+function M:resetGotoLastSelection()
+  -- print("resetGotoLastSelection")
+  local path = system.pathForFile("kwik.json", system.ApplicationSupportDirectory)
+  if path then
+    -- Check if file exists before attempting to remove
+    local file = io.open(path, "r")
+    if file then
+      file:close()
+      local result, reason = os.remove(path)
+      if result then
+        print("Last selection file removed successfully")
+      else
+        print("Failed to remove file:", reason)
+      end
+    else
+      print("Warning GotoLastSelection: File does not exist")
+    end
+  end
+end
+
+function M:setFocus()
+  local bookTable = require(kwikGlobal.ROOT.."editor.parts.bookTable")
+  local pageTable = require(kwikGlobal.ROOT.."editor.parts.pageTable")
+  -- print("setFocus", self.UI.book, self.UI.page)
+  bookTable:setFocus(self.UI.book)
+  pageTable:setFocus(self.UI.page)
+end
+
 function M:gotoLastSelection(_props)
   local UI = self.UI
   local props = {book = "book", page = "page1", selections = {layer = "cat", class = "linear"}}
@@ -365,13 +353,13 @@ function M:gotoLastSelection(_props)
     -- Read data from file
     local contents = file:read("*a")
     -- Output the file contents
-    print( "Contents of " .. path .. "\n" .. contents )
+    --print( "Contents of " .. path .. "\n" .. contents )
     -- Close the file handle
     io.close(file)
     props = json.decode(contents)
     -- check it
     if props.page == nil or not util.isDir(props.book .. "/components/" .. props.page) then
-      print("gotoLastSelection page is null", "App/" .. (props.book or "") .. "/components/" .. (props.page or ""))
+      --print("gotoLastSelection page is null", "App/" .. (props.book or "") .. "/components/" .. (props.page or ""))
       props.book = nil
     end
   end
@@ -477,9 +465,12 @@ function M:didShow(UI)
     end
   end
 
-  if kwikGlobal.gotoLastBook then
+  if kwikGlobal.gotoLastBook == true then  -- comes from props.gotoLastBook
     self:gotoLastSelection() -- self.lastSelection
-    kwikGlobal.gotoLastBook = false
+    kwikGlobal.gotoLastBook = nil
+  elseif kwikGlobal.gotoLastBook == false then -- comes from props.gotoLastBook
+    self:resetGotoLastSelection()
+    kwikGlobal.gotoLastBook = nil
   end
 
   if kwikGlobal.unitTest then
@@ -488,6 +479,8 @@ function M:didShow(UI)
   if kwikGlobal.httpServer then
     self:runServer(UI)
   end
+  --print(debug.traceback())
+  self:setFocus()
   -- UI.editor.rootGroup:dispatchEvent{name="labelStore",
   --   currentBook= UI.editor.currentBook,
   --   currentPage= UI.page,

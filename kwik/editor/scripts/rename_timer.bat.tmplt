@@ -1,0 +1,7 @@
+@echo off
+
+cd {{dst}}
+copy /Y {{newIndex}} App\{{book}}\
+move App\{{book}}\components\{{page}}\timers\{{timer}}.lua App\{{book}}\components\{{page}}\timers\{{newName}}.lua
+powershell -Command "$s = Get-Content -Raw 'App\{{book}}\\components\{{page}}\\timers\{{newName}}.lua'; $s = $s -replace '{{group}}','{{newName}}'; [System.IO.File]::WriteAllText('App\{{book}}\\components\{{page}}\\timers\{{newName}}.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
+exit

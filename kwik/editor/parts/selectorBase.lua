@@ -15,9 +15,6 @@ local muiData = require("materialui.mui-data")
 
 local widget = require("widget")
 
-local bt = require(root..'controller.BTree.btree')
-local tree = require(root.."controller.BTree.selectorsTree")
-
 local util = require(kwikGlobal.ROOT.."lib.util")
 
 local option, newText = util.newTextFactory{
@@ -64,19 +61,12 @@ function M:create(UI)
   local commandHandler = function(event)
     -- print( "editor.selector." .. event.command, self.UI.page)
     if not event.btree then
-      -- tree:setConditionStatus(event.btree, bt.SUCCESS)
-      --
-      -- entries of xxxTable
-      -- then BTree will activate an actio node.
-      --
-      -- print("", "no event.btree")
       UI.scene.app:dispatchEvent{
           name = "editor.selector." .. event.command,
           UI = self.UI, -- beaware UI is belonged to a page
           show = not event.isVisible
         }
     end
-
   end
 
   self.objs = {}

@@ -25,12 +25,16 @@ function M:didShow(UI)
   if props.enablePhysics then
     physics.start(true)
   end
+
+  -- self:group:toFront()
   --
   local handler = function(count)
     local obj
     -- for k,v in pairs(layerProps) do print(k, v) end
-    if props.enabledWind then
+    if props.enablePhsyics and props.enableWind then
       physics.setGravity(math.random(props.windSpeed * -1, props.windSpeed) / 10, props.gravityY)
+    else
+      physics.setGravity(props.gravityX, props.gravityY)
     end
     --
     if layerProps.shapedWith == "new_rectangle" then
@@ -107,7 +111,9 @@ function M:didShow(UI)
       local pweight = math.random(props.weightMin, props.weightMax)
       obj.linearDumping = pweight * obj.xScale
     end
+    obj:toFront()
     self.group:insert(obj)
+    self.group:toFront()
   end
   --
   local function copyHandler()
@@ -125,6 +131,7 @@ function M:didShow(UI)
         end
         self.timer1 = timer.performWithDelay(props.interval*1000, copyHandler, props.numOfCopies)
         self.maxCopies = count + props.numOfCopies
+        UI.timers[props.target.."_multiplier1"] = self.timer0
       end
     end
   end
@@ -132,7 +139,7 @@ function M:didShow(UI)
   if props.autoPlay then
     -- print("@@@@@@@@@", props.interval*1000,  props.numOfCopies)
     self.timer0 = timer.performWithDelay(props.interval*1000, copyHandler, props.numOfCopies)
-    UI.timers[#UI.timers + 1] = self.timer0
+    UI.timers[props.target.."_multiplier0"] = self.timer0
   end
   --
   self.objs = objs

@@ -36,7 +36,11 @@ local command = function (params)
         print("TODO popup error message")
         picker:destroy()
       end
+
+      UI.sceneGroup.y = UI.sceneGroup.y - 100 -- Adjust translation value as needed
+
     end
+    UI.sceneGroup.y = UI.sceneGroup.y + 100 -- Adjust translation value as needed
     picker:create(listener)
   else
     -- local path =system.pathForFile( "App/"..App.get().name.."/models/"..UI.page.."/commands/"..params.action..".json", system.ResourceDirectory)
@@ -47,6 +51,8 @@ local command = function (params)
       print( "Decode failed at "..tostring(pos)..": "..tostring(msg) )
       return
     end
+    decoded.isNew = false
+    decoded.isNew = false
 
     local textListener = function(event)
       if ( event.phase == "began" ) then

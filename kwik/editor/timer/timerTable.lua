@@ -2,7 +2,7 @@ local name = ...
 local parent,root = newModule(name)
 
 local props = require(root.."model").pageTools.timer
-props.anchorName = "selectTimer"
+props.eventName = "selectTimer"
 props.icons      = {"timers", "trash"}
 props.type       = "timers"
 

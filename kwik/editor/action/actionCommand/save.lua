@@ -25,13 +25,18 @@ local command = function (params)
   local action = {command=props.type.."."..(selected or ""), params = {}}
   for i=1, #props.properties do
     local entry = props.properties[i]
+    printKeys(entry)
     -- print(entry.name, entry.value)
     if entry.name == '_target' then
       action.params.target = entry.value
     elseif type(entry.value) == "number" then
       action.params[entry.name] = entry.value
-    elseif entry.value:len() > 0 then
+    elseif type(entry.value) == 'boolean' then
+      action.params[entry.name] = tostring(entry.value)
+    elseif type(entry.value)=='string' and entry.value:len() > 0 then
       action.params[entry.name] = entry.value:gsub('"',  "'")
+    else
+      action.params[entry.name] = 'nil'
     end
   end
   --
@@ -43,7 +48,7 @@ local command = function (params)
   local files = {}
 
   --
-  if props.isNew or (UI.currentAction and UI.currentAction.isNew) then
+  if props.isNew or (UI.editor.currentAction and UI.editor.currentAction.isNew) then
     actions[#actions + 1] = action
     local newAction = {
       name= nameText,

@@ -5,9 +5,10 @@ local M = {}
 local util = require(kwikGlobal.ROOT.."editor.util")
 --
 local json = require("json")
-local lustache = require "extlib.lustache"
+local lustache = require "lustache"
 local toolbar = require(root.."parts.toolbar")
 local yaml = require("server.yaml")
+local selectors = require(root .. "parts.selectors")
 
 
 function M:init(viewGroup)
@@ -47,14 +48,16 @@ function M:init(viewGroup)
     end
   end
 end
-  -------
+-------
 -- I/F
+--
+--  for properties, see editor/controller/properties/save.lua !!!!
 --
 function M:useClassEditorProps()
   -- print(debug.traceback())
-  -- print("editor.controller.useClassEditorProps", self.id)
+   print("editor.controller.useClassEditorProps", self.id)
   local props = { properties = {}}
-  if self.selectbox.selectedObj and self.selectbox.selectedText then
+  if self.selectbox and self.selectbox.selectedObj and self.selectbox.selectedText then
     props = {
       name = self.selectbox.selectedObj.text, -- UI.editor.currentLayer,
       class= self.selectbox.selectedText.text:lower(),
@@ -86,9 +89,12 @@ function M:useClassEditorProps()
     yScale     = "NIL",
     rotation   = "NIL",
     --,
-    layerAsBg     = "NIL",
-    isSharedAsset = "NIL",
+    layerAsBg     = "false",
+    isSharedAsset = "false",
+    imageWidth = "NIL",
+    imageHeight = "NIL",
   }
+  -- initialize
   for k, v in pairs(initProps) do
     props.properties[#props.properties+1] = {name = k, value = v}
   end
@@ -97,6 +103,8 @@ function M:useClassEditorProps()
     -- print("", properties[i].name, type(properties[i].value))
     if entry.name == "_target" then
       props.properties[#props.properties+1] = {name = "target", value = entry.value}
+    elseif entry.name == "_filename" then
+      props.properties[#props.properties+1] = {name = "filename", value = entry.value}
     elseif entry.name  == "color" then
         local nums = util.split(entry.value, ',')
         props.properties[#props.properties+1] = { name = "color", value = {r= tonumber(nums[1])/255, g=tonumber(nums[2])/255, b=tonumber(nums[3])/255, a=(tonumber(nums[4]) or 1)} }
@@ -106,6 +114,8 @@ function M:useClassEditorProps()
       props.properties[#props.properties+1] = {name = "height", value = entry.value}
     elseif entry.name == "_width" then
       props.properties[#props.properties+1] = {name = "width", value = entry.value}
+    elseif type(entry.value) == "boolean" then
+      props.properties[#props.properties+1] = {name = entry.name, value = tostring(entry.value)}
     else
       props.properties[#props.properties+1] = {name = entry.name, value = entry.value}
     end
@@ -130,6 +140,11 @@ function M:setValue(decoded, index, template)
     -- print(json.encode(decoded[index]))
     self.selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     self.classProps:setValue(decoded[index].properties)
+    --
+    -- classProps needs class for activeProp to identify it
+    --
+    self.classProps.class = self.class
+
     local props = {}
     local actions = decoded[index].actions
     if actions then
@@ -228,7 +243,7 @@ end
 function M:renderAssets(book, page, layer, classFolder, class, model)
   local UI = self.view.UI
   local dst = "App/"..book .."/assets/model.lua"
-  local tmplt =  kwikGlobal.PATH.."template/assets/model.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/assets/model.lua"
 
   util.mkdir("App", book, "assets")
   --
@@ -238,6 +253,18 @@ function M:renderAssets(book, page, layer, classFolder, class, model)
     UI.editor.assets = require(kwikGlobal.ROOT.."editor.asset.index").controller:updateAsset(book, page, layer, classFolder, class, model,  UI.editor.assets )
   end
   util.saveLua(tmplt, dst, UI.editor.assets )
+
+  -- Keep the App Support assets cache in sync so controller:read() fast-path
+  -- returns fresh link data even when asset folder mtimes have not changed.
+  local cachePath = system.pathForFile("kwik_assets_"..book..".json", system.ApplicationSupportDirectory)
+  if cachePath then
+    local file = io.open(cachePath, "w")
+    if file then
+      file:write(json.encode(UI.editor.assets))
+      file:close()
+    end
+  end
+
   return dst
 end
 
@@ -246,45 +273,59 @@ local Animations = table:mySet{"linear", "blink", "bounce", "pulse", "rotation",
 
 M.Shapes = Shapes
 
-function M:render(book, page, layer, classFolder, class, model)
-  print("render()", book, page, layer, classFolder, class, model.name)
+function M:render(book, page, layer, classFolder, class, model, suffix)
+  -- print("render()", book, page, layer, classFolder, class, model.name)
 
-  local tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
+  if class and Animations[class] then
+    classFolder = "animation"
+  end
+
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_"..class ..".lua"
   local dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
 
   if classFolder == "physics" then
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/"..class ..".lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/"..class ..".lua"
     if class == "joint" then
       dst = "App/"..book.."/components/"..page.."/joints/"..model.name ..".lua"
     end
+  elseif classFolder == "layer" and class == "image" then
+    tmplt = kwikGlobal.RESOUECES_PATH.."template/components/pageX/layer/layer_image.lua"
+    dst = "App/"..book.."/components/"..page.."/layers/"..layer..".lua"
   elseif Shapes[class] then
     dst = "App/"..book .."/components/"..page.."/layers/"..layer..".lua"
     --local dst = layer.."_"..class ..".lua"
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/"..class..".lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/"..class..".lua"
   elseif class then
     --local dst = layer.."_"..class ..".lua"
     if Animations[class] then
-      tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_animation.lua"
+      tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_animation.lua"
     end
     if model.type =="group" then
       if class:len() > 0 then
         dst =  "App/"..book.."/components/"..page.."/groups/"..layer.."_"..class ..".lua"
+        if suffix then
+          dst =  "App/"..book.."/components/"..page.."/groups/"..layer.."_"..class ..suffix..".lua"
+        end
       else
-        tmplt =  kwikGlobal.PATH.."template/components/pageX/group/group.lua"
+        tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/group/group.lua"
         dst =  "App/"..book.."/components/"..page.."/groups/"..layer..".lua"
       end
     else
       dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..".lua"
+      if suffix then
+        dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..suffix..".lua"
+      end
     end
   elseif (model.name and model.name:len()>0) and class then
-    print("## Warning: model.name is used in render")
-    if model.name ~= "nil" then
-      dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..(model.name) ..".lua"
+    print("## Warning: model.name is used in render, it is for class suffix like linear4copy ", model.name, class, suffix)
+    if model.name ~= "nil" and suffix then
+      dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..class ..suffix..".lua"
+      -- dst = "App/"..book.."/components/"..page.."/layers/"..layer.."_"..(model.name) ..".lua"
     end
   else
     dst = "App/"..book .."/components/"..page.."/layers/"..layer..".lua"
     --local dst = layer.."_"..class ..".lua"
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..classFolder.."/layer_text.lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..classFolder.."/layer_text.lua"
     -- if tool == "animation" then
     --   tmplt =  "template/components/pageX/animations/layer_animation.lua"
     -- end
@@ -307,20 +348,20 @@ function M:render(book, page, layer, classFolder, class, model)
 end
 
 function M:renderPage(book, page, class, name, model)
-  print("", book, page, class, name, #model.properties)
+  -- print("", book, page, class, name, #model.properties)
   local dst, tmplt
   if class=="page" then
     if name == "physics" then
       dst = "App/"..book.."/components/"..page.."/"..class.."/"..name ..".lua"
-      tmplt =  kwikGlobal.PATH.."template/components/pageX/"..class.."/"..name ..".lua"
+      tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..class.."/"..name ..".lua"
     else
       dst = "App/"..book.."/components/"..page.."/"..class.."/"..name ..".lua"
-      tmplt =  kwikGlobal.PATH.."template/components/pageX/"..class.."/"..class ..".lua"
+      tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..class.."/"..class ..".lua"
     end
     util.mkdir("App", book, "components", page, class)
   else
     dst = "App/"..book.."/components/"..page.."/"..class.."s/"..name ..".lua"
-    tmplt =  kwikGlobal.PATH.."template/components/pageX/"..class.."/"..class ..".lua"
+    tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/"..class.."/"..class ..".lua"
     util.mkdir("App", book, "components", page, class.."s")
   end
   util.saveLua(tmplt, dst, model)
@@ -356,48 +397,60 @@ function M:saveIndex(book, page, layer, class, model)
 end
 
 
-function M:read(book, page, layer,class, isNew)
+function M:_read(book, page, layer,class, isNew)
   self.page = page
   self.layer = layer
   self.isNew = isNew
   self.class = class
   local decoded,  pos, msg
   if isNew then
-    local path =kwikGlobal.ROOT.."template.components.pageX."..self.tool..".defaults."..class
+    local path =kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
     -- print(path)
     local data = require(path)
     -- for k, v in pairs(data) do
     --   print("@", k, v)
     -- end
     decoded = {data}
-  elseif layer then
-    local layerName = layer or "index"
-    --local path      = page .."/"..layerName.."_"..self.tool..".json"
-    local path      = system.pathForFile( "App/"..book.."/models/"..page .."/"..layerName.."_"..self.tool..".json", system.ResourceDirectory)
-
-    decoded,  pos, msg = json.decodeFile( path )
-    if not decoded then
-        print( "Decode failed at "..tostring(pos)..": "..tostring(msg) )
-    else
-        print( "File successfully decoded!" )
-    end
-  else
-    -- for audios, groups, timers, variables
-    -- util.decode()
-
+  end
+  --
+  if layer then
+    --local layerName = layer or "index"
+    -- local path      = system.pathForFile( "App/"..book.."/models/"..page .."/"..layerName.."_"..self.tool..".json", system.ResourceDirectory)
+    -- decoded,  pos, msg = json.decodeFile( path )
+    -- if not decoded then
+    --     print( "Decode failed at "..tostring(pos)..": "..tostring(msg) )
+    -- else
+    --     print( "File successfully decoded!" )
+    -- end
+    decoded.layerProps = require("App."..book..".components."..page ..".layers."..layerName)
   end
   return decoded
 end
 
-function M:loadLua(book, page, layer,class, isNew, _type)
+local function getModule (book, page, layer, _type)
+  local pathMod = "App."..book..".components."..page ..".layers."..layer
+  if _type == "group" then
+    pathMod = "App."..book..".components."..page ..".groups."..layer
+  end
+  --
+  -- print(pathMod)
+  local mod = require(pathMod:gsub("/", "."))
+  if not mod then
+    print("Error", pattMod)
+    return
+  end
+  return mod
+end
+
+function M:loadLua(book, page, layer,class, isNew, _type, suffix)
   self.page = page
   self.layer = layer
   self.isNew = isNew
   self.class = class
   local decoded,  pos, msg
   if isNew then
-    local path = kwikGlobal.ROOT.."template.components.pageX."..self.tool..".defaults."..class
-    print(path)
+    local path = kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
+    -- print(path)
     local data = require(path)
     decoded = {data}
     return decoded
@@ -405,23 +458,43 @@ function M:loadLua(book, page, layer,class, isNew, _type)
     local layerName = layer or "index"
     --local path      = page .."/"..layerName.."_"..self.tool..".json"
     local path      =  "App."..book..".components."..page ..".layers."..layerName.."_"..class
+    if suffix then
+      path      =  "App."..book..".components."..page ..".layers."..layerName.."_"..class..suffix
+    end
+    --
     if _type == "group" then
       path =  "App."..book..".components."..page ..".groups."..layerName.."_"..class
     end
-    local _path = path:gsub("/", ".")
-    -- print(_path)
-    package.loaded[_path] = nil
-    local mod = require(_path)
-    return {mod}
+    --
+    -- check the path exists in system.ResourceDirectory
+    local filePath = system.pathForFile( path:gsub("%.", "/")..".lua", system.ResourceDirectory)
+    local fhd = io.open( filePath )
+    -- Determine if file exists
+    if fhd then
+      -- print( "File exists" )
+      fhd:close()
+      local _path = path:gsub("/", ".")
+      -- print(_path)
+      package.loaded[_path] = nil
+      local mod_class = require(_path)
+      if Animations[class] then -- get layer.lua for layerProps
+        local mod      = getModule(book, page, layer, _type)
+        mod_class.layerProps = mod.layerProps
+      end
+      return {mod_class}
+    else
+      print( "File does not exist:", filePath )
+      return nil
+    end
   else
     -- for audios, groups, timers, variables
     -- util.decode()
-    return nil
   end
+  return nil
 end
 
 function M:mergeAsset(model, asset)
-   print(json.encode(asset))
+   --print(json.encode(asset))
    model.properties["file"] = asset.name
    model.properties["folder"] = asset.path
 
@@ -443,56 +516,53 @@ function M:updateAsset(text, asset)
   end
 end
 
-function M:load(book, page, layer, class, isNew, asset, _type)
-  --  print("#load", book, page, layer, class, isNew, asset, _type)
+function M:load(book, page, layer, class, isNew, asset, _type, suffix)
+  -- print("#load", book, page, layer, class, isNew, asset, _type, suffix)
   -- the values are used in useClassEdtiorProps()
   self.page = page
   self.layer = layer
   self.isNew = isNew
   self.class = class
+  self.suffix = suffix
   self.classProps.isNew = isNew
+  -- print("[TRACE][controller.load]", "tool", tostring(self.tool), "class", tostring(class), "layer", tostring(layer), "isNew", tostring(isNew), "assetName", asset and asset.name or "nil", "assetPath", asset and asset.path or "nil", "suffix", tostring(suffix))
 
   if isNew then
-    local decoded = self:read(book, page, layer, class, isNew)
+    -- local decoded = self:read(book, page, layer, class, isNew)
+    local path =kwikGlobal.RESOUCES.."template.components.pageX."..self.tool..".defaults."..class
+    local data = require(path)
+    local decoded = {data}
     self:reset()
     local model = decoded[1]
     --
     if asset then
       model = self:mergeAsset(decoded[1], asset)
     end
+    -- print("[TRACE][controller.load]", "afterMerge", "tool", tostring(self.tool), "class", tostring(class), "filename", model and model.properties and tostring(model.properties.filename) or "nil", "target", model and model.properties and tostring(model.properties.target) or "nil")
     --
+    -- printKeys(model.properties)
     if class == "scroll" then
-      local pathMod = "App."..book..".components."..page ..".layers."..layer
-      if _type == "group" then
-        pathMod = "App."..book..".components."..page ..".groups."..layer
-      end
-      local _decoded = require(pathMod:gsub("/", "."))
-      if not _decoded then
-        print("Error")
-        return
-      end
-      -- printKeys(model.properties)
-      -- printKeys(_decoded.layerProps)
-      model.properties.width = _decoded.layerProps.width
-      model.properties.height = _decoded.layerProps.height
+      local mod = getModule(book, page, layer, _type)
+      -- printKeys(mod.layerProps)
+      model.properties.width = mod.layerProps.width
+      model.properties.height = mod.layerProps.height
     elseif class =="text" then -- replacemnt
-      local pathMod = "App."..book..".components."..page ..".layers."..layer
-      local _decoded = require(pathMod:gsub("/", "."))
-      if not _decoded then
-        print("Error")
-        return
-      end
-      model.properties.contents = _decoded.layerProps.contents
+      local mod = getModule(book, page, layer, _type)
+      model.properties.contents = mod.layerProps.contents
+    elseif Animations[class] then
+      local mod = getModule(book, page, layer, _type)
+      if mod == nil then print("Error layer not found", layer) end
+      model.layerProps = mod.layerProps or {}
     end
     --
     -- this is for group animation
     if _type then
       model.properties.type = _type
     end
-    model.properties.target = layer
+    model.properties.target = layer or ""
     --
     self:setValue(model, nil, true)
-    print(json.encode(model))
+    -- print(json.encode(model))
     self:redraw()
   elseif layer then
     -- this comes from clicking layerTable.class
@@ -500,13 +570,17 @@ function M:load(book, page, layer, class, isNew, asset, _type)
     --local path      = page .."/"..layerName.."_"..self.tool..".json"
     -- print( "App/"..book.."/components/"..page .."/layers/"..layerName.."_"..self.class..".lua")
     local path      = system.pathForFile( "App/"..book.."/components/"..page .."/layers/"..layerName.."_"..self.class..".lua", system.ResourceDirectory)
+    if suffix then
+      path      = system.pathForFile( "App/"..book.."/components/"..page .."/layers/"..layerName.."_"..self.class..self.suffix..".lua", system.ResourceDirectory)
+    end
+
     if _type == "group" then
       path      = system.pathForFile( "App/"..book.."/components/"..page .."/groups/"..layerName.."_"..self.class..".lua", system.ResourceDirectory)
     end
     -- print("", path)
     if self.lastSelection ~= path then
       self.lastSelection   = path
-      local decoded = self:loadLua(book, page, layer, class, isNew, _type)
+      local decoded = self:loadLua(book, page, layer, class, isNew, _type, suffix)
       self:reset()
       self:setValue(decoded, 1)
       self:redraw()
@@ -530,13 +604,14 @@ function M:command()
     local book = params.book or UI.editor.currentBook
     local page  = params.page or UI.page
 
-    -- for k, v in pairs(params) do print(k, v) end
+    for k, v in pairs(params) do print(k, v) end
     if params.hide then
       -- print("@@@@@")
       self:hide()
       return
     end
     ---
+    -- print(params.icon)
     local asset = params.asset
     if params.isUpdatingAsset then
       -- print("@@@@@", asset.path, asset.name, #asset.links)
@@ -550,6 +625,10 @@ function M:command()
       end
     elseif params.isDelete then
       print("isDelete")
+    elseif params.isNew and params.icon == "addAudio-icon" then
+      selectors.componentSelector.iconHander()
+      selectors.assetsSelector:iconHander()
+      selectors.assetsSelector:onClick(true, "audios")
     elseif params.isNew and params.class == "joint" then
       -- print("new Joint")
       native.showAlert( "alert", "you can create a joint from physic tool")
@@ -576,11 +655,19 @@ function M:command()
       self.classProps.isNew = params.isNew
       self.classProps:create(UI)
       self.classProps:didShow(UI)
+      UI.editor.currentClass = params.class
+      UI.editor:setCurrnetSelection(UI.editor.currentLayer, params.class, UI.editor.currentType, params.suffix)
       self.classProps:show()
       self:show()
       --
       -- action
       if self.actionbox then
+        -- print(json.prettify(decoded.actions))
+        local actions = decoded.actions or {}
+        self.actionbox:destroy(UI)
+        self.actionbox:setValue{{name = "onComplete", value= actions.onComplete}}
+        -- self.actionbox:setValue(decoded.actions)
+        self.actionbox:create(UI)
         self.actionbox:show()
       end
       --
@@ -603,7 +690,7 @@ function M:command()
           self.picker:create()
           self.picker.obj.field.text = decoded.name
         else
-            print("Error picker not found")
+            print("Error picker not found for", params.class )
         end
       end
       --

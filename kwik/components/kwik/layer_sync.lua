@@ -27,7 +27,7 @@ local M = {
 }
 
 local App = require "Application"
-local syncSound = require(kwikGlobal.ROOT.."extlib.syncSound")
+local syncSound = require("syncSound")
 local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
 -- linefeed (RL)
@@ -47,15 +47,20 @@ function M:setHandler()
     --   file = rows[i].file, -- "{{file}}",
     --   newline = rows[i].newline, -- false/true,
     -- }
-
+    -- print(line.name, line.action)
     if line.action and line.action:len() > 0 then
-      lines[#lines+1] = {name=line.name,start = line.start*1000, out=line.out*1000,
-      file = line.file, dur = line.dur, trigger =
-        function(event)
-        -- for k,v in pairs(event) do print(k, v) end
-        -- print("", event.name, event.action)
-        self.UI:dispatchEvent({name=event.action, params=event})
-      end
+      lines[#lines+1] = {
+        name=line.name,
+        start = line.start*1000,
+        out=line.out*1000,
+        file = line.file,
+        dur = line.dur,
+        action = line.action,
+        trigger = function(event)
+          -- for k,v in pairs(event) do print(k, v) end
+          -- print("", event.name, event.action)
+          self.UI:dispatchEvent({name=event.action, params=event, UI = self.UI})
+        end
       }
     else
       lines[#lines+1] = {name=line.name,start = line.start*1000, out=line.out*1000,
@@ -66,28 +71,26 @@ function M:setHandler()
   return lines
 end
 
-function M:newIcon (UI)
-  local sceneGroup  = UI.sceneGroup
-
-  -- local x, y = App.getPosition(self.x + 15, self.y-30)
-  local x, y = self.x + 15, self.y-30
+function M:newTalkButton (x, y, color)
 
   -- x = display.contentCenterX
   -- y = display.contentCenterY
+  local imgDir = "lua_modules/kwiksher/resources/images/"
   local audioImage = "kAudio.png"
   local audioImageHi = "kAudio.png"
   local speakW, speakH = 60/4, 60/4
-  local obj =  display.newImageRect( App.getProps().imgDir.. audioImage, App.getProps().systemDir, speakW, speakH);
+  local obj =  display.newImageRect( imgDir.. audioImage, App.getProps().systemDir, speakW, speakH);
+  --local obj =  display.newCircle( x, y, speakW);
   obj.x = x
   obj.y = y
   obj.oriX = x
   obj.oriY = y
-  -- obj:scale(10,10)
-
+  obj.oriAlpha = 1
+  --obj:scale(10,10)
+  obj:setFillColor(color[1], color[2], color[3])
   --Not show if multilanguage?
   --speakerIcon.alpha = 0
-  sceneGroup:insert(obj)
-  self.speakerObj = obj
+  return obj
 end
 
 local function readLineTxt(folder, filename)
@@ -95,7 +98,9 @@ end
 
 --
 function M:init(UI)
-  print(self.audioProps.filename, UI.lang)
+  -- print(self.audioProps.filename, UI.lang)
+  UI.langClassDelegate = self.properties.langClassDelegate
+  -- print(self.properties.langClassDelegate == nil, self.properties.langClassDelegate == nil)
   if UI.langClassDelegate then
     --
     -- print(self.properties.target)
@@ -114,8 +119,9 @@ function M:init(UI)
     -- print(self.textProps.sentenceDir)
     ---
     local path = "App/" .. UI.book.."/assets/audios/"..filename
-    print("@@@", path)
-    print("@@@", sentenceDirPath)
+    -- print("@@@", path)
+    -- print("@@@", sentenceDirPath)
+    -- print("libUtil.readSyncText")
     self.line = libUtil.readSyncText(path,sentenceDirPath )
   end
 
@@ -123,7 +129,7 @@ function M:init(UI)
   --   self.line =self.language and  self.language[UI.lang]
   -- end
   --
-  self.value = self:setHandler(self.line)
+  self.value = self:setHandler(UI)
   --
 end
 
@@ -147,8 +153,8 @@ function M:create(UI)
 
   --
   -- print(path)
-  self.audioObj =  audio.loadStream(path , App.getProps().systemDir)
-  if self.audioObj == nil then
+  self.audioHandle =  audio.loadStream(path , App.getProps().systemDir)
+  if self.audioHandle == nil then
     print("Error autio not found", path)
     return
   end
@@ -160,26 +166,22 @@ function M:create(UI)
     print("Error", self.properties.target)
     return
   end
-  local x,y = target.x - target.width/2, target.y - target.height/2
+  target.isVisible = false
 
   -- need this?
   -- if self.speakerIcon then
   --   x = x + elpad*2
   -- end
 
-  if self.speakerIcon then
-    self:newIcon(UI)
-  end
+  ---
+  -- local x,y = target.contentBounds.xMin, target.contentBounds.yMin
 
-  local button =  UI.sceneGroup[self.properties.target]
-  if button == nil then
-    print("Error no object", self.properties.target)
-    return
+  local x,y = target.x - target.width/2, target.y - target.height/2
+  if self.properties.speakerIcon then
+    self.talkButton = self:newTalkButton(x, y, self.properties.speakerIconColor or {1, 0, 0})
+    sceneGroup:insert(self.talkButton)
+    --self.talkButton:toFront()
   end
-  button.x = x
-  button.y = y
-  button.isVisible = false
-
 
   local lang = ""
   if self.language then
@@ -191,14 +193,14 @@ function M:create(UI)
     font =  native.systemFont
   end
   --
-  self.talkButton, self.syncObj = syncSound.addSentence{
+  self.syncObj = syncSound.addSentence{
       x            = x,
       y            = y,
       padding      = self.textProps.padding,
-      sentence     = self.audioObj,
+      sentence     = self.audioHandle,
       volume       = self.audioProps.volume,
       line         = self.value,
-      button       = self.speakerObj or button,
+      button       = self.talkButton or button,
       font         = font,
       fontColor    = self.textProps.fontColor,
       fontSize     = self.textProps.fontSize,
@@ -208,10 +210,14 @@ function M:create(UI)
       readDir      = self.textProps.readDir,
       sentenceDir  = self.textProps.sentenceDir,
       channel      = self.audioProps.channel,
+      backgroundRectAlpha = self.properties.backgroundRectColor[4],
+      backgroundRectColor = self.properties.backgroundRectColor ,
       lang         = lang
   }
 
-
+  -- if self.properties.speakerIcon then
+  --   self.talkButton.alpha = 1
+  -- end
   sceneGroup:insert(self.syncObj)
   sceneGroup[self.layer] = self.syncObj
   --
@@ -222,24 +228,29 @@ end
 
 function M:play()
   syncSound.saySentence{
-    sentence= self.audioObj,
+    sentence= self.audioHandle,
     line=self.value,
-    button=self.talkButton }
+    button=self.talkButton,
+    filename = self.audioProps.filename }
 end
 --
 function M:didShow(UI)
   local sceneGroup  = UI.sceneGroup
   -- print("saySentence", self.properties.autoPlay, self.talkButton)
   if self.properties.autoPlay and self.talkButton then
-     local delay = tonumber(self.properties.delay) or 0
-      self.timerStash = timer.performWithDelay( delay,
-        function()
+    local delay = tonumber(self.properties.delay) or 0
+    self.timerStash = timer.performWithDelay( delay,
+    function()
           syncSound.saySentence{
-          sentence= self.audioObj,
+          sentence= self.audioHandle,
           line=self.value,
           button=self.talkButton }
       end)
-    end
+  end
+  --
+  if self.properties.speakerIcon then
+    self.talkButton.alpha = 1
+  end
   self.UI = UI
   if self.wordTouch and self.talkButton then
     syncSound.addEventListener(self.talkButton.words)
@@ -265,7 +276,46 @@ end
 function M:destroy()
 end
 
+function M:rewind()
+  audio.rewind(self.audioHandle)
+end
+--
+function M:pause()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.pause(audioChannel)
+end
+--
+function M:stop()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.rewind(self.audioHandle)
+  audio.stop(audioChannel)
+end
+--
+function M:resume()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.resume(audioChannel)
+end
+--
+function M:setVolume(vvol)
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  audio.setVolume(vvol, audioChannel)
+end
+
+function M:muteUnmute()
+  local audioChannel = syncSound.audioChannels[self.audioProps.filename]
+  local props = self.properties
+  if (audio.getVolume() == 0.0) then
+    audio.setVolume(props.volume, audioChannel)
+  else
+    audio.setVolume(0.0, audioChannel)
+  end
+end
+
+
 M.set = function(instance)
+  -- for i, v in next ,instance.line do
+  --   print(v.name, v.action)
+  -- end
 	return setmetatable(instance, {__index=M})
 end
 

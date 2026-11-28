@@ -15,8 +15,13 @@ function M:init(UI)
   self.models = require(kwikGlobal.ROOT.."editor.model").layerTools
 end
 --
+function M:setUI (UI)
+  self.UI = UI
+end
+--
 function M:create(UI)
   -- print("create", self.name)
+  self.UI = UI
 
   self.layerToolMap = {}
   self.toolMap = nil
@@ -32,10 +37,11 @@ function M:create(UI)
       for key, obj in pairs(self.toolMap) do
         if key == event.target.muiOptions.name then
           self.selection = key
+          -- print("@@@@@@@", UI.editor.currentLayer)
           UI.scene.app:dispatchEvent(
             {
               name = "editor.selector.selectTool",
-              UI = UI,
+              UI = self.UI,
               class = obj.class,
               -- toolbar = self,
               isNew = true
@@ -107,7 +113,7 @@ function M:create(UI)
         UI.scene.app:dispatchEvent(
           {
             name = "editor.classEditor." ..layerTool.command,
-            UI = UI,
+            UI = self.UI,
           }
         )
 

@@ -5,6 +5,8 @@ M.name = current
 M.width = 60
 M.model = {"New", "Select"}
 
+local keyEventManager = require("editor.keyEventManager")
+
 local isCancel = function(event)
   local ret = event.phase == "up" and event.keyName == 'escape'
   return ret or (system.getInfo("platform") == "android" and event.keyName == "back")
@@ -24,14 +26,28 @@ function M:create(UI)
   self.objs = {}
   self.group = group
 
-  local function tapHandler(target, event)
-    local props = {}
-    -- print(self.name)
-    transition.from(target, {time=500, xScale=2, yScale=2})
-    self.listener(target.eventName, self.target, self.class)
-    self:hide()
-      --
-    return true
+  local function touchHandler(target, event)
+    if event.phase == "began" then
+      display.getCurrentStage():setFocus(target)
+      target.isFocus = true
+      return true
+    end
+
+    if target.isFocus then
+      if event.phase == "ended" then
+        transition.from(target, {time=500, xScale=2, yScale=2})
+        self.listener(target.eventName, self.target, self.class)
+        self:hide()
+      end
+
+      if event.phase == "ended" or event.phase == "cancelled" then
+        display.getCurrentStage():setFocus(nil)
+        target.isFocus = false
+      end
+      return true
+    end
+
+    return false
   end
 
   local options = {
@@ -60,7 +76,7 @@ function M:create(UI)
     rect:setFillColor(0, 0, 0.8)
     obj.rect = rect
     --
-    obj.rect.tap = params.tapHandler
+    obj.rect.touch = params.touchHandler
     obj.rect.eventName = params.eventName
 
     obj.alignment = params.alignment
@@ -83,12 +99,12 @@ function M:create(UI)
       eventName = name:gsub("%s+",""),
       alignment = "left",
       objs = self.objs,
-      tapHandler = tapHandler
+      touchHandler = touchHandler
     }
   end
 
   for k, obj in pairs(self.objs) do
-    obj.rect:addEventListener("tap", obj.rect)
+    obj.rect:addEventListener("touch", obj.rect)
   end
   self:hide()
 end
@@ -105,7 +121,7 @@ function M:destroy()
   -- print("destroy")
   if self.objs then
     for k, obj in next, self.objs do
-      obj.rect:removeEventListener("tap", obj)
+      obj.rect:removeEventListener("touch", obj.rect)
       obj.rect:removeSelf()
       obj:removeSelf()
     end
@@ -128,24 +144,46 @@ end
 function M:showContextMenu(x,y, target, class)
   self.class = class
   -- print("showContextMenu target", target.text, class)
+  -- print("UI.currentClass", self.UI.editor.currentClass)
   self.target = target
   local indexX, indexY = 0,0
-  for k, key in next, self.model do
-    for k, obj in next, self.objs do
-      if key:gsub("%s+", "")  == obj.rect.eventName then
-        obj.isVisible = true
-        obj.rect.isVisible = obj.isVisible
-        obj.x = x --+ obj.width
-        obj.y = y + indexY * obj.rect.height + 10
-        indexY = indexY + 1
-        obj.rect.x = obj.x
-        obj.rect.y = obj.y
-        obj.rect.alpha = 0.5
-        -- print("key", key,obj.x, obj.y)
-        -- obj.rect:toFront()
-        -- obj:toFront()
-        obj.rect:addEventListener("mouse", self.mouseOver)
-        break
+  if self.UI.editor.currentClass == "timer" then
+     local key ="Select"
+      for k, obj in next, self.objs do
+        if key:gsub("%s+", "")  == obj.rect.eventName then
+          obj.isVisible = true
+          obj.rect.isVisible = obj.isVisible
+          obj.x = x -- + obj.width
+          obj.y = y + indexY * obj.rect.height + 10
+          indexY = indexY + 1
+          obj.rect.x = obj.x
+          obj.rect.y = obj.y
+          obj.rect.alpha = 0.5
+          -- print("key", key,obj.x, obj.y)
+          -- obj.rect:toFront()
+          -- obj:toFront()
+          obj.rect:addEventListener("mouse", self.mouseOver)
+          break
+        end
+      end
+  else
+    for k, key in next, self.model do
+      for k, obj in next, self.objs do
+        if key:gsub("%s+", "")  == obj.rect.eventName then
+          obj.isVisible = true
+          obj.rect.isVisible = obj.isVisible
+          obj.x = x -- + obj.width
+          obj.y = y + indexY * obj.rect.height + 10
+          indexY = indexY + 1
+          obj.rect.x = obj.x
+          obj.rect.y = obj.y
+          obj.rect.alpha = 0.5
+          -- print("key", key,obj.x, obj.y)
+          -- obj.rect:toFront()
+          -- obj:toFront()
+          obj.rect:addEventListener("mouse", self.mouseOver)
+          break
+        end
       end
     end
   end
@@ -176,7 +214,7 @@ function M:show()
     return false
   end
   self.group.isVisible = true
-  Runtime:addEventListener("key", self.onKeyEvent)
+  keyEventManager.register("buttonContext_" .. (self.name or "default"), self.onKeyEvent, 1)
 end
 
 function M:hide()
@@ -191,7 +229,7 @@ function M:hide()
     end
   end
   self.group.isVisible = false
-  Runtime:removeEventListener("key", self.onKeyEvent)
+  keyEventManager.unregister("buttonContext_" .. (self.name or "default"))
 end
 
 M.new = function(instance)

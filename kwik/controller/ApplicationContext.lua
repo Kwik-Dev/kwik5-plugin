@@ -16,7 +16,7 @@ end
 
 --print("",getParentPath(parent))
 
-local Context = require ("plugin.kwik.extlib.robotlegs.Context")
+local Context = require ("robotlegs.Context")
 local Class = {
   pathMod = "commands.common"
 }
@@ -40,8 +40,15 @@ function Class.new(app)
         --
         for i=1, #scenes do
             --print(scenes[i])
-            local scene = require(appDir.."components."..scenes[i]..".index")
-            -- print("context:init", appDir.."components."..scenes[i]..".index")
+            local pageName = scenes[i]
+            local scenePath = appDir..pageName
+            local legacyPath = appDir.."components."..pageName..".index"
+            local ok, scene = pcall(require, scenePath)
+            if not ok or scene == nil then
+              scenePath = legacyPath
+              scene = require(scenePath)
+            end
+            -- print("context:init", scenePath)
             scene:setProps(props)
             ---
             --- app is set to scene !
@@ -57,7 +64,7 @@ function Class.new(app)
             --print(appDir.."scenes."..model.page..".index", appDir.."mediators."..model.page.."Mediator")
             local mediatorName = appDir.."mediators."..model.page.."Mediator"
             package.loaded[mediatorName] = require( 'controller.mediator' ).new(appDir, scenes[i])
-            self:mapMediator(appDir.."components."..model.page..".index", mediatorName)
+            self:mapMediator(appDir..model.page, mediatorName)
             --
             for k, eventName in pairs(commands) do
               -- print("@@@@@", model.page.."."..eventName)
@@ -65,7 +72,8 @@ function Class.new(app)
             end
             --
             -- print("context:init", scenes[i], scene)
-            self.Router["components."..scenes[i]..".index"] = scene
+            self.Router[pageName] = scene
+            self.Router["components."..pageName..".index"] = scene
         end
         -- app init command
         self:mapCommand("app.droidHWKey", "commands.app.droidHWKey")

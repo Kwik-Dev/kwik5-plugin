@@ -8,7 +8,7 @@ local root = parent:sub(1, parent:len()-1):match("(.-)[^%.]+$")
 local app = require(kwikGlobal.ROOT.."controller.Application").get()
 
 -- local editor = require(kwikGlobal.ROOT.."editor.index")
--- --editor.lastSelection = { book="book", page=app.props.goPage}
+-- --editor.lastSelection = { book="book", page=app.props.gotoPage}
 
 
 -- local screen = require(parent.."screen")

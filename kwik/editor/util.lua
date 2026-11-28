@@ -1,9 +1,28 @@
 local M = {}
 local json = require("json")
 local lfs = require("lfs")
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
-local formatter = require(kwikGlobal.ROOT.."extlib.formatter")
+local lustache = require("lustache")
+local formatter = require("formatter")
+local editorModel = require(kwikGlobal.ROOT.."editor.model")
 local platform = system.getInfo("platformName")
+
+local classIconMetaCache = {}
+
+local function normalizeClassToken(classText)
+  if classText == nil then
+    return nil
+  end
+
+  local token = tostring(classText)
+  token = token:gsub("%d+$", "")
+  token = token:match("([^.]+)$") or token
+  token = token:gsub("^%s+", ""):gsub("%s+$", "")
+
+  if token == "" then
+    return nil
+  end
+  return token:lower()
+end
 
 function M.getPath(str)
   return str:match("(.*[/\\])")
@@ -395,9 +414,9 @@ function M.selectFromIndexModel(model, args)
           end
         end
       end
-      -- print("return nil")
-      return nil
     end
+    -- print("return nil")
+    return nil
   end
   --
   local out = processLayers(model.components.layers, args, 1)
@@ -405,6 +424,55 @@ function M.selectFromIndexModel(model, args)
   return out
 end
 
+function M.selectFromIndexModelForGroups(model, args)
+  -- same logic as selectFromIndexModel but operates on groups
+  local function processLayers(layers, target, level)
+    local nextTarget = target[level+1]
+    for i = 1, #layers do
+      local layer = layers[i]
+      local children = {}
+      for key, value in pairs(layer) do
+        if isTarget(target[level], layer) then
+          if nextTarget == nil then
+            return {type = "layer", file = key, value = value}
+          elseif layer.class and isClass(layer, nextTarget) then
+            return {type = "class", file = key .. "_" .. nextTarget}
+          else
+            if key == "class" then
+            elseif key == "event" then
+            else
+              if next(value) then
+                if value.class == nil then
+                  children[#children + 1] = value
+                else
+                  local field, child = next(value, nil)
+                  while field do
+                    if field ~= "class" then
+                      children[#children + 1] = child
+                    elseif layer.class == nil then
+                    end
+                    field, child = next(value, field)
+                  end
+                end
+              end
+
+              if #children > 0 then
+                local ret = processLayers(children, target, level + 1)
+                return {type = ret.type, file = target .. "/" .. ret.file}
+              end
+            end
+          end
+        end
+      end
+    end
+    return nil
+  end
+
+  local out = processLayers(model.components.groups, args, 1)
+  return out
+end
+
+-- local debug_cnt = 0
 -- https://stackoverflow.com/questions/640642/how-do-you-copy-a-lua-table-by-value
 function M.copyTable(tbl, convert)
   local new_tbl = {}
@@ -414,7 +482,9 @@ function M.copyTable(tbl, convert)
         key ~= "__index" and key ~= "_class" and key ~= "_tableListeners" and key ~= "_proxy" and
         key ~= "_functionListeners" and
         key ~= "selections" and
-        key ~= "rect"
+        key ~= "rect" and
+        key ~= "audioHandle" and
+        key ~= "UI"
       local value_type = type(value)
       local new_value
       if value_type == "function" then
@@ -425,7 +495,10 @@ function M.copyTable(tbl, convert)
         if value == NIL then
           new_value = ""
         else
-          new_value = M.copyTable(value, convert)
+          -- debug_cnt = debug_cnt + 1
+          -- if debug_cnt < 5 then
+            new_value = M.copyTable(value, convert)
+          -- end
         end
       elseif convert then
         new_value = tostring(value)
@@ -517,11 +590,29 @@ function M.getLayerPath(obj)
   end
 end
 
+-- Normalize a font value so "{{font}}" templates render valid Lua:
+-- empty or nil falls back to "native.systemFont".
+local function normalizeFont(val)
+  if val == nil or val == "" then
+    return "native.systemFont"
+  end
+  return val
+end
+
 function M.saveLua(tmplt, dst, _model, partial)
   -- print("local tmplt='" .. tmplt .. "'")
   -- print("local dst ='" .. dst .. "'")
   local model = M.copyTable(_model)
   -- print("local model = json.decode('".. json.encode(model).. "')" )
+
+  -- Normalize font values: templates use "{{font}}" so output is always a Lua
+  -- string literal. Only fix needed is empty/nil → "native.systemFont" fallback.
+  if model.font ~= nil then
+    model.font = normalizeFont(model.font)
+  end
+  if type(model.properties) == "table" and model.properties.font ~= nil then
+    model.properties.font = normalizeFont(model.properties.font)
+  end
 
   local path = system.pathForFile(tmplt, system.ResourceDirectory)
   local file, errorString = io.open(path, "r")
@@ -605,7 +696,7 @@ function M.decode(book, page, class, _name, options)
     if class == "joint" then
       path = "template.components.pageX.physics.defaults." .. class
     end
-    return require(kwikGlobal.ROOT..path)
+    return require(kwikGlobal.RESOUCES..path)
   elseif options.isDelete then
     print(class, "delete")
     return {}
@@ -623,7 +714,7 @@ function M.decodeJson(book, page, class, name, options)
   -- print("$$$$", options.isNew)
   if options.isNew then
     local path = "template.components.pageX." .. class .. ".defaults." .. class
-    return require(kwikGlobal.ROOT..path)
+    return require(kwikGlobal.RESOUCES..path)
   elseif options.isDelete then
     -- print(class, "delete")
     return {}
@@ -798,11 +889,11 @@ M.setSelection = function(self, obj)
 end
 
 function M.renderIndex(book, page, model)
-  local dst = "App/" .. book .. "/components/" .. page .. "/index.lua"
+  local dst = "App/" .. book .. "/" .. page .. ".lua"
   --local dst = "index.lua"
-  local tmplt = kwikGlobal.PATH.."template/components/pageX/index.lua"
+  local tmplt = kwikGlobal.RESOUECES_PATH.."template/pageX.lua"
 
-  M.mkdir("App", book, "components", page)
+  M.mkdir("App", book)
 
   local n = ""
   local function getRecursive(n)
@@ -954,15 +1045,18 @@ function M.split(str, sep)
   return out
 end
 
-function M.uniqueName(str, _sep)
-  local sep = _sep or "_"
-  local out = M.split(str, sep)
-  if #out == 1 then
-    return str..sep.."1"
+function M.uniqueName(str)
+  -- Zero-padded 2-digit counter appended directly (no separator).
+  -- e.g. "rect"            -> "rect01"
+  --      "rect01"          -> "rect02"
+  --      "rect09"          -> "rect10"
+  --      "fish_particles"  -> "fish_particles01"
+  --      "fish_particles01"-> "fish_particles02"
+  local base, num = str:match("^(.-)(%d+)$")
+  if base and num then
+    return base .. string.format("%02d", tonumber(num) + 1)
   else
-    local num = tonumber(out[#out]) + 1
-    out[#out] = tostring(num)
-    return table.concat(out, "_")
+    return str .. "01"
   end
 end
 
@@ -985,6 +1079,141 @@ end
 function M:createNamesMap(entries)
   for i, v in next, entries do
       self.namesMap[v] = {i, v}
+  end
+end
+
+function M.getClassSuffix(classText)
+  local className, suffix = string.match(classText, "([^%d]+)(%d.*)") -- Split at first digit
+  return className or classText,  suffix or "" -- Empty string if no suffix
+end
+
+function M.getClassIconMeta(classText)
+  local token = normalizeClassToken(classText)
+  if token == nil then
+    return nil
+  end
+
+  local cached = classIconMetaCache[token]
+  if cached ~= nil then
+    if cached == false then
+      return nil
+    end
+    return cached
+  end
+
+  local layerTools = editorModel and editorModel.layerTools or {}
+  for i = 1, #layerTools do
+    local section = layerTools[i]
+    local tools = section.tools or {}
+    for j = 1, #tools do
+      local tool = tools[j]
+      local toolName = (tool.name or ""):lower()
+      if toolName == token then
+        local meta = {
+          icon = tool.icon,
+          label = tool.name,
+          group = section.id
+        }
+        classIconMetaCache[token] = meta
+        return meta
+      end
+    end
+  end
+
+  classIconMetaCache[token] = false
+  return nil
+end
+
+function M.getActionContextMenuPosition(target, event)
+  local anchorX, anchorY = target:localToContent(0, 0)
+  local width = target.width or ((target.rect and target.rect.width) or 0)
+  local offsetX = (width * 0.5) + 20
+  local posX = anchorX + offsetX
+  local posY = event.y or anchorY
+  return posX, posY
+end
+
+local function getContextMenuSize(buttons)
+  local menuWidth, menuHeight = 140, 120
+  if buttons and buttons.objs then
+    local maxWidth, totalHeight = 0, 0
+    for _, obj in pairs(buttons.objs) do
+      if obj and obj.rect then
+        maxWidth = math.max(maxWidth, obj.rect.width or 0)
+        totalHeight = totalHeight + (obj.rect.height or 0)
+      end
+    end
+    if maxWidth > 0 then
+      menuWidth = maxWidth
+    end
+    if totalHeight > 0 then
+      menuHeight = totalHeight
+    end
+  end
+  return menuWidth, menuHeight
+end
+
+function M.getLayerContextMenuPosition(target, event, buttons)
+  local menuWidth, menuHeight = getContextMenuSize(buttons)
+  local bounds = (target.rect and target.rect.contentBounds) or target.contentBounds
+  local tableBounds = (target.parent and target.parent.contentBounds) or bounds
+  local gap = 12
+
+  local originX = display.safeScreenOriginX or display.screenOriginX or 0
+  local originY = display.safeScreenOriginY or display.screenOriginY or 0
+  local safeWidth = display.safeActualContentWidth or display.actualContentWidth or display.contentWidth or 320
+  local safeHeight = display.safeActualContentHeight or display.actualContentHeight or display.contentHeight or 480
+  local minX = originX + (menuWidth * 0.5) + 4
+  local maxX = originX + safeWidth - (menuWidth * 0.5) - 4
+  local minY = originY + 4
+  local maxY = originY + safeHeight - 4
+
+  local rightX = (tableBounds.xMax or bounds.xMax) + gap + (menuWidth * 0.5)
+  local leftX = (tableBounds.xMin or bounds.xMin) - gap - (menuWidth * 0.5)
+  local posX = rightX
+  if posX > maxX then
+    posX = leftX
+  end
+  if posX < minX then
+    posX = minX
+  elseif posX > maxX then
+    posX = maxX
+  end
+
+  local posY = (event and event.y) or (bounds and bounds.yMin) or (display.contentCenterY or 0)
+  local topY = posY + 10
+  local bottomY = topY + menuHeight
+  if bottomY > maxY then
+    posY = posY - (bottomY - maxY)
+  end
+  if posY < minY then
+    posY = minY
+  end
+
+  return posX, posY
+end
+
+function M.readLua(path)
+  local _path = system.pathForFile(path, system.ResourceDirectory)
+  local file, errorString = io.open(_path, "r")
+  if not file then
+    print("ERROR:" .. errorString)
+    return nil
+  else
+    local contents = file:read("*a")
+    io.close(file)
+    return contents
+  end
+end
+
+function M.writeLua(path, contents)
+  local _path = system.pathForFile(path, system.TemporaryDirectory)
+  local file, errorString = io.open(_path, "w+")
+  if not file then
+    print("ERROR:" .. errorString)
+  else
+    file:write(contents)
+    io.close(file)
   end
 end
 

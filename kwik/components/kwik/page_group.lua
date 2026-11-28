@@ -87,6 +87,9 @@ function M:create(UI)
     group.oriY = group.y
 
     groupPos(group)
+    --
+    self.layerProps = {mX = group.x, mY= group.y}
+    --
     sceneGroup:insert(group)
     sceneGroup[self.name] = group
     -- print("@@@@", self.name)

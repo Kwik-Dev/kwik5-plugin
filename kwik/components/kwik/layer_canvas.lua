@@ -15,8 +15,10 @@ function M:setCanvas(obj)
   self.brushAlpha = 1
   self.lineTable = {}
   self.undone = {}
-
-  self.obj:setFillColor(unpack(self.properties.color))
+  self.obj.enableFillColor = false
+  if type(self.properties.canvasColor) == "table" then
+    self.obj:setFillColor(unpack(self.properties.canvasColor))
+  end
   -- sceneGroup:insert( self)
 end
 --
@@ -124,6 +126,7 @@ function M:didShow(UI)
   local obj = self.obj
   --
   if obj == nil or UI.book == nil then return end
+  --
   obj:addEventListener(
     "touch",
     function(event)
@@ -147,17 +150,26 @@ function M:didShow(UI)
       obj_asf.oldAlpha = a
       --
       -- why?
-      display.remove(obj)
+      -- display.remove(obj)
       sceneGroup:insert(obj_asf)
-      sceneGroup:insert(obj)
+      -- sceneGroup:insert(obj)
       if self.properties.outline then
-        obj = display.newImageRect(app.imgDir .. self.imagePath, app.systemDir, w, h)
-        obj.x = x
-        obj.y = y
-        obj.alpha = a
-        obj.oldAlpha = a
+        -- obj = display.newImageRect(UI.props.imgDir .. self.imagePath, app.systemDir, w, h)
+        -- obj.x = x
+        -- obj.y = y
+        -- obj.alpha = a
+        -- obj.oldAlpha = a
+        -- sceneGroup[self.name] = obj
+        sceneGroup:remove(obj)
         sceneGroup:insert(obj)
-        sceneGroup[self.name] = obj
+
+        -- obj:addEventListener(
+        --   "touch",
+        --   function(event)
+        --     self:newLine(event)
+        --   end
+        -- )
+        -- self.obj = obj
       end
     end
   end
@@ -187,6 +199,7 @@ function M:destroy(UI)
     local myCaptureImage = display.captureBounds(self.obj.contentBounds)
     myCaptureImage.x = display.contentWidth * 0.5
     myCaptureImage.y = display.contentHeight * 0.5
+    -- print("kwik", "destroy capture",  UI.book .. "_canvas_" .. UI.page .. ".jpg")
     display.save(myCaptureImage, UI.book .. "_canvas_" .. UI.page .. ".jpg", system.TemporaryDirectory)
     myCaptureImage:removeSelf()
     myCaptureImage = nil

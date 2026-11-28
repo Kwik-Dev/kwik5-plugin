@@ -3,7 +3,7 @@ local parent,  root, M = newModule(name)
 local util = require(kwikGlobal.ROOT.."editor.util")
 --
 local json = require("json")
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
+local lustache = require("lustache")
 local actionTable = require(kwikGlobal.ROOT.."editor.action.actionTable")
 local picker = require(kwikGlobal.ROOT.."editor.picker.name")
 
@@ -31,7 +31,7 @@ M.commandGroupHandler = function(event)
     for k,v in pairs(M.commandMap) do print(k, v) end
   end
 
-  if obj.model.commandClass then
+  if obj and obj.model.commandClass then
     UI.scene.app:dispatchEvent {
       name = "editor.action.selectActionCommand",
       UI = UI,
@@ -159,7 +159,7 @@ end
 function M:render(book, page, command, actions)
   local dst = "App/"..book.."/commands/"..page .."/"..command..".lua"
   --local dst = layer.."_"..class ..".lua"
-  local tmplt =  kwikGlobal.PATH.."template/commands/pageX/actionX.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/commands/pageX/actionX.lua"
   util.mkdir("App", book, "commands", page)
   -- util.saveLua(tmplt, dst, {actions = {
   --   {animation = {play = {target="layerOne", sec=1}}},

@@ -7,6 +7,7 @@ book={{book}}
 newIndex={{newIndex}}
 newPageIndex={{newPageIndex}}
 page={{page}}
+plugin={{plugin}}
 
 cd $dst/App/$book
 cp "$newIndex" .
@@ -25,8 +26,7 @@ mkdir components/$page/variables
 mkdir components/$page/joints
 mkdir models/$page
 
-cd components/$page
-cp "$newPageIndex" .
-cp $SCRIPT_DIR/$dst/template/components/pageX/layer/bg.lua layers/bg.lua
-cd $SCRIPT_DIR/$dst
+cp "$newPageIndex" "$dst/App/$book/$page.lua"
+cp $plugin/template/components/pageX/layer/bg.lua components/$page/layers/bg.lua
+cd $dst
 exit

@@ -1,17 +1,19 @@
 local name = ...
 local parent,     root, M = newModule(name)
 local propsTable = require(parent .. "propsTable")
-local bt         = require(kwikGlobal.ROOT .. "editor.controller.BTree.btree")
-local tree       = require(kwikGlobal.ROOT .. "editor.controller.BTree.selectorsTree")
-local btNodeName = "select component"
 local muiIcon    = require(kwikGlobal.ROOT.."components.mui.icon").new()
 
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local contextButtons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local util = require(kwikGlobal.ROOT.."lib.util")
+local keyEventManager = require("editor.keyEventManager")
 
 local classProps = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local debugName = "_groupTable"
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 M.x       = 100
 M.y       = 66 -- 44
@@ -46,9 +48,11 @@ local function onKeyEvent(self, event)
   -- for k, v in pairs(event) do print(k, v) end
   self.altDown = false
   self.controlDown = false
+  -- Set altDown to true if both Ctrl and Shift are pressed
+
   if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-    -- print("baseTable", self.name, message)
-    self.altDown = true
+   -- print("baseTable", self.name, message)
+  self.altDown = true
   elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
     self.controlDown = true
   elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
@@ -58,6 +62,7 @@ local function onKeyEvent(self, event)
 end
 --
 function M:isAltDown()
+  -- print(self.name, "altDown", self.altDown)
     return self.altDown
 end
 --
@@ -80,27 +85,6 @@ function M:init(UI, marginX, marginY)
   self.marginY = marginY or self.marginY
 end
 
-function M:tick(e)
-  -- print("listener")
-  -- print("", e.isActive, e.wasActive, e.status  )
-  if self.selection == nil then
-    return
-  end
-  local rect = self.selection.rect
-  if e.isActive then
-    if e.status == bt.RUNNING then
-      rect:setFillColor(0, 0, 1)
-    elseif e.status == bt.SUCCESS then
-      rect:setFillColor(0, 1, 0)
-    else
-      rect:setFillColor(1, 0.5, 0)
-    end
-  else
-    print("not active")
-    rect:setFillColor(0.8)
-  end
-end
-
 function M:setIndent( x, y)
   self.marginX = x or 74
   self.marginY = y or 20
@@ -114,19 +98,9 @@ end
 function M:initScene(UI)
   self.rootGroup = UI.editor.rootGroup
   self.group = display.newGroup()
-  --
-  if self.tick then
-    self.group.tick = function(e)
-      self:tick(e)
-    end
-    self.group:addEventListener("tick", self.group)
-  end
-  --
-  local btNodes = tree.tree.conditions.items[btNodeName]
-  btNodes[1].viewObj = self.group
-  --
   option.y = self.y
   self.option = option
+  self.UI = UI
 end
 
 --
@@ -137,7 +111,7 @@ function M:commandHandler(eventObj, event)
   if event.phase == "began" or event.phase == "moved" then
     return
   end
-  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass}
+  local fromActive = { selections = {}, layer = UI.editor.currentLayer, class = UI.editor.currentClass, suffix = UI.editor.currentClassSuffix}
   -- print("fromActive", fromActive.layer, fromActive.class)
 
   if UI.editor.selections then
@@ -164,17 +138,17 @@ function M:commandHandler(eventObj, event)
     if layerTableCommands.showLayerProps(self, target) then
       -- print("TODO show  props", self.id, target.class)
       -- print(target[self.id])
-      tree.backboard = {
+
+      UI:dispatchEvent {
+        name = "editor.selector."..self.selectorName,
+        UI = UI,
         show = true,
         class = target.class
       }
+
       -- for instance, obj.animation = "animA", obj.group = "grouA"
       --  see obj[self.id] = name in render
       --
-      tree.backboard[self.id] = target[self.id],
-      tree:setConditionStatus("select component", bt.SUCCESS, true)
-      tree:setActionStatus("load "..self.id, bt.RUNNING, true)
-      tree:setConditionStatus("select "..self.id, bt.SUCCESS)
     end
   elseif self.controlDown then -- mutli selections
     layerTableCommands.multiSelections(self, target)
@@ -193,14 +167,20 @@ function M:commandHandler(eventObj, event)
       -- target.isSelected = true
       if target.variable then
         -- print(target.variable)
+        -- print("fromActive.class:", fromActive.class)
 
-        if fromActive.class == "button" then -- this means button > onTap > acton > editVar or if, elseif
+        if fromActive.class == "button"
+          or (fromActive.class == "" and self.isActiveProp) -- from new/edit action
+        then -- this means button > onTap > acton > editVar or if, elseif
           local actionCommandPropsTable = require(kwikGlobal.ROOT.."editor.action.actionCommandPropsTable")
            if actionCommandPropsTable:setActiveProp(target.variable) then  -- setActiveProps(layer, class) class is set nil here
             self:hide()
-            UI.editor.currentClass = fromActive.class
-            UI.editor.currentLayer = fromActive.layer
-            UI.editor.selections = fromActive.selections
+            if fromActive.class then
+              UI.editor.currentClass = fromActive.class
+              UI.editor.currentLayer = fromActive.layer
+              UI.editor.currentLayerSuffix = fromActive.suffix
+              UI.editor.selections = fromActive.selections
+            end
             -- print("@@@@", UI.editor.currentLayer, UI.editor.currentClass)
           end
         else
@@ -209,6 +189,7 @@ function M:commandHandler(eventObj, event)
             self:hide()
             UI.editor.currentClass = fromActive.class
             UI.editor.currentLayer = fromActive.layer
+            UI.editor.currentLayerSuffix = fromActive.suffix
             UI.editor.selections = fromActive.selections
             -- print("@@@@", UI.editor.currentLayer, UI.editor.currentClass)
           end
@@ -217,6 +198,7 @@ function M:commandHandler(eventObj, event)
         if target.name then
           -- print("### currentClass ##")
           UI.editor.currentClass = target.name
+          UI.editor.currentClassSuffix = target.suffix
         end
       end
       -- printKeys(target)
@@ -228,7 +210,7 @@ function M:commandHandler(eventObj, event)
 end
 -- icons
 function M:createIcons (_marginX, _marginY)
-  -- print("@@@@@@@@@ createIcons", self.anchorName, self.marginX, _marginY)
+  -- print("@@@@@@@@@ createIcons", self.eventName, self.marginX, _marginY)
   local marginX = _marginX or self.marginX
   local marginY = _marginY or 0
   self:setPosition()
@@ -262,22 +244,29 @@ function M:createIcons (_marginX, _marginY)
         --   class = self.UI.editor.currentClass or self.id
         -- end
 
-        if self.anchorName then
+        local subclass = ""
+        if self.selections and self.selections[1] then
+          subclass = self.selections[1].subclass
+        end
+
+        if self.eventName then
           if name == "trash-icon" then
             -- print("@@@@", class)
             self.UI.scene.app:dispatchEvent {
               name = "editor.classEditor.delete",
               UI = self.UI,
               class = class,
+              subclass = subclass,
               icon = name,
               isNew = (name ~= "trash-icon" and name ~="Properties-icon"),
               isDelete = (name == "trash-icon")
             }
           else
             self.UI.scene.app:dispatchEvent {
-              name = "editor.selector."..self.anchorName,
+              name = "editor.selector."..self.eventName,
               UI = self.UI,
               class = class,
+              subclass = subclass,
               icon = name,
               isNew = (name ~= "trash-icon" and name ~="Properties-icon"),
               isDelete = (name == "trash-icon")
@@ -285,11 +274,12 @@ function M:createIcons (_marginX, _marginY)
           end
         else -- use icon.eventMap
           print("use icon.eventMap",name)
-          local eventName = self.eventMap[name:gsub("-icon", "")] or self.anchorName
+          local eventName = self.eventMap[name:gsub("-icon", "")] or self.eventName
           self.UI.scene.app:dispatchEvent {
             name = "editor.selector."..eventName,
             UI = self.UI,
             class = class,
+            subclass = subclass,
             icon = name,
             isNew = (name ~= "trash-icon" and name ~="Properties-icon"),
             isDelete = (name == "trash-icon")
@@ -351,6 +341,7 @@ function M:create(UI)
           self.selection.rect:setStrokeColor(0,1,0)
           self.selection.rect.strokeWidth = 1
         end
+        return true
       end
       obj:addEventListener("touch", obj)
       obj:addEventListener("mouse", function(event)
@@ -405,6 +396,7 @@ function M:create(UI)
       else
         self:hide()
       end
+      self.isActiveProp = fooValue.isActiveProp
     end
   )
 end
@@ -413,13 +405,13 @@ function M:didShow(UI)
   self.UI = UI
   -- print(self.name, "didShow")
   self.keyListener = function(event) onKeyEvent(self, event)end
-  Runtime:addEventListener("key", self.keyListener)
+  keyEventManager.register("baseTable_" .. (self.name or "default"), self.keyListener, 1)
 end
 
 --
 function M:didHide(UI)
   -- print(self.name, "didHide")
-  Runtime:removeEventListener("key", self.keyListener)
+  keyEventManager.unregister("baseTable_" .. (self.name or "default"))
 end
 
 function M:show()
@@ -436,6 +428,9 @@ function M:show()
       self.objs[i].rect.isVisible = true
       self.objs[i].rect:toFront()
       self.objs[i]:toFront()
+      if self.objs[i].toggleButton then
+        self.objs[i].toggleButton.isVisible = true
+      end
     end
   end
   if self.iconObjs then
@@ -457,6 +452,9 @@ function M:hide()
       -- print(self.objs[i].text)
       self.objs[i].isVisible = false
       self.objs[i].rect.isVisible = false
+      if self.objs[i].toggleButton then
+        self.objs[i].toggleButton.isVisible = false
+      end
     end
   end
 
@@ -479,6 +477,9 @@ function M:destroy()
   end
   if self.objs then
     for i = 1, #self.objs do
+      if self.objs[i].toggleButton then
+        self.objs[i].toggleButton:removeSelf()
+      end
       if self.objs[i].rect  and self.objs[i].rect.removeSelf then
         self.objs[i].rect:removeSelf()
       end
@@ -530,6 +531,23 @@ function M:clean()
   -- print(debug.traceback())
 end
 
+function M:setFocus(name)
+  self.focusTarget = name
+  local done = false
+  if self.objs then
+    for i = 1, #self.objs do
+      local obj = self.objs[i]
+      obj.rect:setFillColor(0.8)
+      --print(name, obj.name)
+      if obj.text == name then
+        obj.rect:setFillColor(0, 1, 0)
+        done = true
+      end
+    end
+  end
+  -- print(self.name, name, done)
+end
+
 M.new = function(instance)
   if instance.name == debugName then
     print("new")
@@ -548,7 +566,7 @@ M.new = function(instance)
   instance.objs = {}
   instance.iconObjs = {}
 
-  return setmetatable(instance, {__index=M}), bt, tree
+  return setmetatable(instance, {__index=M})
 end
 --
 return M

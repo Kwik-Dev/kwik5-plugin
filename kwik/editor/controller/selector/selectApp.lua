@@ -1,7 +1,9 @@
 local AC = require("commands.kwik.actionCommand")
 --
 local tfd = require("plugin.tinyfiledialogs")
-local isWindows = system.getInfo("platform") == "win32"
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or 
+								 archInfo == "IA64" or archInfo == "ARM"                 
 local userHomeDocumentsPath = isWindows and "%HOMEPATH%\\Documents\\" or os.getenv("HOME")
 local lfs = require( "lfs" )
 local util = require(kwikGlobal.ROOT.."lib.util")
@@ -29,8 +31,8 @@ local command = function (params)
 
 	--
 
-	--local appFolder = "C:\\Users\\ymmtny\\Documents\\GitHub\\kwik5\\sandbox\\Ps\\react-uxp-styles\\Project\\Solar2D\\src\\App"
-  -- "/Users/ymmtny/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/src/App"
+	--local appFolder = "<PATH_TO_HOME>\\Documents\\GitHub\\kwik5\\sandbox\\Ps\\react-uxp-styles\\Project\\Solar2D\\src\\App"
+  -- "<PATH_TO_HOME>/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/src/App"
 	local appFolder = params.appFolder or system.pathForFile( "App", system.ResourceDirectory )
   -- print("", appFolder)
 

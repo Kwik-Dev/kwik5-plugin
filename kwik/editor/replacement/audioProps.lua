@@ -18,7 +18,7 @@ function M:setActiveProp(value)
   local name =self.activeProp or ""
   for i,v in next, self.objs or {} do
     if v.text == name then
-      v.field.text = value
+      v.field.text = "sync/"..value
       print("###", self.activeProp, value, #self.objs, self)
       return
     end

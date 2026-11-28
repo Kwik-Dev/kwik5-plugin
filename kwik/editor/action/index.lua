@@ -22,7 +22,7 @@ local muiIcon = require(kwikGlobal.ROOT.."components.mui.icon").new()
 local mui     = require("materialui.mui")
 local muiData = require("materialui.mui-data")
 
-local models         = require(kwikGlobal.ROOT.."template.commands.model").menu
+local models         = require(kwikGlobal.RESOUCES.."template.commands.model").menu
 local controller     = require(parent.."controller.index")
 local commandView    = require(parent.."commandView")
 local actionCommandTable = require(parent.."actionCommandTable")
@@ -32,20 +32,13 @@ local toolbar        = require(root .."parts.toolbar")
 local selectors      = require(root.."parts.selectors")
 local picker = require(kwikGlobal.ROOT.."editor.picker.name")
 -- --
-local bt = require(kwikGlobal.ROOT..'editor.controller.BTree.btree')
-local tree = require(kwikGlobal.ROOT.."editor.controller.BTree.selectorsTree")
-
 
 selectbox.name = "actionName"
 selectbox.create = function(UI) end -- see createSelectbox below
 
 ---[[
-
-
 function M:init(UI)
 end
-
-
 
 M.commandMap = {}
   -- local acton = {"command":"audio.play", "params":{
@@ -60,30 +53,12 @@ M.commandMap = {}
   --   "trigger" : "eventTwo"
   -- }}
 
-
-
 function M.iconHander()
   local self = M
   self.isVisible = not self.isVisible
   local UI = self.UI
     if self.isVisible then
-
-      tree:setConditionStatus("select layer", bt.FAILED, false)
-      -- tree:setActionStatus("load layer", bt.RUNNING, true)
-      -- tree:setConditionStatus("select props", bt.FAILED)
-
       selectors.componentSelector:onClick(self.isVisible, "actionTable")
-
-      --UI.editor.actionStore:set(UI.scene.model.commands)
-
-      -- self.UI.scene.app:dispatchEvent(
-      --   {
-      --     name = "editor.action.selectAction",
-      --     UI = self.UI,
-      --   }
-      -- )
-
-
       self:show()
     else
       UI.editor.actionStore:set{value = {}}
@@ -91,11 +66,9 @@ function M.iconHander()
     end
 end
 
-
-
-
 local buttons            = require(kwikGlobal.ROOT.."editor.action.buttons")
 local partsButtons       = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local audioButtons       = require(kwikGlobal.ROOT.."editor.audio.buttons")
 local classProps         = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local classPropsPhysics  = require(kwikGlobal.ROOT.."editor.physics.classProps")
 local actionTable = require(kwikGlobal.ROOT.."editor.action.actionTable")
@@ -127,6 +100,8 @@ function M:showActionTable(actionbox, isNew)
       for i, v in next, self.otherButtons do
         v:hide()
       end
+    elseif self.UI.editor.currentClass == "audio" then
+      audioButtons:hide()
     else
       partsButtons:hide()
     end
@@ -243,8 +218,11 @@ function M:commandViewHandler(name, selectLayer)
     commandView.activeEntry = name
   end
   local group = self.UI.editor.rootGroup
-  group.commandView:removeSelf()
-  commandView:createCommandview()
+  if group.commandView then
+    group.commandView:removeSelf()
+    group.commandView = nil
+    commandView:createCommandview()
+  end
 end
 -----------------------------------------
 function M:show(editor)
@@ -266,6 +244,15 @@ function M:hideCommandPropsTable()
   UI.editor.viewStore.actionCommandPropsTable:hide()
   UI.editor.viewStore.actionCommandButtons.lastVisible = false
   UI.editor.viewStore.actionCommandButtons:hide()
+
+  local layerTable = require(kwikGlobal.ROOT.."editor.parts.layerTable")
+  if layerTable and layerTable.hide then
+    layerTable:hide()
+  end
+  local selectLayerFilter = require(kwikGlobal.ROOT.."editor.parts.selectLayerFilter")
+  if selectLayerFilter and selectLayerFilter.hide then
+    selectLayerFilter:hide()
+  end
 
 end
 --

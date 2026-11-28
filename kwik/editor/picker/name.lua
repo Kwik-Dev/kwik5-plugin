@@ -1,4 +1,4 @@
-M = {}
+local M = {}
 
 local util = require(kwikGlobal.ROOT.."lib.util")
 local option, newText = util.newTextFactory {
@@ -63,13 +63,13 @@ function M:create(callback, message)
   self.obj = {}
   --
   option.x = self.x
-  option.y = self.y
+  option.y = self.y + 20
   option.text = "Input Name"
   -- for k,v in pairs(option) do print(k ,v ) end
   local obj = newText(option)
-  obj:setFillColor(1)
+  obj:setFillColor(0.2)
 
-  option.y = option.y + 20
+  option.y = option.y
   option.text = nil
   local field = util.newTextField(option)
   field.align = "center"
@@ -86,12 +86,13 @@ function M:getValue()
   return self.lastValue
 end
 
+-- for unit test
 function M:continue(value)
-  self.obj.field.text = value
-  self.lastValue = value
-  self.callback(value)
-  self:destroy()
-  self.isOn = false
+    self.obj.field.text = value
+    self.lastValue = value
+    self.callback(value)
+    --self:destroy()
+    self.isOn = false
 end
 
 function M:hide()

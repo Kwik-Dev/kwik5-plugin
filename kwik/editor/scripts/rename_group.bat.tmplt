@@ -1,0 +1,12 @@
+@echo off
+
+cd {{dst}}
+copy /Y {{newIndex}} App\{{book}}\
+move App\{{book}}\components\{{page}}\groups\{{group}}.lua App\{{book}}\components\{{page}}\groups\{{newName}}.lua
+powershell -Command "$s = Get-Content -Raw 'App\{{book}}\components\{{page}}\groups\{{newName}}.lua'; $s = $s -replace '{{group}}','{{newName}}'; [System.IO.File]::WriteAllText('App\{{book}}\components\{{page}}\groups\{{newName}}.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
+{{#class}}
+move App\{{book}}\components\{{page}}\groups\{{group}}_{{.}}.lua App\{{book}}\components\{{page}}\groups\{{newName}}_{{.}}.lua
+powershell -Command "$s = Get-Content -Raw 'App\{{book}}\components\{{page}}\groups\{{newName}}_{{.}}.lua'; $s = $s -replace '{{group}}','{{newName}}'; [System.IO.File]::WriteAllText('App\{{book}}\components\{{page}}\groups\{{newName}}_{{.}}.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
+{{/class}}
+exit
+

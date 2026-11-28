@@ -8,7 +8,7 @@ local App = require("Application")
 local Props = {
   name = "timer",
   commandClass = "timer",
-  anchorName = "selectTimer",
+  eventName = "selectTimer",
   model = {
       {name="save",   label="Save"},
       {name="cancel", label="Cancel"}}

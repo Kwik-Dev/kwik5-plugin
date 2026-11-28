@@ -1,0 +1,12 @@
+@echo off
+
+cd {{dst}}
+copy /Y {{newIndex}} App\{{book}}\
+if exist main.lua (
+	powershell -Command "$s = Get-Content -Raw main.lua; $s = $s -replace '"{{page}}"','"{{newName}}"'; [System.IO.File]::WriteAllText('main.lua',$s,(New-Object System.Text.UTF8Encoding $False))"
+)
+move App\{{book}}\assets\images\{{page}} App\{{book}}\assets\images\{{newName}}
+move App\{{book}}\commands\{{page}} App\{{book}}\commands\{{newName}}
+move App\{{book}}\components\{{page}} App\{{book}}\components\{{newName}}
+move App\{{book}}\{{page}}.lua App\{{book}}\{{newName}}.lua
+exit

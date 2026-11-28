@@ -1,4 +1,4 @@
-system.activate("multitouch")
+--system.activate("multitouch")
 
 
 local trialCnt    = 1 -- set 0 for production
@@ -40,8 +40,9 @@ function lib.bootstrap(Props)
         timerStash  = {},
         allAudios   = {kAutoPlay = 5},
         kBidi       = false,
-        goPage      = Props.goPage, -- sceneIndex,
+        gotoPage      = Props.gotoPage, -- sceneIndex,
         scenes       = require("App."..Props.name..".index"),
+        behaviorTree = Props.loadBehaviorTree,
         kAutoPlay   = 0,
         lang        = Props.language or getLang(Props.name) or "",
         position    = Props.position,
@@ -49,14 +50,15 @@ function lib.bootstrap(Props)
         randomAction = {},
         randomAnim   = {},
         DocumentsDir = system.DocumentsDirectory,
-        common       = Props.common
+        common       = Props.common,
+        turnOffNativeVideo = Props.turnOffNativeVideo
       }
     end
-    App.gtween      = require(kwikGlobal.ROOT.."extlib.gtween")
-    App.btween      = require(kwikGlobal.ROOT.."extlib.btween")
-    App.Gesture     = require(kwikGlobal.ROOT.."extlib.dmc_gesture")
-    App.MultiTouch  = require(kwikGlobal.ROOT.."extlib.dmc_multitouch")
-    App.syncSound   = require(kwikGlobal.ROOT.."extlib.syncSound")
+    App.gtween      = require("gtween")
+    App.btween      = require("btween")
+    App.Gesture     = require("dmc_gesture")
+    App.MultiTouch  = require("dmc_multitouch")
+    App.syncSound   = require("syncSound")
     App.currentName = Props.name
     app:init()
     common = Props.common or common
@@ -77,8 +79,8 @@ Runtime:addEventListener("unhandledError", onError)
 local composer = require("composer")
 
 local function resetPacakges()
-     package.loaded["extlib.syncSound"] = nil
-     package.loaded["extlib.kNavi"] = nil
+     package.loaded["syncSound"] = nil
+     package.loaded["custom.page_navigation"] = nil
      package.loaded["commands.kwik.pageAction"] = nil
      package.loaded["commands.kwik.animationAction"] = nil
      package.loaded["commands.kwik.actionCommand"] = nil
@@ -98,18 +100,18 @@ local function resetPacakges()
 end
 
 Runtime:addEventListener("changeThisMug", function(event)
-  print("---------- changeThisMug -------------")
+  -- print("---------- changeThisMug -------------")
   local App = require(kwikGlobal.ROOT.."controller.Application")
   local app = App.get()
-  print (event.appName, event.goPage, app.props.appName, app.currentViewName)
-  --local goPage = "components." .. app.props.scenes[self.props.goPage]..".index"
-  if event.appName == app.props.appName and event.goPage == app.props.goPage then
+  -- print (event.appName, event.gotoPage, app.props.appName, app.currentViewName)
+  --local gotoPage = "components." .. app.props.scenes[self.props.gotoPage]..".index"
+  if event.appName == app.props.appName and event.gotoPage == app.props.gotoPage then
     print("not changeThisMug")
   else
     -- composer.gotoScene("components.bookstore.view.page_cutscene")
     -- composer.removeHidden(false)
     resetPacakges()
-    lib.bootstrap({name=event.appName, goPage=event.goPage, editor = event.editor, position = {x=0, y=0}, common=common}) -- scenes.index
+    lib.bootstrap({name=event.appName, gotoPage=event.gotoPage, editor = event.editor, position = {x=0, y=0}, common=common}) -- scenes.index
   end
 end)
 

@@ -1,20 +1,4 @@
-local M = {
-  -- name        = {{aname}},
-  -- type        = {{atype}},
-  -- language    = nil  -- or {"en", "jp"},
-  -- filename    = "{{fileName}}",
-  -- allowRepeat = false,
-  -- autoPlay    = {{aplay}},
-  -- deplay      = {{adelay}},
-  -- volume      = {{avol}},
-  -- channel     = {{achannel}}
-  -- loops       = {{aloop}},
-  -- fadein      = {{tofade}},
-  -- retain      = {{akeep}}
-  -- audioChannel   = nil ,
-  -- repeatableChannel = nil, -- for allowRepeat
-  -- loader      = nil -- audio.{{loadType}},
-}
+local M = {}
 
 local App = require("Application")
 --
@@ -27,57 +11,72 @@ function M:create(UI)
   -- print("create page audio", self.properties.filename)
   local props = self.properties
   local filename
-    --
-    --
-    if self.audioObj == nil then
+  self.UI = UI
+  --
+  --
+  if self.audioHandle == nil and props.filename and props.filename:len() > 0 then
     if props.folder then
-       filename = props.folder.."/"..props.filename
-    end
-    if self.language then
-      filename = App.getProps().lang.."/"..props.filename
+      filename = props.folder .. "/" .. props.filename
+    elseif self.language then
+      filename = App.getProps().lang .. "/" .. props.filename
     end
     --
-
-    if props.type == "long" then
+    if props.folder == "long" then
       self.loader = audio.loadStream
-      filename = "long/"..props.filename
     else
       self.loader = audio.loadSound
-      filename = "short/"..props.filename
     end
-
-    local path =  App.getProps().audioDir..filename
-
-    self.audioObj =  self.loader(path , App.getProps().systemDir)
-
-    UI.audios[self.name] = self
-    -- TODO autoPlay pages
-    -- local a = audio.getDuration( self.audioObj );
-    -- if a > UI.allAudios.kAutoPlay  then
-    --   UI.allAudios.kAutoPlay = a
-    -- end
+    --
+    local path = App.getProps().audioDir .. filename
+    --
+    self.audioHandle = self.loader(path, App.getProps().systemDir)
+    --
+    if self.type == "global" then
+      local app = App.get()
+      app.audios[self.name] = self
+    else
+      UI.audios[self.name] = self
+    end
+  -- TODO autoPlay pages
+  -- local a = audio.getDuration( self.audioHandle );
+  -- if a > UI.allAudios.kAutoPlay  then
+  --   UI.allAudios.kAutoPlay = a
+  -- end
+  else
+    print("Warning audio filename is missing", self.name)
   end
   --
-  self.repeatableChannel = nil
 end
 
 function M:play()
   local props = self.properties
-  audio.setVolume(props.volume or 8, { channel=props.channel });
-  if props.allowRepeat then
-      props.repeatableChannel = audio.play(props.audioObj, {  channel=props.channel, loops=props.loops, fadein = props.fadein } )
-  else
-    audio.play(props.audioObj, {channel=props.channel, loops=props.loops, fadein = props.fadein } )
-  end
+  --local options = {channel = props.channel}
+  audio.setVolume(props.volume or 8, self.audioHandle)
+  --
+  optios = {channel = props.channel, loops = props.loops, fadein = props.fadein, onComplete =
+   function()
+    self.UI.scene:dispatchEvent({name=self.actions.onComplete, audio=self.name })
+   end
+ }
+  self.audioChannel = audio.play(self.audioHandle, options)
 end
 
 function M:didShow(UI)
   local props = self.properties
-  if self.audioObj == nil then return end
+  if self.audioHandle == nil then
+    return
+  end
   --
-   if props.autoPlay then
+  if props.autoPlay then
     if props.delay then
-       self.timerStash = timer.performWithDelay(props.delay, function() self:play() end, 1)
+      self.timerStash =
+        timer.performWithDelay(
+        props.delay,
+        function()
+          self:play()
+        end,
+        1
+      )
     else
       self:play()
     end
@@ -86,121 +85,86 @@ end
 
 function M:didHide(UI)
   local props = self.properties
-  if self.audioObj == nil then return end
+  if self.audioHandle == nil then
+    return
+  end
   if not props.retain then
-    if audio.isChannelActive ( props.channel ) then
+    if audio.isChannelActive(props.channel) then
       audio.stop(props.channel)
     end
   end
   if self.timerStash then
-    timer.cancel(self.timerStash )
+    timer.cancel(self.timerStash)
     self.timerStash = nil
   end
 end
 --
 function M:destroy(UI)
   local props = self.properties
-  if self.audioObj == nil then return end
+  if self.audioHandle == nil then
+    return
+  end
   if not props.retain then
-      if props.allowRepeat then
-        if props.repeatableChannel then
-          audio.dispose(self.audioObj)
-        end
-      else
-        if self.audioObj then
-          audio.dispose(self.audioObj)
-        end
-      end
-      self.audioObj = nil
-      props.repeatableChannel = nil
-   end
+    audio.dispose(self.audioHandle)
+    self.audioHandle = nil
+  end
 end
 
 function M:getAudio(UI)
   local props = self.properties
   local filename
-  if self.audioObj == nil then
+  if self.audioHandle == nil then
     if self.language then
-      filename = App.getProps().lang .."/"..props.filename
+      filename = App.getProps().lang .. "/" .. props.filename
     end
 
-    local path =  App.getProps().audioDir..props.filename
+    local path = App.getProps().audioDir .. props.filename
     if props.folder then
-      path = App.getProps().audioDir..props.folder.."/"..props.filename
+      path = App.getProps().audioDir .. props.folder .. "/" .. props.filename
     end
-
-    self.audioObj =  self.loader(path , App.getProps().systemDir)
+    self.audioHandle = self.loader(path, App.getProps().systemDir)
   end
   --
-  return self.type
+  return self
 end
 
 function M:rewind()
   local props = self.properties
-  if not props.repeatable then
-    audio.rewind( self.channel )
+  if self.folder == "long" then
+    audio.rewind(self.audioHandle)
   else
-    if props.repeatableChannel then
-      audio.rewind(props.repeatableChannel)
-    else
-      audio.rewind(self.audioObj )
-    end
+    audio.rewind(self.audioChannel)
   end
 end
 --
 function M:pause()
-  local props = self.properties
-  if not props.repeatable then
-    audio.pause(props.channel )
-  else
-    if props.repeatableChannel then
-      audio.pause(props.repeatableChannel)
-    else
-      audio.pause(self.audioObj )
-    end
-  end
+  audio.pause(target.audioChannel)
 end
 --
 function M:stop()
   local props = self.properties
-  if not props.repeatable then
-    audio.rewind( self.audioObj )
-    audio.stop( self.audioObj )
+  if self.folder == "long" then
+    audio.rewind(self.audioHandle)
   else
-    if props.repeatableChannel  then
-      audio.rewind(props.repeatableChannel )
-      audio.stop(props.repeatableChannel  )
-    else
-      audio.rewind(self.audioObj )
-      audio.stop(self.audioObj )
-    end
+    audio.rewind(self.audioChannel)
   end
+  audio.stop(self.audioChannel)
 end
 --
 function M:resume()
-  local props = self.properties
-  if not props.repeatable then
-    audio.resume( self.audioObj )
-  else
-    if props.repeatableChannel  then
-      audio.resume(props.repeatableChannel  )
-    else
-      audio.resume( props.audioChannel )
-    end
-  end
+  audio.resume(self.audioChannel)
 end
 --
 function M:setVolume(vvol)
-  local props = self.properties
-  audio.setVolume(vvol, {channel=props.audioChannel} )
+  audio.setVolume(vvol, self.audioChannel)
 end
 
 function M:muteUnmute()
   local props = self.properties
   if (audio.getVolume() == 0.0) then
-     audio.setVolume(props.volume, {channel=props.audioChannel})
+    audio.setVolume(props.volume, self.audioChannel)
   else
-     audio.setVolume(0.0,  {channel=props.audioChannel})
+    audio.setVolume(0.0, self.audioChannel)
   end
 end
 
@@ -208,7 +172,7 @@ M.set = function(instance)
   if type(instance.properties.channel) ~= "number" then
     instance.properties.channel = 1
   end
-	return setmetatable(instance, {__index=M})
+  return setmetatable(instance, {__index = M})
 end
 
 return M

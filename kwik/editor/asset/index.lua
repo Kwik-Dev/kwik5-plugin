@@ -2,6 +2,7 @@ local current = ...
 local parent,root = newModule(current)
 local util = require(kwikGlobal.ROOT.."editor.util")
 local json = require("json")
+local assetHelper = require(parent.."assetHelper")
 --
 local model = {
   id ="asset",
@@ -20,13 +21,20 @@ local controller = require(kwikGlobal.ROOT.."editor.controller.index").new("asse
 --
 local M = require(root.."parts.baseClassEditor").new(model, controller)
 
-M.x = display.contentCenterX +  480/2
+local function getPanelAnchorX()
+  local panelRightExtent = 273
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x = getPanelAnchorX()
 M.y	= 20
 M.width = 80
 M.height = 16
 
 function M:init(UI)
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   UI.editor.assetEditorGroup = self.group
   --
@@ -63,7 +71,7 @@ end
 
 function controller:render(book, page, class, name, model)
   local dst = "App/"..book.."/"..page .."/components/audios/"..class.."/"..name ..".lua"
-  local tmplt =  kwikGlobal.PATH.."template/components/pageX/audios/audio.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/audios/audio.lua"
   util.mkdir("App", book, page, "components", "audios", class)
   util.saveLua(tmplt, dst, model)
   return dst
@@ -76,146 +84,26 @@ function controller:save(book, page, class, name, model)
   return dst
 end
 
-local function readAsset(path, folder, map, parent)
-  -- print(path.."/"..folder)
-  local entries = {}
-  local success = lfs.chdir( path.."/"..folder )
-  if success then
-    for file in lfs.dir( path.."/"..folder ) do
-      if util.isDir(file) and file~="." and file~=".."  then
-        -- print("", "@Found dir " .. file )
-        local children = readAsset(path.."/"..folder, file, map, folder)
-        for i=1, #children do
-          entries[#entries + 1] = children[i]
-        end
-      elseif file~="." and file~=".."  and file:find(".lua")  ==  nil and file:find("@") == nil and file:find(".json")  ==  nil
-        and file:sub(1, 1) ~="." then
-        local mapEntry = map[file]
-        if mapEntry == nil then
-          if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
-          else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v, links={}}
-          end
-        else
-          mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
-        end
-      end
-    end
-    lfs.chdir( path )
-  end
-  return entries
-end
+function controller:read(book, _model, UI)
+  print("read assets.model in ", book, _model)
 
-local function readAssetAudio(path, folder, map, parent)
-  -- print(path.."/"..folder)
-  local entries = {}
-  local success = lfs.chdir( path.."/"..folder )
-  if success then
-    for file in lfs.dir( path.."/"..folder ) do
-      if util.isDir(file) and file~="." and file~=".."  then
-        -- print("", "@Found dir " .. file )
-        local children = readAssetAudio(path.."/"..folder, file, map, folder)
-        for i=1, #children do
-          entries[#entries + 1] = children[i]
-        end
-      elseif file~="." and file~=".."  and file:find(".lua")  ==  nil and file:find("@") == nil and file:find(".json")  ==  nil
-        and file:sub(1, 1) ~="." then
-        local mapEntry = map[file]
-        if mapEntry == nil then
-          if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
-          else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v:gsub("audios/",""), links={}}
-          end
-        else
-          mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
-        end
-      end
-    end
-    lfs.chdir( path )
-  end
-  return entries
-end
+  local videoDir       = assetHelper.resolveVideoDir(book, UI)
+  local assetsRootPath = system.pathForFile("App/"..book.."/assets", system.ResourceDirectory)
 
-local function readAssetParticles(path, folder, map, parent)
-  -- print(path.."/"..folder)
-  local entries = {}
-  local success = lfs.chdir( path.."/"..folder )
-  if success then
-    for file in lfs.dir( path.."/"..folder ) do
-      if util.isDir(file) and file~="." and file~=".."  then
-        -- print("", "@Found dir " .. file )
-        local children = readAssetParticles(path.."/"..folder, file, map, folder)
-        for i=1, #children do
-          entries[#entries + 1] = children[i]
-        end
-      elseif file~="." and file~=".."  and file:find(".lua") or file:find(".json") and file:sub(1, 1) ~="." then
-        local mapEntry = map[file]
-        if mapEntry == nil then
-          if parent==nil then
-            entries[#entries + 1] = {name=file, path=folder, links={}}
-          else
-            local v = parent.."/"..folder
-            entries[#entries + 1] = {name=file, path=v:gsub("particles/",""), links={}}
-          end
-        else
-          mapEntry.isExist = true
-          entries[#entries + 1] = {name=mapEntry.name, path=mapEntry.path, links=mapEntry.links}
-        end
-      end
-    end
-    lfs.chdir( path )
+  -- Fast path: return cached assets when no subfolder mtime changed.
+  local cachedAssets, mtimesOrMap = assetHelper.loadCachedAssets(book, assetsRootPath)
+  if cachedAssets then
+    return cachedAssets, mtimesOrMap  -- mtimesOrMap is the map in the hit case
   end
-  return entries
-end
+  local currentMtimes = mtimesOrMap  -- miss case: snapshot for later save
 
-function controller:read(book, _model)
-  -- print("read assets.model in ", book)
-  local assets = {audios={}}
-  local model = _model or require("App." ..book..".assets.model")
-  local map = {}
-  for k, v in pairs(model) do
-    for i, entry in next, v do
-      entry.index = i
-      map[entry.name] = entry
-      -- print(k, i, entry.name)
-    end
-  end
-  --
-  local path =system.pathForFile( "App/"..book.."/assets", system.ResourceDirectory)
-	local success = lfs.chdir( path ) -- isDir works with current dir
-	if success then
-		for folder in lfs.dir( path ) do
-			if util.isDir(folder) and folder~="." and folder~=".."  then
-				-- print( "Found dir " .. folder )
-        if folder == "particles" then
-          assets[folder] = readAssetParticles(path, folder, map)
-        elseif folder == "audios" then
-          assets[folder] = readAssetAudio(path, folder, map)
-        else
-          assets[folder] = readAsset(path, folder, map)
-        end
-			end
-		end
-	end
-  local audios = {}
-  local syncs = {}
-  for i, entry in next, assets.audios do
-    -- print(entry.path)
-    if entry.path:find("sync") then
-      --entry.path = entry.path:gsub("sync","")
-      syncs[#syncs+1] = entry
-    else
-      audios[#audios + 1] = entry
-    end
-  end
-  assets.audios = audios
-  assets.syncs = syncs
+  -- Slow path: full filesystem scan.
+  local model  = assetHelper.loadAssetModel(book, _model)
+  local map    = assetHelper.buildMap(model)
+  local assets = assetHelper.scanAssetFolders(book, map, videoDir)
+  assetHelper.splitAudios(assets)
+  assetHelper.saveAssetCache(book, assetsRootPath, currentMtimes, assets)
+
   -- print(json.prettify(assets))
   return assets, map
 end

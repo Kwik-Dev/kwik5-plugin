@@ -104,7 +104,7 @@ local numParams = table:mySet{"_height", "_width", "numFrames", "sheetContentWid
 -- local Prefix_Layers = require(kwikGlobal.ROOT.."editor.parts.baseProps").Prefix_Layers
 --
 function M:useClassEditorProps(UI)
-  print("useClassEditorProps")
+  -- print("useClassEditorProps")
   local props = {
     book  = UI.book,
     index = self.selectbox.selectedIndex,
@@ -115,11 +115,13 @@ function M:useClassEditorProps(UI)
   --
   local properties = self.classProps:getValue()
   local sheetType = "uniform-sized"
+  local valueType, valueIndex -- for dynamictext
+  ---
   for i=1, #properties do
-    print("", properties[i].name, type(properties[i].value))
+    -- print("", properties[i].name, type(properties[i].value))
     -- props.properties[properties[i].name] = properties[i].value
     local name, value = properties[i].name, properties[i].value
-    print(name, value)
+    -- print(name, value)
     if numParams[name] and value == "" then
       value = 0
     end
@@ -137,7 +139,7 @@ function M:useClassEditorProps(UI)
       end
     elseif name == "sheetType" and (value == NIL or value == "") then
       value = sheetType
-    elseif name  == "color" then
+    elseif name:find("color") or name:find("Color") then
       if type(value) == "table" then
         value = {r= tonumber(value[1])/255, g=tonumber(value[2])/255, b=tonumber(value[3])/255, a=(tonumber(value[4]) or 1)}
       else
@@ -177,10 +179,14 @@ function M:setValue(decoded, index, template)
   if not template then
     -- print("@", decoded[index].class)
     -- print(json.encode(decoded[index]))
-    for k, v in pairs(decoded[index]) do print(k, v) end
+    -- for k, v in pairs(decoded[index]) do print(k, v) end
     self.selectbox:setValue(decoded, index)  -- "linear 1", "rotation 1" ...
     self.classProps:setValue(decoded[index].properties)
-    self.classProps.class = decoded[index].class
+    --
+    -- classProps needs class for activeProp to identify it
+    --
+    self.classProps.class = decoded[index].class or self.class
+    --
     if decoded[index].actionName then
       self.actionbox:setValue({name ="onCompplete", value = decoded[index].actionName})
       self.actionbox.isActive = true
@@ -201,7 +207,7 @@ function M:setValue(decoded, index, template)
 
     if decoded[index].class == "sprite" then
       local value = decoded[index].properties.filename
-      self.classProps:showThumnail("sprites", value, "sprites")
+      self.classProps:showThumnail(value)
       self.classProps.didShow = function(self, UI)
         self.activeProp = "sheetInfo"
         self:setActiveProp(value, "sprite")
@@ -231,24 +237,66 @@ function M:setValue(decoded, index, template)
 
     if decoded.class == "sprite" then
       local value = decoded.properties.filename
-      self.classProps:showThumnail("sprites", value, "sprites")
+      self.classProps:showThumnail(value)
       self.classProps.didShow = function(self, UI)
         self.activeProp = "sheetInfo"
         self:setActiveProp(value, "sprite")
-
       end
     end
 
   end
 end
 
-function M:mergeAsset(model, asset)
-  print("mergreAsset", asset.path, asset.name, #asset.links)
-  if model.class == "sprite" then
-    model.properties.filename = "sprites/"..asset.name
+local function getAssetFilename(className, asset)
+  if asset == nil then
+    return nil
   end
-  for k, v in pairs(model.properties) do print("", k,v) end
+
+  if className == "sprite" then
+    return "sprites/" .. asset.name
+  elseif className == "particles" then
+    local path = asset.path or ""
+    if path == "" or path == "particles" then
+      return "particles/" .. asset.name
+    end
+    if path:find("^particles/") then
+      return path .. "/" .. asset.name
+    end
+    return "particles/" .. path .. "/" .. asset.name
+  end
+
+  return asset.name
+end
+
+function M:mergeAsset(model, asset)
+  -- print("mergreAsset", asset.path, asset.name, #asset.links)
+  if model.class == "sprite" then
+    model.properties.filename = getAssetFilename(model.class, asset)
+  elseif model.class == "particles" then
+    model.properties.filename = getAssetFilename(model.class, asset)
+  elseif model.class == "video" then
+    model.properties.url = (asset.path and asset.path ~= "") and (asset.path .. "/" .. asset.name) or asset.name
+  end
+  -- for k, v in pairs(model.properties) do print("", k,v) end
   return model
+end
+
+function M:updateAsset(text, asset)
+  if self.classProps and self.classProps.objs and self.classProps.activeProp then
+    local value = asset and asset.name or ""
+    if self.classProps.class == "particles" and self.classProps.activeProp == "_filename" then
+      value = getAssetFilename("particles", asset) or value
+    elseif self.classProps.class == "sprite" and self.classProps.activeProp == "_filename" then
+      value = getAssetFilename("sprite", asset) or value
+    end
+
+    for i, v in next, self.classProps.objs do
+      if v.text == self.classProps.activeProp then
+        v.field.text = value
+        return
+      end
+    end
+  end
 end
 
 return M

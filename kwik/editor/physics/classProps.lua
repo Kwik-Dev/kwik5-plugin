@@ -1,29 +1,21 @@
 local current = ...
 local parent,root, M = newModule(current)
+local keyEventManager = require("editor.keyEventManager")
+local libUtil         = require(kwikGlobal.ROOT.."lib.util")
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
 
 local function onKeyEvent(self, event)
-  -- Print which key was pressed down/up
-  local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-  -- print(M.name, message)
-  -- for k, v in pairs(event) do print(k, v) end
-  self.altDown = false
-  self.controlDown = false
-  if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-    -- print("baseTable", self.name, message)
-    self.altDown = true
-  elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-    self.controlDown = true
-  elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-    self.shiftDown = true
-  end
-  -- print("controlDown", M.controlDown)
+  libUtil.onKeyEvent(self, event)
 end
 --
 local basePropsControl   = require(kwikGlobal.ROOT.."editor.parts.basePropsControl")
 local layerTable         = require(kwikGlobal.ROOT.."editor.parts.layerTable")
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local selectbox          = require(kwikGlobal.ROOT.."editor.physics.selectbox")
-local model              = require(kwikGlobal.ROOT.."template.components.pageX.physics.defaults.joint")
+local model              = require(kwikGlobal.RESOUCES.."template.components.pageX.physics.defaults.joint")
 local pointA        = require(kwikGlobal.ROOT.."editor.animation.pointA")
 local pointB        = require(kwikGlobal.ROOT.."editor.animation.pointB")
 --
@@ -56,7 +48,7 @@ M.onTapActionSet =  table:mySet{"onComplete", "onCollision"}
 M.onTapPosXYSet = table:mySet{"anchor_x", "anchorA_x", "anchorB_x", "statA_x", "stateB_x", "bodyA_x", "bodyB_x", "offsetA_x", "offsetB_x"}
 --
 function M:setActiveProp(layer, class)
-  print("setActiveProp", self.activeProp, layer, class)
+  -- print("physics.classProps.setActiveProp", self.activeProp, layer, class)
   local name =self.activeProp
   local value = layer
   local UI = self.UI
@@ -69,6 +61,7 @@ function M:setActiveProp(layer, class)
         break
       end
     end
+    return true
   elseif self.onTapLayerSet[self.activeProp] then
     local fields = {_bodyA=NIL, _bodyA=NIL, _body=NIL, anchor_x=NIL, anchor_y=NIL, anchorA_x=NIL, anchorA_y=NIL, anchorB_x=NIL, anchorB_y=NIL, statA_x=NIL, statB_x=NIL, statB_y=NIL, bodyA_x, bodyA_y, bodyB_x, bodyB_y}
     for i,v in next, self.objs do
@@ -167,10 +160,11 @@ function M:setActiveProp(layer, class)
         pointB:setValue()
       end
     end
+    return true
   else
     -- TBI show popup
   end
-  return true
+  return false
 end
 
 --
@@ -189,13 +183,13 @@ end
 function M:didShow(UI)
   self.UI = UI
   self.keyListener = function(event) onKeyEvent(self, event)end
-  Runtime:addEventListener("key", self.keyListener)
+  keyEventManager.register("physicsClassProps", self.keyListener, 1)
 end
 
 --
 function M:didHide(UI)
   -- print(self.name, "didHide")
-  Runtime:removeEventListener("key", self.keyListener)
+  keyEventManager.unregister("physicsClassProps")
 end
 
 return setmetatable( M, {__index=require(root.."parts.classProps")} )

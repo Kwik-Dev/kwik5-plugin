@@ -1,20 +1,43 @@
+-- print("kwik", "hello")
 local Library = require "CoronaLibrary"
+--
+--local pluginPath="plugin"
+local pluginPath= "kwiksher"
 
--- Create library
-local lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
+--
+local lib = {}
+if pluginPath == "plugin" then
+  lib = Library:new {name = "kwik", publisherId = "com.kwiksher"}
+end
 
-local pluginPath = "plugin.kwik"
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                   archInfo == "IA64" or archInfo == "ARM"
+
 ---
 -- Global
 kwikGlobal = {}
-kwikGlobal.PATH = "plugin/kwik/"
--- kwikPath = "./plugin/kwik/"
---kwikGlobal.ROOT = ""
-kwikGlobal.ROOT = "plugin.kwik."
--- kwikGlobal.tmpltSuffix = "_"  -- for production
-
-local kwikPath = system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory).."/"
-print(kwikPath)
+--
+local kwikPath
+if pluginPath == nil then
+  kwikGlobal.PATH = "kwik/"
+  kwikGlobal.ROOT = "kwik."
+  kwikGlobal.RESOUCES = "resources."
+  kwikGlobal.RESOUECES_PATH = "resources/"
+  -- print("system.pathForFile", system.pathForFile(nil, system.ResourceDirectory))
+  kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "kwik").."/"
+else
+  kwikGlobal.RESOUCES = "kwiksher.resources."
+  kwikGlobal.RESOUECES_PATH = "lua_modules/kwiksher/resources/"
+  kwikGlobal.PATH = "lua_modules/kwiksher/kwik/"
+  kwikGlobal.ROOT = "kwiksher.kwik."
+  -- kwikGlobal.ROOT = "kwik."
+  kwikPath = (system.pathForFile(kwikGlobal.PATH, system.ResourceDirectory) or "").."/"
+end
+--
+-- print("kwik", "kwikGlobal.Path",kwikGlobal.PATH)
+-- print("kwik", "kwikGloabl.ROOT",kwikGlobal.ROOT)
+-- print("kwik", "kwikPath",kwikPath)
 
 local folders = {
   ".",
@@ -88,22 +111,21 @@ local folders = {
 -- "editor/trash",
 -- "editor/variable",
 -- "editor/variable/controller",
-"extlib",
-"extlib/com",
-"extlib/com/gieson",
-"extlib/lustache",
-"extlib/materialui",
-"extlib/materialui/material-design-icons",
-"extlib/nanostores",
-"extlib/nanostores/lib",
-"extlib/nanostores/scripts",
-"extlib/plugin",
-"extlib/plugin/mouseHover",
-"extlib/pretty",
-"extlib/pretty/json",
-"extlib/robotlegs",
-"extlib/spyric",
-"extlib/transition2lib",
+"com",
+"com/gieson",
+"lustache",
+"materialui",
+"materialui/material-design-icons",
+"nanostores",
+"nanostores/lib",
+"nanostores/scripts",
+"plugin",
+-- "plugin/mouseHover",
+"pretty",
+"pretty/json",
+"robotlegs",
+"spyric",
+"transition2lib",
 -- "installer",
 -- "installer/lustache",
 -- "installer/Skins",
@@ -170,14 +192,20 @@ local folders = {
 -- "test/replacement",
 }
 
-print(package.path)
+-- print("kwik", "package.path", package.path)
+--[[
 if lib.pacakge_path_added == nil then
-  -- /Users/ymmtny/Documents/GitHub/kwik-visual-code/develop/Solar2D/kwik-editor-proj/Solar2D_plugin/lib/util.lua
+  if package.path == "(null)/?.lua;(null)/?.lua;" then
+    package.path = ""
+  end
+  -- <PATH_TO_HOME>/Documents/GitHub/kwik-visual-code/develop/Solar2D/kwik-editor-proj/Solar2D_plugin/lib/util.lua
   for i, folder in next, folders do
-    package.path = package.path .. ";" .. kwikPath .. folder .."/?.lua;"
+    package.path = package.path .. ";" .. kwikPath .. folder .."/?.lua"
   end
   lib.pacakge_path_added = true
 end
+print(package.path)
+--]]
 
 lib.useGradientBackground = function(_num)
   -- display.setDefault( "background", 0.8, 0.8, 0.8 )
@@ -197,12 +225,13 @@ lib.useGradientBackground = function(_num)
 end
 
 lib.restore = function()
-  --restore = true
-  -- if restore then
-  --   os.execute("cd " .. system.pathForFile("../", system.ResourceDirectory) .. "; source undo_lua.command")
-  --   return
-  -- end
-  native.requestExit()
+  if isWindows  then
+    os.execute('call "' .. system.pathForFile("undo_lua.bat", system.TemporaryDirectory) .. '"')
+  else
+    os.execute("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source undo_lua.command")
+  end
+  -- native.requestExit()
+  return true
 end
 
 lib.autoUpdate = function()
@@ -212,73 +241,132 @@ lib.autoUpdate = function()
 end
 
 lib.setCustomModule = function(pathMod, props)
+  -- print("kwik", "setCustomModule", pathMod  )
 
   lib.lib={}
-  lib.lib.util = require("plugin.kwik.lib.util")
-  lib.pageCommond = require("plugin.kwik.components.bookstore.controller.pageCommand")
-  lib.model = require("plugin.kwik.components.bookstore.model.base")
+  lib.lib.util = require(kwikGlobal.ROOT.."lib.util")
+  lib.pageCommond = require(kwikGlobal.ROOT.."components.bookstore.controller.pageCommand")
+  lib.model = require(kwikGlobal.ROOT.."components.bookstore.model.base")
 -- -- lib.lib.util = require("lib.util")
-
-  print("------------- ######### ",path)
   -- package.path = package.path .. ";" .. path .. "/?.lua;"
 
   lib.common = props
-  require("plugin.kwik.controller.commonComponentHandler").pathMod = pathMod .. ".components."
-  require("plugin.kwik.controller.ApplicationContext").pathMod = pathMod .. ".commands."
-
+  require(kwikGlobal.ROOT.."controller.commonComponentHandler").pathMod = pathMod .. ".components."
+  require(kwikGlobal.ROOT.."controller.ApplicationContext").pathMod = pathMod .. ".commands."
 
   for i, name in next, props.components do
-    print(pathMod..".components."..name)
+    -- print("kwik", pathMod..".components."..name)
     local path = pathMod..".components."..name
     package.loaded[path] = require(path)
     -- package.preload[path] = require(path)
-    -- print(package.loaded[path].test)
+    -- print("kwik", package.loaded[path].test)
     if package.loaded[path] == nil then
-      print("Error not found", path)
+      print("kwik", "Error not found", path)
       return false
     end
   end
+  -- print("kwik", "setCustomModule","ended")
   return true
 end
 
 lib.bootstrap = function(props)
   ---
-  local controller = require("plugin.kwik.controller.index")
+  local controller = require(kwikGlobal.ROOT.."controller.index")
   props.common = lib.common
   kwikGlobal.gotoLastBook = props.gotoLastBook
   kwikGlobal.unitTest = props.unitTest
-  kwikGlobal.httpSever = props.httpSever
+  kwikGlobal.httpServer = props.httpServer
+  -- Backward-compat alias for existing callers with the old typo.
+  kwikGlobal.httpSever = kwikGlobal.httpServer
   kwikGlobal.showPageName = props.showPageName
+    kwikGlobal.editor = props.editor and true or false
+  kwikGlobal.scale        = props.scale or 1
   --
   controller.bootstrap(props)
+  -- print("kwik", "bootstrap", "ended")
 end
 
--- lib.util = require("plugin.kwik.lib.util")
+-- lib.util = require(kwikGlobal.ROOT.."kwik.lib.util")
 -- Return library instance
 
 lib.original_require = require
 
 require = function(...)
   local modName = ...
-  -- modName = modName:gsub("com.gieson", "extlib.com.gieson")
-  -- modName = modName:gsub("Tools", "extlib.com.gieson.Tools")
-  -- modName = modName:gsub("TouchHandlerObj", "extlib.com.gieson.TouchHandlerObj")
-  modName = modName:gsub("checks", kwikGlobal.ROOT.."extlib.checks")
-  modName = modName:gsub("metalua.", kwikGlobal.ROOT.."extlib.metalua.")
-  modName = modName:gsub("materialui", kwikGlobal.ROOT.."extlib.materialui")
+
+  -- Apply existing replacements
+  modName = modName:gsub("checks", "checks")
+  modName = modName:gsub("metalua.", "metalua.")
+  modName = modName:gsub("materialui", "materialui")
   modName = modName:gsub("nanostores.index", "nanostores.nanostores")
-  modName = modName:gsub("lib.clean%-stores", kwikGlobal.ROOT.."extlib.nanostores.lib.clean-stores")
-  modName = modName:gsub("lib.create%-derived", kwikGlobal.ROOT.."extlib.nanostores.lib.create-derived")
-  modName = modName:gsub("lib.create%-map", kwikGlobal.ROOT.."extlib.nanostores.lib.create-map")
-  modName = modName:gsub("lib.create%-store", kwikGlobal.ROOT.."extlib.nanostores.lib.create-store")
-  modName = modName:gsub("lib.define%-map", kwikGlobal.ROOT.."extlib.nanostores.lib.define-map")
-  modName = modName:gsub("lib.effect", kwikGlobal.ROOT.."extlib.nanostores.lib.effect")
-  modName = modName:gsub("lib.get%-value", kwikGlobal.ROOT.."extlib.nanostores.lib.get-value")
-  modName = modName:gsub("lib.keep%-active", kwikGlobal.ROOT.."extlib.nanostores.lib.keep-active")
-  modName = modName:gsub("lib.lualib_bundle", kwikGlobal.ROOT.."extlib.nanostores.lib.lualib_bundle")
-  modName = modName:gsub("lib.update", kwikGlobal.ROOT.."extlib.nanostores.lib.update")
-  return lib.original_require(modName)
+  modName = modName:gsub("lib.clean%-stores", "nanostores.lib.clean-stores")
+  modName = modName:gsub("lib.create%-derived", "nanostores.lib.create-derived")
+  modName = modName:gsub("lib.create%-map", "nanostores.lib.create-map")
+  modName = modName:gsub("lib.create%-store", "nanostores.lib.create-store")
+  modName = modName:gsub("lib.define%-map", "nanostores.lib.define-map")
+  modName = modName:gsub("lib.effect", "nanostores.lib.effect")
+  modName = modName:gsub("lib.get%-value", "nanostores.lib.get-value")
+  modName = modName:gsub("lib.keep%-active", "nanostores.lib.keep-active")
+  modName = modName:gsub("lib.lualib_bundle", "nanostores.lib.lualib_bundle")
+  modName = modName:gsub("lib.update", "nanostores.lib.update")
+
+  -- Try direct require first
+  -- local mod = lib.original_require(modName)
+  -- if mod then
+  --   return mod
+  -- end
+
+  -- Check in kwikGlobal.ROOT path first (common case)
+  local success, result = pcall(lib.original_require, kwikGlobal.ROOT..modName)
+  if success and result then
+    return result
+  end
+
+  -- Check if modName starts with a folder name
+  local firstPart = modName:match("^([^%.]+)")
+  local isInFolders = false
+
+  if firstPart then
+    for _, folder in ipairs(folders) do
+      if folder == firstPart or folder == "." then
+        -- If module name already starts with a folder in our list,
+        -- just try with kwikGlobal.ROOT
+        local success, result = pcall(lib.original_require, kwikGlobal.ROOT..modName)
+        if success and result then
+          -- print("kwik", "Found module: " .. kwikGlobal.ROOT..modName)
+          return result
+        end
+        isInFolders = true
+        break
+      end
+    end
+  end
+
+  -- Only try prefixing with folders if the module doesn't already start with a folder
+  if not isInFolders then
+    for _, folder in ipairs(folders) do
+      -- Convert folder path to module path format (replace / with .)
+      local folderModule = folder:gsub("/", ".")
+      if folderModule == "." then folderModule = "" end
+      if folderModule ~= "" and not folderModule:match("^%.") then
+        folderModule = folderModule .. "."
+      end
+
+      -- Try to load the module from this folder path
+      local fullModName = kwikGlobal.ROOT .. folderModule .. modName
+      local success, result = pcall(lib.original_require, fullModName)
+      if success and result then
+        -- print("kwik", "Found module in folder: " .. folder)
+        return result
+      end
+    end
+  end
+
+  -- If we get here, module was not found
+  -- print("kwik", "Module not found: " .. modName)
+  result = lib.original_require(modName)
+  return result
 end
 
-
+-- print("kwik", "loaded")
 return lib

@@ -1,6 +1,6 @@
 local name = ...
 local parent,  root = newModule(name)
-local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+local nanostores = require("nanostores.index")
 local buttons    = require(kwikGlobal.ROOT.."editor.parts.buttons")
 
 local Props = {
@@ -17,28 +17,9 @@ local Props = {
 
 local horizontal = false
 
-local M, bt, tree = require(parent .."baseTable").new(Props)
+local M = require(parent .."baseTable").new(Props)
 
-local btNodeName = "select book"
-
-function M.btHandler(target)
-  local UI = M.UI
-  local books = UI.editor.bookStore.value
-  for i=1, #books do
-    if books[i].name == target.book then
-      print(i, books[i].name)
-      UI.editor.currentBook = target.book
-      tree:setConditionStatus(btNodeName, bt.FAILED, true)
-      tree:setConditionStatus("select page", bt.FAILED, true)
-      tree:setConditionStatus("select layer", bt.FAILED, true)
-      tree:setActionStatus("load page", bt.RUNNING) -- need a tick to call self.group:tick()
-      --
-      tree:setConditionStatus(btNodeName, bt.SUCCESS)
-      break
-    end
-  end
-end
----
+--
 --local muiTable = require(kwikGlobal.ROOT.."components.mui.table").new()
 ---
 function M:init(UI)
@@ -49,13 +30,13 @@ end
 local function mouseHandler(event)
   if event.isSecondaryButtonDown then
     print(event.target.book)
-    buttons:showContextMenu(120, 10,
+    buttons:showContextMenu(200, 10,
       {
         isMultiSelection = false,
         -- class=event.target.text,
         book = event.target.text,
         selections={event.target},
-        contextButtons= {"create", "rename", "delete"},
+        contextButtons= {"create", "rename", "delete", "openEditor"},
         orientation = "horizontal"})
   else
     -- print("@@@@not selected")
@@ -82,9 +63,6 @@ function M.commandHandler(target, event, isReload)
   end
 
   -- print(target.book,self.UI.editor.currentBook)
-  -- if target.book == UI.editor.currentBook then
-  --   M.btHandler(target)
-  -- else
     UI.scene.app:dispatchEvent {
       name = "editor.selector.selectBook",
       UI = UI,
@@ -143,7 +121,12 @@ function M:create(UI)
             end
           end
           local rect = display.newRect(obj.x, obj.y, obj.width+10,option.height)
-          rect:setFillColor(0.8)
+          if self.focusTarget == model.name then
+           -- print("Focused on:", model.name)
+            rect:setFillColor(0,1,0)
+          else
+            rect:setFillColor(0.8)
+          end
           self.group:insert(rect)
           self.group:insert(obj)
           objs[index] = obj

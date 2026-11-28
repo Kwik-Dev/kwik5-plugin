@@ -3,14 +3,14 @@ local parent,root = newModule(name)
 local mui = require("materialui.mui")
 
 local props = require(root.."model").pageTools.audio
-props.anchorName = "selectAudio"
+props.eventName = "selectAudio"
 props.icons      = {"addAudio", "trash"}
 props.objs       = {}
 
 ------------
 -- baseTable
 -----------
-local M, bt, tree = require(root.."parts.baseTable").new(props)
+local M = require(root.."parts.baseTable").new(props)
 
 local propsTable = require(root .. "parts.propsTable")
 
@@ -29,10 +29,11 @@ end
 
 function M.mouseHandler(event)
   if event.isSecondaryButtonDown and event.target.isSelected then
-    -- print("@@@@selected")
+    print("@@@@", event.target.audio)
+    --printKeys(event.target)
         contextButtons:showContextMenu(event.x + 100, event.y,  {
-          audio =event.target.text, type = event.target.subclass, selections={event.target},
-          isMultiSelection = false})
+          audio =event.target.audio, subclass = event.target.subclass, selections={event.target},
+          isMultiSelection = false, class = event.target.class})
   else
     -- print("@@@@not selected")
   end
@@ -49,17 +50,17 @@ function M:commandHandler(target, event)
   if self:isAltDown() then
     if layerTableCommands.showLayerProps(self, target) then
       print("TODO show audio props")
-      print(target.audio)
+      print(target.audio, target.subclass)
       --
-      tree.backboard = {
+      UI:dispatchEvent {
+        name = "editor.selector.selectAudio",
+        UI = UI,
         audio = target.audio,
         show = true,
         class = target.class,
         subclass = target.subclass
       }
-      tree:setConditionStatus("select component", bt.SUCCESS, true)
-      tree:setConditionStatus("select audio", bt.SUCCESS)
-      tree:setActionStatus("load audio", bt.RUNNING, true)
+
     end
   elseif self:isControlDown() then -- mutli selections
     layerTableCommands.multiSelections(self, target)
@@ -73,8 +74,12 @@ function M:commandHandler(target, event)
       UI.editor.currentClass = target.name
       --
       -- should we enable one of them?
-      actionCommandPropsTable:setActiveProp(target.audio)
-      classProps:setActiveProp(target.audio)
+      if actionCommandPropsTable:setActiveProp(target.audio) then
+        self:hide()
+      end
+      if classProps:setActiveProp(target.audio) then
+        self:hide()
+      end
     end
   end
   return true
@@ -181,7 +186,7 @@ function M:create(UI)
       self:show()
       if fooValue and fooValue.isActiveProp then
         self.group.x = display.contentCenterX+120
-        self.group.y = display.contentCenterY-120
+        self.group.y = display.contentCenterY-100
       end
     end
   )

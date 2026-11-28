@@ -4,7 +4,9 @@
 --
 local _M = {}
 --		obj:showHide("objB", false)
-function _M:showHide(obj, show, toggles, time, delay)
+function _M:showHide(obj, show, toggles, _time, _delay)
+  local time = _time or 0
+  local delay = _delay or 0
   local timer
    if delay > 0 or time > 0 then
      if toggles then
@@ -45,7 +47,7 @@ function _M:showHide(obj, show, toggles, time, delay)
   return timer
 end
 --
-function _M:frontBack(obj, front, target)
+function _M:frontBack(obj, front)
   if front then
     obj:toFront()
   else

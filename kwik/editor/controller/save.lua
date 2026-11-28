@@ -38,8 +38,22 @@ local instance =
       class = UI.editor.currentClass
     end
 
-    local mod = UI.editor:getClassModule(class or "properties") or {controller = require(kwikGlobal.ROOT.."editor.controller.index")}
-    local controller = mod.controller -- each tool.contoller can overide render/save. So page tools of audio, group, timer should use own render/save
+    local suffix = params.suffix
+    if suffix == nill then
+      suffix = UI.editor.currentClassSuffix
+    end
+
+    local controller
+    local mod = UI.editor:getClassModule(class or "properties")
+    if mod == nil then
+      print("mod not found for ", class)
+      controller = require(kwikGlobal.ROOT.."editor.controller.index")
+    else
+      controller = mod.controller -- each tool.contoller can overide render/save. So page tools of audio, group, timer should use own render/save
+    end
+    --
+    -- for shape
+    --
     if props.shapedWith then
       -- print("new layer")
       local layer = props.name
@@ -57,10 +71,14 @@ local instance =
         updatedModel = updatedModel,
         layer = layer,
         class = props.shapedWith or class, -- rectangle,text, image, ellipse
+        suffix = suffix,
         props = props},
         controller)
     else
-      for k, v in pairs(controller:useClassEditorProps(UI)) do
+      --
+      -- useClassEditorProp
+      --
+      for k, v in pairs(controller:useClassEditorProps(UI) or {} ) do
         -- if type (v) == "table" then
         --   print(k, json.prettify(v))
         -- else
@@ -71,7 +89,7 @@ local instance =
 
       local layer = props.layer or UI.editor.currentLayer
       if layer == nil then
-        layer = props.name
+        layer = props.name or props.target
         -- print("layer", layer, class)
       else
         -- print("layer", props.name, layer, class)
@@ -82,6 +100,7 @@ local instance =
           book= props.book, page=props.page,
           layer = layer,
           class = class,
+          suffix = suffix,
           props = props}, controller, params.decoded or {})
       end
 

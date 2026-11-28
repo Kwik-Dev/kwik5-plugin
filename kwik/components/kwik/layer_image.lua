@@ -2,15 +2,47 @@ local M = {}
 --
 local app = require "controller.Application"
 local util = require "lib.util"
+local scale = kwikGlobal.scale
+if type(scale) ~= "number" or scale <= 0 then
+  scale = 0.25
+elseif scale >= 1 then
+  scale = 0.25
+end
+
+local function getContentNormalizedPosition(x, y)
+  local mX = x
+  local mY = y
+  local editorWidth, editorHeight = display.contentWidth - 480*scale/0.25, display.contentHeight -320*scale/0.25
+
+  if type(mX) == "number" then
+    mX = mX*scale + editorWidth/2
+  end
+  if type(mY) == "number" then
+    mY = mY*scale + editorHeight/2
+  end
+
+  return mX, mY
+end
 
 function M:setProps(layerProps)
-  self.imageWidth  = layerProps.width/4
-  self.imageHeight = layerProps.height/4
-  -- self.mX, self.mY   = app.getPosition(layerProps.x, layerProps.y, self.align)
-  local editorWidth, editorHeight = display.contentWidth - 480, display.contentHeight -320
-  self.mX, self.mY   = layerProps.x*0.25 + editorWidth/2 , layerProps.y*0.25 + editorHeight/2
+  self.imageWidth  = layerProps.width*scale
+  self.imageHeight = layerProps.height*scale
+  self.mX, self.mY = getContentNormalizedPosition(layerProps.x, layerProps.y)
 
   layerProps.mX, layerProps.mY = self.mX, self.mY
+  layerProps.attachToEdge= ""
+  if layerProps.alignment == "" then
+    layerProps.alignment = nil
+  end
+  if layerProps.orientation == "" then
+    layerProps.orientation = nil
+  end
+  if layerProps.contents == "" then
+    layerProps.contents = nil
+  end
+  if layerProps.font == "" then
+    layerProps.font = nil
+  end
   --
   self.randXStart  = app.getPosition(layerProps.randXStart)
   self.randXEnd    = app.getPosition(layerProps.randXEnd)
@@ -21,7 +53,7 @@ function M:setProps(layerProps)
   self.oriAlpha  = layerProps.alpha
   --
   if layerProps.type then
-    self.imagePath = layerProps.name.."." .. layerProps.type
+    -- self.imagePath = layerProps.name.."." .. layerProps.type
     self.imageName = "/"..layerProps.name.."." ..layerProps.type
   end
   --
@@ -29,7 +61,55 @@ function M:setProps(layerProps)
   --
   self.infinity = layerProps.infinity
   --
+  self.psdPage = layerProps.psdPage
+  --
   self.layerProps = layerProps
+end
+
+-- for simple responsive
+function M:setAttachToEdge(UI)
+  ---[[
+  local attachToEdge = layerProps.attachToEdge
+  local w, h = 480, 320
+  local safeWidth = display.safeActualContentWidth
+  local safeHeight = display.safeActualContentHeight
+  --
+  if display.contentWidth < display.contentHeight then
+     w, h = 320, 480
+    if UI.editor then
+      -- iPad Air 1536 x 2048
+      safeHeight = 384
+      safeWidth = 512
+    end
+  else
+    if UI.editor then
+      safeHeight = 512
+      safeWidth = 384
+    end
+  end
+  --
+  --
+  if attachToEdge == "left" then
+      mX = mX - (safeWidth - w)/2
+  elseif attachToEdge == "right" then
+      mX = mX + (safeWidth - w)/2
+  elseif attachToEdge == "top" then
+      mY = mY - (safeHeight - h)/2
+  elseif attachToEdge == "bottom" then
+      mY = mY + (safeHeight - h)/2
+  elseif attachToEdge == "topLeft" then
+      mX = mX - (safeWidth - w)/2
+      mY = mY - (safeHeight - h)/2
+  elseif attachToEdge == "topRight" then
+      mX = mX + (safeWidth - w)/2
+      mY = mY - (safeHeight - h)/2
+  elseif attachToEdge == "bottomLeft" then
+      mX = mX - (safeWidth - w)/2
+      mY = mY + (safeHeight - h)/2
+  elseif attachToEdge == "bottomRight" then
+      mX = mX + (safeWidth - w)/2
+      mY = mY + (safeHeight - h)/2
+  end
 
 end
 
@@ -82,20 +162,21 @@ function M:createImage(UI)
   obj.type        = self.layerProps.type
   obj.kind        = self.layerProps.kind
 
+  -- print("Image positioned: " .. self.name .. " at " .. obj.x .. ", " .. obj.y)
   --
-  if self.randXStart and self.randXStart > 0 then
+  if type(self.randXStart) == "number" and self.randXStart > 0 then
      obj.x = math.random( self.randXStart, self.randXEnd)
   end
-  if self.randYStart and self.randYStart > 0  then
+  if type(self.randYStart) == "number" and self.randYStart > 0  then
      obj.y = math.random( self.randYStart, self.randYEnd)
   end
-  if self.xScale then
+  if type(self.xScale) == "number" then
     obj.xScale = self.xScale
   end
-  if self.yScale then
+  if type(self.yScale)  == "number" then
     obj.yScale = self.yScale
   end
-  if self.rotation then
+  if type(self.rotation)  == "number" then
     obj:rotate( self.rotation )
   end
   --

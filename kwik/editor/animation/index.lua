@@ -23,6 +23,8 @@ local classProps              = require(kwikGlobal.ROOT.."editor.parts.classProp
 
 local filterProps = require(parent.."filterProps")
 local breadcrumbsProps = require(parent.."breadCrumbProps")
+local referencePoint = require(parent.."referencePoint")
+--
 local pathProps= require(parent.."pathProps")
 --
 local pointABbox    = require(parent.."pointABbox")
@@ -37,35 +39,51 @@ local controller = require(parent.."controller")
 ----------
 local M = require(root.."parts.baseClassEditor").new(model, controller)
 
-M.x				= display.contentCenterX + 480/2
+local function getPanelAnchorX()
+  local panelRightExtent = 233
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x				= getPanelAnchorX()
 M.y				= 20
 -- M.y				= (display.actualContentHeight-1280/4 )/2
 M.width = 80
 M.height = 16
 
 function M:init(UI)
+  -- printKeys(UI.editor.editorTools)
+  -- UI.editor.editorTools["animation"] = self
+
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   UI.editor.viewStore.animation = self.group
+
+  local pointABY = math.min(self.y + 729, display.contentHeight * 0.78)
+  local actionY = pointABY - 40
 
   selectbox     : init(UI, self.x + self.width/2, self.y, self.width*0.74, self.height)
   classProps   : init(UI, self.x + self.width, self.y,  self.width, self.height)
   classProps.model = model.props
   classProps.type  = current
 
-  breadcrumbsProps   : init(UI, self.x + self.width, self.y+235,  self.width, self.height)
+  breadcrumbsProps   : init(UI, self.x + self.width, self.y+220,  self.width, self.height)
   breadcrumbsProps.model = model.breadcrumbs
-  -- as same position as breadcrumbs
-  filterProps   : init(UI, self.x + self.width-12, self.y+240,  self.width+30, self.height)
   ---
-  pathProps:init(UI, self.x + self.width, self.y+240,  self.width, self.height)
+  referencePoint   : init(UI, self.x + self.width, self.y+236,  self.width, self.height)
+  referencePoint.model = model.referencePoint
+    -- as same position as breadcrumbs
+  filterProps   : init(UI, self.x + self.width-12, self.y+192,  self.width+30, self.height)
+  ---
+  pathProps:init(UI, self.x + self.width, self.y+296,  self.width, self.height)
   --
   -- pointABbox   : init(UI, display.contentWidth*0.25,  display.contentHeight*0.75,  self.width, self.height)
-  pointABbox   : init(UI,  self.x + self.width/2 + 10,  display.contentHeight*0.78,  self.width, self.height)
-  pointA       : init(UI, -10, 0,  self.width, self.height)
-  pointB       : init(UI, 10, 0,  self.width, self.height)
+  pointABbox   : init(UI,  self.x + self.width/2 + 10,  pointABY,  self.width, self.height)
+  pointA       : init(UI, 0, 0,  self.width, self.height)
+  pointB       : init(UI, 0, 0,  self.width, self.height)
   AtoBbutton   : init(UI, self.x + self.width * 9, self.y,  self.width, self.height)
-  actionbox: init(UI, self.x + self.width, display.contentCenterY - 60, self.width, self.height)
+  actionbox: init(UI, self.x + self.width, actionY, self.width, self.height)
   -- actionbox.props = {
   --   {name="onComplete", value=""}
   -- }
@@ -77,6 +95,7 @@ function M:init(UI)
     selectbox      = selectbox,
     classProps    = classProps,
     breadcrumbsProps = breadcrumbsProps,
+    referencePoint = referencePoint,
     pathProps = pathProps,
     filterProps = filterProps,
     pointA        = pointA,
@@ -91,9 +110,14 @@ function M:init(UI)
 
   --UI.useClassEditorProps = function(self) return controller:useClassEditorProps(self) end
 
+end
 
-  --self.group:translate(200, 0)
-  --
+function M:show()
+  self.controller:show()
+  local UI = self.UI
+  if UI and controller.onShow then
+    controller:onShow(UI)
+  end
 end
 
 return M

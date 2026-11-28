@@ -5,13 +5,11 @@ local libUtil = require(kwikGlobal.ROOT.."lib.util")
 
 
 local name = ...
-local parent = name:match("(.-)[^%.]+$")
-local root = parent:sub(1, parent:len()-1):match("(.-)[^%.]+$")
 
-local actionCommandButtons = require(root.."actionCommandButtons")
-local buttons = require(root.."buttons")
-local commandbox = require(root.."commandbox")
-local commandModel = require(kwikGlobal.ROOT.."template.commands.model").commands
+local actionCommandButtons = require(kwikGlobal.ROOT.."editor.action.actionCommandButtons")
+local buttons = require(kwikGlobal.ROOT.."editor.action.buttons")
+local commandbox = require(kwikGlobal.ROOT.."editor.action.commandbox")
+local commandModel = require(kwikGlobal.RESOUCES.."template.commands.model").commands
 local selectors = require(kwikGlobal.ROOT.."editor.parts.selectors")
 --
 local command = function (params)
@@ -47,6 +45,7 @@ local command = function (params)
     type = commandClass
     --
     if commandModel[commandClass] == nil then
+      print("Error model not found by commandClass:", commandClass)
       return
     end
 
@@ -77,7 +76,6 @@ local command = function (params)
     --commandbox.selectedObj.text  = out[2]
 
     for k, v in pairs(commandClass.params) do
-      -- print("", k, v)
       local prop = {name=k, value=v}
       properties[#properties+1] = prop
     end
@@ -92,7 +90,6 @@ local command = function (params)
   actionCommandButtons:show()
 
   UI.editor.viewStore.commandView:toFront()
-
 end
 --
 local instance = AC.new(command)

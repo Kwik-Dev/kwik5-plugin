@@ -6,20 +6,21 @@ M.weight = 1
 M.width = 60
 
 local App = require("Application")
+local keyEventManager = require("editor.keyEventManager")
 
-local screen = require(kwikGlobal.ROOT.."extlib.spyric.screen")
+local screen = require("spyric.screen")
 
 local selectbox = require(parent.."selectbox")
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 local _contextMenus = {"create", "rename", "modify","openEditor", "copy", "paste", "delete"}
 M.contextButtons = _contextMenus
 -- M.contextButtons = table:mySet{"edit", "copy", "paste", "delete"}
 
 
-M.commands = {"create", "shape.new_rectangle", "shape.new_ellipse", "shape.new_text",
+M.commands = {"create", "shape.new_rectangle", "shape.new_ellipse", "shape.new_text", "shape.new_shape",
   "rename",
   "modify", "shape.move", "shape.scale", "shape.rotate",
   "openEditor",
@@ -77,7 +78,7 @@ function M:create(UI)
   end
 
   local function touchHandler(event)
-    print("touch", event.eventName)
+    -- print("touch", event.eventName)
     if event.phase == "began" or event.phase == "moved" then return true end
     if event.eventName == "toggle" then
       self.togglePanel(true)
@@ -123,9 +124,14 @@ function M:create(UI)
         props.page  = self.contextMenuOptions.page
         props.audio = self.contextMenuOptions.audio
         props.group  = self.contextMenuOptions.group
-        props.type = self.contextMenuOptions.type -- for audio only
+        props.subclass = self.contextMenuOptions.subclass -- for audio only
         props.selections = self.contextMenuOptions.selections -- for audio, group, timer etc
-        props.target     = self.contextMenuOptions.target
+        --props.target     = self.contextMenuOptions.target
+        if self.contextMenuOptions.target then
+          props.timer   = self.contextMenuOptions.target.timer
+          props.joint   = self.contextMenuOptions.target.joint
+          props.variable = self.contextMenuOptions.target.variable
+        end
 
         --print(self.contextMenuOptions.class)
         --
@@ -241,7 +247,8 @@ function M:create(UI)
     y = display.actualContentHeight-10,
     eventName = "copy",
     alignment = "left",
-    objs = self.objs
+    objs = self.objs,
+    contextButton = true
   }
 
   obj = createButton {
@@ -250,7 +257,8 @@ function M:create(UI)
     y = obj.y,
     eventName = "paste",
     alignment = "left",
-    objs = self.objs
+    objs = self.objs,
+    contextButton = true
   }
 
   obj = createButton {
@@ -463,16 +471,17 @@ function M:showContextMenu(x,y, options)
 
   local index = 0
   local pos ={x=x, y=y}
-  print("showContextMenu", x, y)
+  -- print("showContextMenu", x, y)
 
   for i, key in next, self.contextButtons do
     for k, obj in next, self.objs do
       if key  == obj.rect.eventName and filterVisible(key) then
+        --print(key)
         obj.isVisible = true
         obj.rect.isVisible = obj.isVisible
 
         if options and options.orientation =="horizontal" then
-          pos.x = pos.x + obj.rect.width
+          pos.x = pos.x + obj.rect.width + 10
         else
           pos.y = pos.y + obj.rect.height
         end
@@ -489,8 +498,8 @@ function M:showContextMenu(x,y, options)
         --
         -- for buttons in row
         --
-        print(key, obj.rect.eventName, (options or {}).isPageContent )
-        print(self.contextMenuOptions.shapedWith, obj.rect.buttonsInRow  )
+        -- print(key, obj.rect.eventName, (options or {}).isPageContent )
+        -- print(self.contextMenuOptions.shapedWith, obj.rect.buttonsInRow  )
         if self.contextMenuOptions.shapedWith and obj.rect.buttonsInRow and not (options or {}).isPageContent then
           local index = 1
           local pos_x=0
@@ -592,7 +601,7 @@ function M:show()
     return false
   end
 
-  Runtime:addEventListener("key", self.onKeyEvent)
+  keyEventManager.register("partsButtons_" .. (self.id or "default"), self.onKeyEvent, 1)
 
 end
 
@@ -611,7 +620,7 @@ function M:hide()
 
     end
   end
-  Runtime:removeEventListener("key", self.onKeyEvent)
+  keyEventManager.unregister("partsButtons_" .. (self.id or "default"))
   self.openEditorObj.text = self.openEditorObj.originalText
 
 end

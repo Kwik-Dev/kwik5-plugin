@@ -11,7 +11,7 @@ local util = require(kwikGlobal.ROOT.."lib.util")
 local yaml = require(kwikGlobal.ROOT.."server.yaml")
 -- local actionbox  = require(parent.."actionbox")
 
-local hyphenOrder = {"target", "type","bodyA","bodyB" ,"height", "width", "filename" }
+local hyphenOrder = {"target", "type","bodyA","bodyB" ,"height", "width", "filename", }
 local Prefix_Layers = table:mySet(hyphenOrder)
 --
 local hyphenIndices = {}
@@ -40,13 +40,16 @@ util.sortProps = function(tbl)
     table.sort(tbl, compare)
 end
 ---
-local appFont
-if ( "android" == system.getInfo( "platform" ) or "win32" == system.getInfo( "platform" ) ) then
-  appFont = native.systemFont
-else
-  -- appFont = "HelveticaNeue-Light"
-  appFont = "HelveticaNeue"
-end
+local appFont = native.systemFont
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
+-- if ( "android" == system.getInfo( "platform" ) or isWindows ) then
+--   appFont = native.systemFont
+-- else
+--   -- appFont = "HelveticaNeue-Light"
+--   appFont = "HelveticaNeue"
+-- end
 ---
 local option, newText = util.newTextFactory {
   text = "",
@@ -98,6 +101,7 @@ function M:tapListener(event, type)
     UI.editor.selections_backup = nil
   end
   self.activeProp = event.target.text
+  -- print("[TRACE][baseProps.tapListener]", "type", type, "prop", tostring(self.activeProp), "self.class", tostring(self.class), "currentClass", UI and UI.editor and tostring(UI.editor.currentClass) or "nil", "currentLayer", UI and UI.editor and tostring(UI.editor.currentLayer) or "nil")
   -- print("self.activeProp", self.activeProp)
   event.actionbox = self
   basePropsControl.handler[type](event, self)
@@ -123,7 +127,11 @@ local function newTextField(option)
     --textField.placeholder = "Enter text"
     textField:addEventListener( "userInput", inputListener )
     native.setKeyboardFocus( textField )
-    textField.text = option.text
+    if type(option.text) ~= "string"then
+      textField.text = tostring(option.text)
+    else
+      textField.text = option.text
+    end
     textField.anchorX = 0
     return textField
 end
@@ -142,22 +150,27 @@ function M:init(UI, x, y, w, h)
   buttonContext:init(UI, basePropsControl.buttonContextListener)
 end
 --
-local yamlArray = table:mySet{"color", "brushColor", "canvasColor", "boundaries"}
+--local yamlArray = table:mySet{"color", "brushColor", "canvasColor", "boundaries"}
 local yamlHash = table:mySet{}
+local ignoredProps = table:mySet{"mX", "mY"}
 -- use props instead of model because it has been sorted for view
 
-local function _getValue(name, fieldText, currentValue, assetValue)
-  local _type = type(currentValue)
+local function _getValue(name, fieldText, propsValue, assetValue)
+  local _type = type(propsValue)
   local value
   if name == '_file' then
     value = assetValue
   elseif name == '_type' then
      value = fieldText
   elseif _type == 'boolean' then
-    if value == nil or value == "" then
-      value = currentValue
+    local text = tostring(fieldText or ""):lower()
+    if text == "true" then
+      value = true
+    elseif text == "false" then
+      value = false
+    else
+      value = propsValue
     end
-    value = tostring( fieldText )
   elseif _type == 'number' then
     value = tonumber( fieldText )
   elseif name == "actionName" then
@@ -165,7 +178,7 @@ local function _getValue(name, fieldText, currentValue, assetValue)
   elseif yamlHash[name] then
     value = '{ '..fieldText..' }'
     value = yaml.eval(value)
-  elseif yamlArray[name] then
+  elseif name:find("color") or name:find("Color")  then
     value = '[ '..fieldText..' ]'
     value = yaml.eval(value)
   else
@@ -175,15 +188,19 @@ local function _getValue(name, fieldText, currentValue, assetValue)
 end
 
 M._getValue = _getValue
-
+--
+-- getValue converts filed value's type to the original
+--  for example,  text in feild > boolean
+--
 function M:getValue()
   local props = self.props or {}
   for i, v in next, props do
     if self.objs[i] == nil then break end
-    -- print(props[i].name, self.objs[i].field.text )
+    -- print(props[i].name, type(self.objs[i].field.text) )
     local fieldText =  self.objs[i].field.text
     local asset = self.objs[i].assetbox or {}
     local value = _getValue(props[i].name, fieldText, v.value, asset.value  )
+    -- print("", type(value))
     v.value = value or v.value
   end
   -- print (json.encode(props))
@@ -200,13 +217,15 @@ function M:setValue(fooValue)
 
   if params.layerProps then
     for k, v in pairs(params.layerProps) do
-      local prop = {name=k, value=basePropsControl._yamlValue(k, v, params.layerProps)}
-      props[#props+1] = prop
+      if not ignoredProps[k] then
+        local prop = {name=k, value=basePropsControl._yamlValue(k, v, params.layerProps)}
+        props[#props+1] = prop
+      end
     end
   else
     for k, v in pairs(params) do
       --
-      if not basePropsControl.filter(k) then
+      if not basePropsControl.filter(k) and not ignoredProps[k] then
         -- print("", k, v)
         local prop = {name=k, value=basePropsControl._yamlValue(k, v, params)}
         if Prefix_Layers[k] then
@@ -241,12 +260,115 @@ function M:setValue(fooValue)
 end
 --
 local prevHover, hoverObj
-local mouseHover = require(kwikGlobal.ROOT.."extlib.plugin.mouseHover") -- the plugin is activated by default.
+local mouseHover = require("sg.btn.mouseHover") -- the plugin is activated by default.
+local onTapValuePopupSet = table:mySet{
+  "alpha",
+  "blendMode",
+  "height",
+  "width",
+  "x",
+  "y",
+  "rotation",
+  "xScale",
+  "yScale",
+  "randXStart",
+  "randXEnd",
+  "randYStart",
+  "randYEnd"
+}
+--
+function M:setHandler(UI, prop, obj)
+  local alphaObj, imageObj
+  -- show asset table
+  -- print("", prop.name)
+  if prop.name == '_effect' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'filters')end)
+  elseif prop.name == 'easing' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'easing')end)
+  elseif prop.name == 'referencePoint' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'referencePoint')end)
+  elseif prop.name == 'url' or prop.name == '_filename' or prop.name == 'sheetInfo' then
+      obj.class = self.class
+      obj:addEventListener("tap", function(event) self:tapListener(event, 'url')end)
+  elseif prop.name == 'numFrames' then
+      obj.class = self.class
+      obj:addEventListener("tap", function(event) self:tapListener(event, 'numFrames')end)
+  elseif self.onTapActionSet[prop.name] then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'action')end)
+  elseif prop.name == "variable" then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'variable')end)
+  elseif prop.name == "others" then
+      obj:addEventListener("tap", function(event) self:tapListener(event, 'group')end)
+  elseif self.onTapLayerSet[prop.name] then
+    -- print(self.onTapLayerSet[prop.name])
+    -- if prop.name == "_target" then
+    --   print("[TRACE][baseProps.setHandler]", "binding", prop.name, "self.class", tostring(self.class), "type", tostring(self.type), "targetObject", tostring(self.targetObject ~= nil))
+    -- end
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
+  elseif self.onTapPosXYSet[prop.name] then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
+  elseif prop.name == 'anchorX' or prop.name == 'anchorY' then
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'anchor')end)
+  elseif onTapValuePopupSet[prop.name] then
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'valuePopup')end)
+  elseif type(prop.value) == 'boolean' then
+    obj.targetObject = self.targetObject
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'boolean')end)
+  elseif prop.name == 'alpha' then
+    alphaObj = obj
+  elseif prop.name == 'color' or prop.name:find("color") or prop.name:find("Color")  then --  or prop.name == 'imageFile'
+    -- obj.fieldAlpha = alphaObj.field
+    imageObj = obj
+    obj.targetObject = self.targetObject
+    obj.page = "*"..UI.page .."*"
+    obj:addEventListener("tap", function(event) self:tapListener(event, 'color') end)
+  elseif  prop.name == 'imageFile' then
+    -- obj.fieldAlpha = alphaObj.field
+    imageObj = obj
+    obj.targetObject = self.targetObject
+    obj.page = "*"..UI.page .."*"
+    obj:addEventListener("tap", function(event) self:tapListener(event, prop.name)end)
+  elseif prop.name  == "attachToEdge" then
+     obj:addEventListener("tap", function(event) self:tapListener(event, 'attachToEdge')end)
+  elseif prop.name == "imageFolder" then
+      local onMouseHover = function(event)
+        local hoverText = event.target.field.text
+        -- print("hover", hoverText)
+        if hoverObj == nil and prevHover ~= hoverText then
+          local textOptions = {
+            --   parent = group,
+            text = hoverText,
+            x = event.x,
+            --display.contentCenterX,
+            y = event.y -20,
+            width = hoverText:len() * 10,
+            font = native.systemFont,
+            fontSize = 10,
+            align = "left" -- Alignment parameter
+          }
+          hoverObj = display.newText(textOptions)
+          hoverObj:setFillColor(1, 0, 1)
+          prevHover = hoverText
+          timer.performWithDelay(
+            1500,
+            function()
+              hoverObj:removeSelf()
+              hoverObj = nil
+              prevHover = nil
+            end
+          )
+        end
+        --for k, v in pairs (event.target) do print(k ,v ) end
+      end
+    obj:addEventListener("mouseHover", onMouseHover)
+  end
+  return alphaObj, imageObj
+end
 --
 function M:createTable(props)
   local UI = self.UI
   local objs = {}
-  local alphaObj, imageObj
 
   option.parent = self.group
 
@@ -256,7 +378,7 @@ function M:createTable(props)
   for i=1, #props do
     local prop = props[i] or {}
     option.text = prop.name or ""
-    --print("@@ parts.baseProps",i, prop.name, prop.value)
+    -- print("@@ parts.baseProps",i, prop.name, prop.value)
     option.x = self.x
     option.y = i*(self.height or option.height) + self.y
     -- print(self.group, option.x, option.y, option.width, option.height)
@@ -269,72 +391,11 @@ function M:createTable(props)
     local obj = newText(option)
     obj.rect = rect
     objs[#objs + 1] = obj
-    -- show asset table
-    -- print("", prop.name)
-    if prop.name == '_effect' then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'filters')end)
-    elseif prop.name == 'easing' then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'easing')end)
-    elseif prop.name == 'url' or prop.name == '_filename' or prop.name == 'sheetInfo' then
-       obj.class = self.class
-       obj:addEventListener("tap", function(event) self:tapListener(event, 'url')end)
-    elseif self.onTapActionSet[prop.name] then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'action')end)
-    elseif prop.name == "variable" then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'variable')end)
-    elseif prop.name == "others" then
-        obj:addEventListener("tap", function(event) self:tapListener(event, 'group')end)
-    elseif self.onTapLayerSet[prop.name] then
-      -- print(self.onTapLayerSet[prop.name])
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'layer')end)
-    elseif self.onTapPosXYSet[prop.name] then
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'posXY')end)
-    elseif prop.name == 'alpha' then
-      alphaObj = obj
-    elseif prop.name == 'color' or prop.name:find("color")  then --  or prop.name == 'imageFile'
-      -- obj.fieldAlpha = alphaObj.field
-      imageObj = obj
-      obj.targetObject = self.targetObject
-      obj.page = "*"..UI.page .."*"
-      obj:addEventListener("tap", function(event) self:tapListener(event, 'color') end)
-    elseif  prop.name == 'imageFile' then
-      -- obj.fieldAlpha = alphaObj.field
-      imageObj = obj
-      obj.targetObject = self.targetObject
-      obj.page = "*"..UI.page .."*"
-      obj:addEventListener("tap", function(event) self:tapListener(event, prop.name)end)
-    elseif prop.name == "imageFolder" then
-        local onMouseHover = function(event)
-          local hoverText = event.target.field.text
-          -- print("hover", hoverText)
-          if hoverObj == nil and prevHover ~= hoverText then
-            local textOptions = {
-              --   parent = group,
-              text = hoverText,
-              x = event.x,
-              --display.contentCenterX,
-              y = event.y -20,
-              width = hoverText:len() * 10,
-              font = native.systemFont,
-              fontSize = 10,
-              align = "left" -- Alignment parameter
-            }
-            hoverObj = display.newText(textOptions)
-            hoverObj:setFillColor(1, 0, 1)
-            prevHover = hoverText
-            timer.performWithDelay(
-              1500,
-              function()
-                hoverObj:removeSelf()
-                hoverObj = nil
-                prevHover = nil
-              end
-            )
-          end
-          --for k, v in pairs (event.target) do print(k ,v ) end
-        end
-      obj:addEventListener("mouseHover", onMouseHover)
-    end
+    --
+    --
+    local alphaObj, imageObj = self:setHandler(UI, prop, obj)
+    --
+    --
     -- Edit
     option.x =rect.x + rect.width/2
     option.y = rect.y
@@ -412,6 +473,7 @@ function M:create(UI)
     buttonContext:create(UI)
   --
   if self.props then
+    -- print(json.prettify(self.props))
     self:createTable(self.props)
   else
     -- print("no props")
@@ -427,6 +489,7 @@ end
 --
 function M:destroy()
   -- print("destroy")
+  basePropsControl.destroyAnchorPopup(self)
   if self.objs then
     for i=1, #self.objs do
       if self.objs[i].rect then
@@ -454,6 +517,7 @@ end
 function M:hide()
   -- print("@@@hide", self.name)
   -- print(debug.traceback())
+  basePropsControl.hideAnchorPopup(self)
   if self.objs == nil then return end
   for i=1, #self.objs do
     self.objs[i].isVisible = false

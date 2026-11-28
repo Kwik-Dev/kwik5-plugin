@@ -5,6 +5,11 @@ M.objs = {}
 function M:create(UI)
   local sceneGroup  = UI.sceneGroup
   local layer       = UI.layer
+  if self.properties.target == nil then
+    print("self.properties.target is nil")
+    return
+  end
+
   local target      = sceneGroup[self.properties.target] or self.properties.target
   if self.sheet == nil then
     print("Error sheet is emptry")
@@ -62,7 +67,7 @@ function M:destroy()
 end
 
 ---------------------------
-M.new = function(instance)
+M.set = function(instance)
 	return setmetatable(instance, {__index=M})
 end
 --

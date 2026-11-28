@@ -1,0 +1,17 @@
+# The plugin tarball's own identity, packed into kwik5-plugin.tgz.
+#
+# `kwik install` and `kwik doctor` read this so four independently-released
+# channels can be checked rather than inferred from a tag name
+# (docs/ci-and-deploy.md §9.6.5 in Kwik-Dev/kwik5-siteground).
+#
+# Format: one `key=value` per line; `#` starts a comment. Unknown keys are
+# ignored, so adding one is not a breaking change.
+#
+#   version       the release this was built from. The release workflow
+#                 overwrites this line with the tag it publishes under, so the
+#                 committed value is only a placeholder for local builds.
+#   requires.cli  the oldest `kwik` that can install this tarball. `kwik install`
+#                 refuses with exit 3 and prints both versions rather than
+#                 half-installing an incompatible plugin.
+version=0.0.0-dev
+requires.cli=>=0.1.0

@@ -37,10 +37,10 @@ local lastTool
 --
 local command = function (params)
 	local UI    = params.UI
- 	print("selectTool", UI.editor:getClassModule(params.class), params.class, params.isNew )
+ 	print("selectTool", UI.editor.currentLayer, params.class, params.isNew )
   if params.asset then
     -- links is an array of layer names
-    for k, v in pairs(params.asset) do print("", k, v) end
+    -- for k, v in pairs(params.asset) do print("", k, v) end
   end
 
   -- print(debug.traceback())
@@ -50,7 +50,7 @@ local command = function (params)
     local command = require(kwikGlobal.ROOT.."editor.scripts.commands")
     command.openEditorByPath("App/uiHandler.lua")
    elseif tool then
-    print("### tool", params.class, tool.id)
+    -- print("### tool", params.class, tool.id)
     if lastTool then
       -- print("### lastTool", lastTool.name)
       lastTool.controller:hide()
@@ -63,42 +63,54 @@ local command = function (params)
     elseif params.toogle then
       tool.controller:toggle()
       tool.group:toFront()
-    elseif params.class == "new_rectangle" or params.class == "new_ellipse" or params.class == "new_text" then
-      UI.scene.app:dispatchEvent{name="editor.classEditor.shape."..params.class,
+    elseif params.class == "new_rectangle" or params.class == "new_ellipse" or params.class == "new_text" or params.class == "new_image" then
+      local shapeCommand = params.class
+      if params.class == "new_image" then
+        shapeCommand = "new_shape"
+      end
+      UI.scene.app:dispatchEvent{name="editor.classEditor.shape."..shapeCommand,
         UI = UI}
-    elseif params.class == "new_image" then
-      native.showAlert("not implemented yet", "You can create a new rect and then click imageFile for browsing images")
       return
     else
       propsButtons:hide()
       propsTable:hide()
 
-      -- read json
-      tool:show()
-      UI.editor.currentTool = tool
-      UI.editor:setCurrnetSelection(UI.editor.currentLayer, params.class, UI.editor.currentType) -- inherits currentLayer and currentType here
 
       if params.class then -- this measn user clicks one of class, anim, button, drag ...
-        if UI.editor.currentLayer == params.layer then
+        if UI.editor.currentLayer~=nil and UI.editor.currentLayer == params.layer then
           print("not changed", UI.editor.currentLayer, params.layer)
           --print(debug.traceback())
         end
       end
       -- should we use name of UI.editor.editor.currentClass?
       -- timer.performWithDelay( 1000, function()
+      -- print("[TRACE][selectTool]", "class", tostring(params.class), "layer", tostring(UI.editor.currentLayer), "isNew", tostring(params.isNew), "isUpdatingAsset", tostring(params.isUpdatingAsset), "assetName", params.asset and params.asset.name or "nil", "assetPath", params.asset and params.asset.path or "nil", "tool", tool and tool.id or "nil")
       if params.isUpdatingAsset then
-        print("isUpdatingAsset")
+        -- print("isUpdatingAsset")
         tool.controller:updateAsset(params.classField, params.asset)
       else
         -- params.asset is merged in this load()
-        tool.controller:load(UI.editor.currentBook, UI.page, UI.editor.currentLayer, params.class, params.isNew, params.asset, UI.editor.currentType)
-        UI.editor.rootGroup:dispatchEvent{name="labelStore",
-        currentBook= UI.editor.currentBook,
-        currentPage= UI.page,
-        currentLayer = UI.editor.currentLayer,
-        currentClass = UI.editor.currentClass}
-
+        if UI.editor.currentLayer and UI.editor.currentLayer:len() > 0 then
+          tool.controller:load(UI.editor.currentBook, UI.page, UI.editor.currentLayer, params.class, params.isNew, params.asset, UI.editor.currentType, UI.editor.currentClassSuffix)
+          UI.editor.rootGroup:dispatchEvent{name="labelStore",
+          currentBook= UI.editor.currentBook,
+          currentPage= UI.page,
+          currentLayer = UI.editor.currentLayer,
+          currentClass = UI.editor.currentClass}
+        elseif params.class == "physics"
+        or params.class == "video" or params.class=="particles" or params.class == "spritesheeet" or params.class == "syncTextAudio" then
+          -- Physics page properties are not layer-specific; load without a layer
+          tool.controller:load(UI.editor.currentBook, UI.page, nil, params.class, params.isNew, params.asset, UI.editor.currentType, UI.editor.currentClassSuffix)
+        else
+          native.showAlert("Please select", "Need a target layer or group")
+          --return
+        end
       end
+            -- read json
+      tool:show()
+      UI.editor.currentTool = tool
+      UI.editor:setCurrnetSelection(UI.editor.currentLayer, params.class, UI.editor.currentType, params.suffix) -- inherits currentLayer and currentType here
+
       -- end)
     end
   else

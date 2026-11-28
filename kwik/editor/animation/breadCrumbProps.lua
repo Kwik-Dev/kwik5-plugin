@@ -1,6 +1,9 @@
 local M= require(kwikGlobal.ROOT.."editor.parts.baseProps").new({width=50})
 M.name = "breadCrumbProps"
 
+local headerBg = display.newRect(0, 0, 120, 14)
+headerBg:setFillColor(0.2, 0.2, 0.2, 0.7)
+
 local header = display.newText("Breadcrumbs (optional)", 0, 0, native.systemFont, 10)
 header:addEventListener("tap", function()
   if M.group.isVisible then
@@ -26,6 +29,11 @@ function M:create(UI)
     header.anchorX = 0.35
     header.anchorY = 0.3
 
+    headerBg.x, headerBg.y = self.x - 5, self.y - 1
+    headerBg.isVisible = true
+    headerBg.anchorX = header.anchorX
+    headerBg.anchorY = header.anchorY
+
     header.isVisible = true
     -- self.group:insert(header)
   --
@@ -33,6 +41,7 @@ function M:create(UI)
     self:createTable(self.props)
   else
     -- print("no props")
+    headerBg.isVisible = false
     header.isVisible = false
   end
 end
@@ -40,6 +49,7 @@ end
 function M:show(skip)
   -- print("show", self.name)
   if self.objs == nil or #self.objs == 0 then
+    headerBg.isVisible = false
     header.isVisible = false
     return
   end
@@ -57,6 +67,7 @@ function M:show(skip)
   end
   self.group.isVisible = true
   self.isVisible = true
+  headerBg.isVisible = true
   header.isVisible = true
 
   if skip == nil then
@@ -84,6 +95,7 @@ function M:hide(skip)
   self.group.isVisible = false
   self.isVisible = false
   if skip == nil then
+    headerBg.isVisible = false
     header.isVisible = false
   end
 end

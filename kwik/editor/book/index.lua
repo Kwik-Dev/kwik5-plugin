@@ -21,9 +21,18 @@ controller:init{
 -- end
 
 local M          = require(root.."parts.baseClassEditor").new(model, controller)
+
+local function getPanelAnchorX()
+  local panelRightExtent = 273
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x = getPanelAnchorX()
 --
 function M:init(UI)
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   -- UI.editor.viewStore = self.group
 

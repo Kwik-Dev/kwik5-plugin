@@ -1,1 +1,1 @@
-java -jar "/Users/ymmtny/Creative Cloud Files/smc/Smc.jar" -lua bookstore.sm
+java -jar "<PATH_TO_JAR>/smc/Smc.jar" -lua bookstore.sm

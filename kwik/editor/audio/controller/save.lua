@@ -13,9 +13,8 @@ local instance = require("commands.kwik.baseCommand").new(
     local actionbox = params.actionbox or controller.actionbox
     local selected      = selectbox.selection or {}
     local book = params.book or UI.editor.currentBook
-    local page = params.page or UI.page,
+    local page = params.page or UI.page
 
-    print(name)
     local props = {
       name       =  selected.audio,               -- UI.editor.currentLayer,
       class      = "audio",
@@ -28,7 +27,7 @@ local instance = require("commands.kwik.baseCommand").new(
     }
     --
 
-    local properties = params.properties or classProps:getValue()
+    local properties = classProps:getValue()
     for i=1, #properties do
       -- print("", properties[i].name, type(properties[i].value), properties[i].value)
       --
@@ -48,16 +47,19 @@ local instance = require("commands.kwik.baseCommand").new(
         end
         props.subclass =  t
         name = "type"
-      elseif name== "_file" then
+      elseif name== "_filename" or name== "_file" or name == "file" then
         name = "filename"
       end
-      props.properties[name] = properties[i].value
+      --
+      -- values from classProps have boolean, so let's convert it
+      --
+      props.properties[name] = tostring(properties[i].value)
     end
     --
     -- props.name
     --
     if props.name == nil then -- NEW
-      print("#NEW",props.properties.name)
+      -- print("#NEW",props.properties.name)
       -- local t = util.split(props.properties.file or "", '.')
       -- props.name = t[1]
     end
@@ -74,10 +76,10 @@ local instance = require("commands.kwik.baseCommand").new(
     -- props.actionName = actionbox.selectedTextLabel
     props.actionName = actionbox:getValue("onComplete")
 
-    print("props")
-    for k, v in pairs(props) do print( k, v) end
-    for k,v in pairs(props.properties) do print("", k, v) end
-    --
+    -- print("props")
+    -- for k, v in pairs(props) do print( k, type(v)) end
+    -- for k,v in pairs(props.properties) do print("", k, type(v)) end
+    -- --
     local updatedModel = util.createIndexModel(UI.scene.model)
     local files = {}
     if params.isNew or selected.index == nil then
@@ -88,7 +90,7 @@ local instance = require("commands.kwik.baseCommand").new(
       local dst = updatedModel.components.audios[props.subclass]
       dst[props.index] = props.name -- TBI for audio's name
     end
-    print(json.prettify(updatedModel))
+    -- print(json.prettify(updatedModel))
     --
     -- TODO check if name is not duplicated or not
     --
@@ -96,9 +98,9 @@ local instance = require("commands.kwik.baseCommand").new(
     files[#files+1] = util.renderIndex(book, page,updatedModel)
     files[#files+1] = util.saveIndex(book, page, props.layer,props.class, updatedModel)
     -- save lua
-    files[#files+1] = controller:render(book, page, props.subclass, props.name, props.properties)
+    files[#files+1] = controller:render(book, page, props.subclass, props.name, props)
     -- save json
-    files[#files+1] = controller:save(book, page, props.subclass, props.name, props.properties)
+    files[#files+1] = controller:save(book, page, props.subclass, props.name, props)
     -- publish
     scripts.backupFiles(files)
     scripts.executeCopyFiles(files)

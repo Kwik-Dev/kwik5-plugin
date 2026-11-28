@@ -8,12 +8,17 @@ local harness = require(parent.."harness")
 local json = require("json")
 local yaml = require(parent..'yaml')
 local util = require(kwikGlobal.ROOT.."editor.util")
-local nanostores = require(kwikGlobal.ROOT.."extlib.nanostores.index")
+local nanostores = require("nanostores.index")
+local recordingManager = require(parent.."controller.recordingManager")
 
 function M:process(request)
   --app = harness.run("src")
   local ret = nil
   local args = util.split(request._path, "/")
+
+  if args[1] == "api" and args[2] == "recording" then
+    return recordingManager.handleDelete(args, request, harness)
+  end
   if #args == 1 then
     print("args[1]=", args[1])
     if args[1] ==  "app" then

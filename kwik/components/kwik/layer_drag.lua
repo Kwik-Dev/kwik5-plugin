@@ -1,6 +1,15 @@
 local M = {}
-local MultiTouch = require(kwikGlobal.ROOT.."extlib.dmc_multitouch")
+local MultiTouch = require("dmc_multitouch")
+local util        = require(kwikGlobal.ROOT.."lib.util")
 
+-- ---------------------------------------------------------------------------
+-- Boundary / editor helpers — delegated to lib.util
+-- ---------------------------------------------------------------------------
+M.applyBoundsOptions    = util.applyBoundsOptions
+M.contentToDesignBounds = util.contentToDesignBounds
+M.drawDebugBoundsRect   = util.drawDebugBoundsRect
+
+-- ---------------------------------------------------------------------------
 --
 local flipSet = {
   right = {
@@ -139,14 +148,11 @@ function M:activate(obj)
   if type(props.constrainAngle) == "number" then
     options.constrainAngle = props.constrainAngle
   end
-  if props.boundaries.xMin then
-    options.xBounds = {props.boundaries.xMin, props.boundaries.xMax}
-  end
-  if props.boundaries.yMin then
-    options.yBounds = {props.boundaries.yMin, props.boundaries.yMax}
-  end
+  M.applyBoundsOptions(options, props.boundaries)
   --
   MultiTouch.activate(obj, "move", "single", options)
+  --
+  self.debugRect = M.drawDebugBoundsRect(props.boundaries)
   --
   if self.isDrop then
     obj.lock = 0
@@ -175,6 +181,10 @@ end
 function M:deactivate(obj)
   -- obj:removeEventListener( MultiTouch.MULTITOUCH_EVENT, self.listener)
   MultiTouch.deactivate(obj, "move", "single")
+  if self.debugRect then
+    display.remove(self.debugRect)
+    self.debugRect = nil
+  end
 end
 
 M.set = function(model)

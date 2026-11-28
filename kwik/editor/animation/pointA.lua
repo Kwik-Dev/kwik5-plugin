@@ -2,74 +2,113 @@ local M = {}
 M.name = ...
 M.weight = 6
 local parent,  root = newModule(M.name)
-local dragger = require(kwikGlobal.ROOT.."extlib.com.gieson.dragger")
-local popup         = require(parent.."popup")
+local App     = require(kwikGlobal.ROOT.."controller.Application")
+local dragger = require("com.gieson.dragger")
+local popupMod = require(parent.."popup")
 
-M.x = display.contentCenterX
-M.y = display.contentCenterY
+M.x = 0
+M.y = 0
+M.oriX = display.contentCenterX
+M.oriY = display.contentCenterY
+-- print(M.name, M.oriX, M.oriY)
 -- M.ptAcolor = {255/255, 7/255, 17/255, 25/255}
-M.ptAcolor = {0/255, 178/255, 255/255, 255/255}
+M.ptAcolor = {0/255, 178/255, 200/255, 0.5}
 
 M.ptAtext = "A"
 
 local Props = {
-  popup 			= popup,
-  ptTextFont = "Helvetica-Bold",
+  ptTextFont = native.sytemFontBold, -- "Helvetica-Bold",
   ptTextSize = 18,
   ptTextColor = {255, 255, 255, 255},
 }
 
 function M:setBodyName (name)
-  popup.bodyName = name
+  self.popup.bodyName = name
 end
 
 function M:setActiveEntryObjs(objX, objY)
+  -- print(self.name, "setActiveEntryObjs", objX, objY)
   self.activeEntryX = objX
   self.activeEntryY = objY
+  -- self.popup.activeEntryX = objX
+  -- self.popup.activeEntryY = objY
 end
 
-function M:setActiveEntry(objX, objY)
-  -- print("@@@setActtiveEntry", objX)
-  popup.activeEntryX = objX
-  popup.activeEntryY = objY
-end
-
-function M:setValueXY(x, y, name)
-  self.group.alpha = 1
+function M:setValueXY(x, y)
+  -- print(
+  --   "[TRACE][animation.point]",
+  --   tostring(self and self.name or "nil"),
+  --   "setValueXY",
+  --   "x=", tostring(x),
+  --   "y=", tostring(y),
+  --   "groupBefore=", tostring(self and self.group and self.group.x or "nil"), tostring(self and self.group and self.group.y or "nil"),
+  --   "dragStart=", tostring(self and self.dragStartX or "nil"), tostring(self and self.dragStartY or "nil")
+  -- )
+  self.group.alpha = 0.8
   self.group.x = x
   self.group.y = y
-  self.oriX = x
-  self.oriX = y
+  -- self.oriX = x
+  -- self.oriX = y
 end
 ---
-function M:setValue(objA)
-  if objA == nil then
+local function getEditorOffsets()
+  local designWidth, designHeight = 480, 320
+  if display.contentHeight > display.contentWidth then
+    designWidth, designHeight = 320, 480
+  end
+  local editorWidth = (display.contentWidth - designWidth) * 0.5
+  local editorHeight = (display.contentHeight - designHeight) * 0.5
+  return editorWidth, editorHeight
+end
+---
+function M:setValue(fromOrTo, layerProps)
+  -- from.x / to.x are stored as (screen_x - editorWidth), matching what popup.lua
+  -- saves on drag: activeEntryX.text = self.pointA.newX - editorWidth
+  local editorWidth, editorHeight = getEditorOffsets()
+  local layerX = layerProps and (layerProps.mX or layerProps.x or layerProps.oriX)
+  local layerY = layerProps and (layerProps.mY or layerProps.y or layerProps.oriY)
+  if fromOrTo == nil then
     self.group.alpha = 0
   else
-    -- local x,y = objA:localToContent(objA.x, objA.y)
-    local x,y = objA.x, objA.y
-    self.group.alpha = 1
-    self.group.x = x
-    self.group.y = y
-    self.oriX = x
-    self.oriX = y
-    self.x = x
-    self.y = y
-    -- print(self.name, x, y)
+    local x, y = fromOrTo.x, fromOrTo.y
+    if (x == nil or y == nil or (x == 0 and y == 0)) and layerX and layerY then
+      x, y = layerX - editorWidth, layerY - editorHeight
+    end
+    x = x or 0
+    y = y or 0
+    if self.group then
+      self.group.alpha = 1
+      self.group.x = x + editorWidth
+      self.group.y = y + editorHeight
+      -- oriX/oriY = current screen position, used by popup to display value and reset on cancel
+      self.oriX = self.group.x
+      self.oriY = self.group.y
+    end
   end
+  -- print(self.name, "setValue group.x/y:", self.group and self.group.x, self.group and self.group.y)
 end
 --
 function M:init(UI, x, y, width, height)
-  self.x = x or self.x
-  self.y = y or self.y
+  self.x = (x or self.x)
+  self.y = (y or self.y)
+  self.oriX = self.x
+  self.oriY = self.y
+  -- print("init", self.x, self.y)
   self.width = width or self.width
   self.height = height or self.height
+  self.UI = UI
+  -- print("@@@@@",self, self.name, self.oriX, self.oriY, self.x, self.y)
+
 end
 --
 function M:create(UI)
     -- print("create", self.name)
     if self.x == nil then return end
     --
+    -- print("####", self, self.name, self.oriX,  self.oriX, self.x, self.y)
+    self.popup = popupMod.new(self)
+    -- self.popup.pointA = self
+
     self.objs = {}
     self.group = display.newGroup()
     UI.sceneGroup:insert(self.group)
@@ -86,24 +125,49 @@ function M:create(UI)
     table.insert(self.objs, ptAdot)
     table.insert(self.objs, ptAlabel)
 
+    local editorWidth, editorHeight = getEditorOffsets()
+
     local ptA = dragger:newDragger{
         img = self.group,
         callback = function(x, y)
-          if self.activeEntryX then -- for animation
-            popup.activeEntryX = self.activeEntryX
-            popup.activeEntryY = self.activeEntryY
-          end
-          popup:onMove(self, x, y)
+          -- if self.activeEntryX then -- for animation
+          --   print(self.name, "newDragger, callback")
+          --   self.popup.activeEntryX = self.activeEntryX
+          --   self.popup.activeEntryY = self.activeEntryY
+          -- end
+          --self.popup.pointA = self
+          self.popup:onMove(x, y)
         end,
-        popup = Props.popup
+        popup = self.popup,
+        editorHeight = editorHeight,
+        editorWidth = editorWidth
     }
     self.group:insert(ptAdot)
     self.group:insert(ptAlabel
   )
     --self.group:translate(display.contentCenterX-100, display.contentCenterY)
     self.group.ptA = ptA
-    self.group.x = display.contentCenterX + self.x
-    self.group.y = display.contentCenterY + self.y
+
+    -- Calculate position more precisely for editor view
+    -- Use the scale factor from App.getPosition in reverse if needed
+    local centerX = (self.oriX or display.contentCenterX)
+    local centerY = (self.oriY or display.contentCenterY)
+
+    -- Position the point properly, ensuring it's centered on the target
+    self.group.x = centerX +  self.x
+    self.group.y = centerY +  self.y
+    -- self.group.x = centerX
+    -- self.group.y = centerY
+    -- print(self.oriX, self.oriY)
+    -- print(display.contentCenterX, display.contentCenterY)
+    -- print(self.x, centerX, self.y, centerY)
+    -- print(self.name, "self.x y", self.x, self.y, self.oriX, self.oriY)
+    -- print(self.name, "self.group.x y", self.group.x, self.group.y)
+    --
+    if self.group.x == 0 and self.group.y ==0 then
+      print("Waning: layerProps maybe missing in .lua")
+    end
+
 end
 --
 function M:didShow(UI) end
@@ -131,15 +195,15 @@ end
 
 function M:show()
   -- print("@ show", self.group.x, self.group.y)
-  for i, obj in next, self.objs or {} do
-    obj.isVisible = true
+  if self.group then
+    self.group.isVisible = true
   end
 end
 
 function M:hide()
   -- print("@ hide")
-  for i, obj in next, self.objs or {} do
-    obj.isVisible = false
+  if self.group then
+    self.group.isVisible = false
   end
 end
 

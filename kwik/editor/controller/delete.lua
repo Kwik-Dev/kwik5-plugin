@@ -11,9 +11,10 @@ local instance =
   function(params)
     local UI = params.UI
     local props = params.props or {}
-    print(name)
+    -- print(name)
     if params.props and params.props.book then
       print("delete book")
+      scripts.deleteBook(UI.book, UI.page, params.props.book) 
     else
       if UI.editor.selections then
         for i, obj in next, UI.editor.selections do
@@ -21,6 +22,8 @@ local instance =
             print("", obj.page)
           elseif obj.layer then
             print("", obj.layer, obj.class)
+          elseif obj.audio then
+            print("", obj.aduio, obj.class, obj.subclass)
           end
         end
       end
@@ -29,7 +32,7 @@ local instance =
       local page = UI.page
 
       local selections = UI.editor.selections or {UI.editor.currentLayer}
-      print(json.prettify(selections))
+      -- print(json.prettify(selections))
       --
       local files, targets = {}, {}
       local indexModel = util.createIndexModel(UI.scene.model) -- noRecursive
@@ -41,13 +44,13 @@ local instance =
       util.namesMap = {}
 
       --local classFolder = UI.editor:getClassFolderName(data.class)
-      print(UI.editor.currentType, params.class, props.class)
+      -- print(UI.editor.currentType, params.class, props.class, params.subclass)
       local book, page = UI.book, UI.page
       local class = params.class or props.class
       local entries
       if class == "audio" then
-        entries = indexModel.components.audios
-        util:createNamesMapByLayer(entries)
+        entries = indexModel.components.audios[params.subclass]
+        util:createNamesMap(entries)
       elseif UI.editor.currentType == "group" then
         entries = indexModel.components.groups
         util:createNamesMapByLayer(entries)
@@ -68,15 +71,16 @@ local instance =
       end
 
       --
-      print(json.prettify(entries))
-      -- print(json.prettify(M.namesMap))
+      -- print(json.prettify(entries))
+      print(json.prettify(util.namesMap))
 
       for i, obj in next, selections do
         local class = params.class or obj.class or props.class
         local name, path, shapedWith
         if class == "audio" then
           path = "App/" .. book .. "/components/" .. page .. "/audios/" .. obj.subclass .. "/" .. obj.audio
-          name = obj.subclass .. "." .. obj.audio
+          -- name = obj.subclass .. "." .. obj.audio
+          name = obj.audio
         elseif UI.editor.currentType == "group" then
           if class == "group" then
             path = "App/" .. book .. "/components/" .. page .. "/groups/" .. obj.layer -- because groupTable is __index=layerTable
@@ -107,13 +111,13 @@ local instance =
           shapedWith = UI.sceneGroup[name].shapedWith
         end
 
-        print(name)
         local entry = util.namesMap[name]
         --
         if entry then
+          print(name, entry[1], entry[2], entry[3])
           targets[#targets + 1] = {index = entry[1], layer=entry[2], path = path ..".lua", class = class, shapedWith = shapedWith}
         end
-        print(json.encode(targets))
+        -- print(json.encode(targets))
       end
       --
       table.sort(
@@ -134,14 +138,14 @@ local instance =
 
       local targetsDelete = {}
       for i, v in next, targets do
-        -- print(v.index, v.path, v.class)
+        print(v.index, v.layer, v.path, v.class)
         local layer = v.layer
         -- printTable(layer)
         -- print(layer.name, classKey)
-        if v.class == nil then
-          print("somthing wrong in deleting an entry")
+        if v.class == nil or v.class:len() == 0 then
+          print(" deleting the layer")
           -- table.remove(indexModel,v.index) -- delete from index
-          -- table.remove(entries, v.index)
+          table.remove(entries, v.index)
           -- print(json.encode(entries))
         elseif v.class == "audio" then
           table.remove(entries, v.index)
@@ -174,7 +178,7 @@ local instance =
       scripts.saveSelection(book, page, {{name = "deleted", class = class}})
       --
       print(json.prettify(indexModel))
-      print(json.prettify(targetsDelete))
+      -- print(json.prettify(targetsDelete))
       --
       local indexFile = util.renderIndex(book, page, indexModel)
       files[#files + 1] = indexFile

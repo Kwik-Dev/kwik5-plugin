@@ -27,7 +27,13 @@ local controller = require(kwikGlobal.ROOT.."editor.controller.index").new("audi
 --
 local M = require(root.."parts.baseClassEditor").new(model, controller)
 
-M.x				= display.contentCenterX + 480/2
+local function getPanelAnchorX()
+  local panelRightExtent = 233
+  local rightPadding = 8
+  return display.contentWidth - (panelRightExtent + rightPadding)
+end
+
+M.x				= getPanelAnchorX()
 M.y				= 20
 -- M.y				= (display.actualContentHeight-1280/4 )/2
 M.width = 80
@@ -35,6 +41,7 @@ M.height = 16
 
 function M:init(UI)
   self.UI = UI
+  self.x = getPanelAnchorX()
   self.group = display.newGroup()
   -- UI.editor.viewStore = self.group
   -- --
@@ -69,7 +76,7 @@ end
 
 function controller:render(book, page, class, name, model)
   local dst = "App/"..book.."/components/"..page .."/audios/"..class.."/"..name ..".lua"
-  local tmplt =  kwikGlobal.PATH.."template/components/pageX/audio/audio.lua"
+  local tmplt =  kwikGlobal.RESOUECES_PATH.."template/components/pageX/audio/audio.lua"
   util.mkdir("App", book, "components",page, "audios", class)
   util.saveLua(tmplt, dst, model)
   return dst

@@ -54,7 +54,7 @@ local instance =
         player:create(UI)
         player:didShow(UI)
       else -- path
-        printKeys(props)
+        -- printKeys(props)
         local sceneGroup = UI.sceneGroup
         if player:initAnimation(UI, sceneGroup[props.layer], onEndHandler) then
           player.tween = player:buildAnim(UI)

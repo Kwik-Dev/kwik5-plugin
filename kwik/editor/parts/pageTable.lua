@@ -5,7 +5,7 @@ local buttons    = require(kwikGlobal.ROOT.."editor.parts.buttons")
 
 local Props = {
   name = "page",
-  icons      = {"lockPage", "Properties", "newPage", "trash"},
+  icons      = {"lockPage", "newPage", "trash"},
   marginX = 69,
   setPosition = function(self)
     -- self.x = self.x
@@ -39,23 +39,17 @@ local btNodeName = "select page"
 --M.anchorName = "selectPageIcons"
 M.eventMap = {
   lockPage = "lockPage",
-  Properties = "selectPageIcons",
+  -- Properties = "selectPageIcons",
   newPage    = "selectPageIcons",
   trash      = "selectPageIcons"
 }
 
-function M.btHandler(target)
-  local self = M
+function M:btHandler(target)
   if self.selection and self.selection.rect then
     self.selection.rect:setFillColor(0.8)
     if self.selection.page ~= target.page then
       self.selection.rect:setFillColor(0.8)
-      tree:setConditionStatus(btNodeName, bt.FAILED, true)
-      tree:setActionStatus("load page", bt.RUNNING) -- need a tick to call self.group:tick()
     end
-  else
-    tree:setConditionStatus(btNodeName, bt.FAILED, true)
-    tree:setActionStatus("load page", bt.RUNNING) -- need a tick to call self.group:tick()
   end
 
   self.selection = target
@@ -63,23 +57,19 @@ function M.btHandler(target)
     self.selection.rect:setFillColor(0,1,0)
   end
 
-  tree.backboard = {
+  self.UI.scene.app:dispatchEvent {
+    name = "editor.selector.selectPage",
+    UI = self.UI,
       page = target.page,
   }
-  tree:setConditionStatus("select page", bt.SUCCESS)
-  -- UI.scene.app:dispatchEvent {
-  --   name = "editor.selector.selectPage",
-  --   UI = self.UI,
-  --   page = eventObj.page
-  -- }
 end
 
 local function mouseHandler(event)
   if event.isSecondaryButtonDown then
-    print(event.target.page, event.target.x, event.target.y, event.x, event.y)
+    -- print(event.target.page, event.target.x, event.target.y, event.x, event.y)
     buttons:showContextMenu(event.x + 30, event.y+10,
       {page=event.target.text, selections={event.target},
-      contextMenu = {"create", "rename", "delete"}, orientation = "vertical", isPageContent = true})
+      contextMenu = {"create", "rename", "delete", "In vscode"}, orientation = "vertical", isPageContent = true})
   else
     -- print("@@@@not selected")
   end
@@ -90,16 +80,14 @@ end
 ---[[
 function M.commandHandler(target, event, isReload)
   -- local target = event.target
-  local UI = M.UI
   local self = M
   -- print("touch", event.phase)
   buttons:hide()
   if event and (event.phase == "began" or event.phase == "moved") then  return end
-
   -- print("commandHandler", self.objs)
   -- print("", debug.traceback())
   self.isReload = isReload -- we will take if off when reload is ended
-  self.btHandler(target)
+  self:btHandler(target)
   if isReload then
     -- print("###### isReload")
     self.lockPage = target.page
@@ -118,7 +106,7 @@ end
 --]]
 
 function M:createTable(UI, entries, selection)
-    -- print("-----pageStore", #models, self.selection)
+    -- print("-----pageStore", #entries, self.selection)
     -- timer.performWithDelay( 500, function()
     local option = self.option
     -- local objs = {}
@@ -198,7 +186,12 @@ function M:createTable(UI, entries, selection)
       obj.index = index
 
       local rect = display.newRect(obj.x, obj.y, obj.width+4, option.height)
-      rect:setFillColor(0.8)
+
+      if self.focusTarget == entry.name then
+        rect:setFillColor(0,1,0)
+      else
+        rect:setFillColor(0.8)
+      end
       obj.rect = rect
 
       if index > 1 then
@@ -211,7 +204,7 @@ function M:createTable(UI, entries, selection)
         end
       end
 
-      local lockIcon = display.newImage(kwikGlobal.PATH.."assets/images/icons/lockPage.png")
+      local lockIcon = display.newImage(kwikGlobal.PATH.."../resources/images/icons/lockPage.png")
       lockIcon.x = obj.x + 40
       lockIcon.y = obj.y
       lockIcon.isVisible = false

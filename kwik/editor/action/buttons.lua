@@ -6,10 +6,11 @@ M.name = current
 M.weight = 1
 
 local App = require("Application")
+local keyEventManager = require("editor.keyEventManager")
 
 --
--- local button = require(kwikGlobal.ROOT.."extlib.com.gieson.Button")
--- local tools = require(kwikGlobal.ROOT.."extlib.com.gieson.Tools")
+-- local button = require("com.gieson.Button")
+-- local tools = require("com.gieson.Tools")
 ---
 M.commands = {"create", "delete", "save", "cancel", "copy", "paste"}
 M.objs = nil
@@ -45,18 +46,22 @@ function M:create(UI)
   local posX = display.contentCenterX - 210
   local posY = display.actualContentHeight-10
 
-  local function tap(event)
-    -- print("tap")
-    if event.eventName == "toggle" then
+  local function touchHandler(event)
+    if event.phase == "began" or event.phase == "moved" then
+      return true
+    end
+    printKeys(event)
+    local eventName = event.eventName or (event.target and event.target.eventName)
+    if eventName == "toggle" then
       self.togglePanel(true)
-      if self.objs[event.eventName].text == "show" then
-        self.objs[event.eventName].text = "hide"
+      if self.objs[eventName].text == "show" then
+        self.objs[eventName].text = "hide"
       else
-        self.objs[event.eventName].text = "show"
+        self.objs[eventName].text = "show"
       end
     else
       UI.scene.app:dispatchEvent {
-        name = "editor.action." .. event.eventName,
+        name = "editor.action." .. eventName,
         UI = UI
       }
     end
@@ -78,7 +83,6 @@ function M:create(UI)
 
     local obj = display.newText(options)
     --obj.anchorY=0.5
-    obj.tap = tap
     obj.eventName = params.eventName
     -- obj.anchorX =0
 
@@ -87,39 +91,41 @@ function M:create(UI)
     self.group:insert(obj)
     rect:setFillColor(0, 0, 0.8)
     obj.rect = rect
+    obj.rect.touch = touchHandler
+    obj.rect.eventName = params.eventName
     -- rect.anchorX = 0
 
     self.objs[params.eventName] = obj
     return obj.rect
   end
 
-  local obj = createButton {
-    text = "New",
-    x = posX,
-    y = posY,
-    eventName = "create"
-  }
+  -- local obj = createButton {
+  --   text = "New",
+  --   x = posX,
+  --   y = posY,
+  --   eventName = "create"
+  -- }
 
-  obj = createButton {
-    text = "Copy",
-    x = display.contentCenterX - 170,
-    y = display.actualContentHeight-10,
-    eventName = "copy"
-  }
+  -- obj = createButton {
+  --   text = "Copy",
+  --   x = display.contentCenterX - 170,
+  --   y = display.actualContentHeight-10,
+  --   eventName = "copy"
+  -- }
 
-  obj = createButton {
-    text = "Paste",
-    x = display.contentCenterX -130,
-    y = obj.y,
-    eventName = "paste"
-  }
+  -- obj = createButton {
+  --   text = "Paste",
+  --   x = display.contentCenterX -130,
+  --   y = obj.y,
+  --   eventName = "paste"
+  -- }
 
-  obj = createButton {
-    text = "Delete",
-    x = obj.x + obj.width,
-    y = obj.y,
-    eventName = "delete"
-  }
+  -- obj = createButton {
+  --   text = "Delete",
+  --   x = obj.x + obj.width,
+  --   y = obj.y,
+  --   eventName = "delete"
+  -- }
 
   -- obj = createButton {
   --   text = "hide",
@@ -128,7 +134,7 @@ function M:create(UI)
   --   eventName = "toggle"
   -- }
 
-  obj = createButton {
+local obj = createButton {
     text = "Save",
     x = display.contentCenterX + 45,
     y = display.actualContentHeight-10,
@@ -149,7 +155,7 @@ end
 function M:didShow(UI)
   if self.objs == nil then return end
   for k, obj in pairs(self.objs) do
-    obj:addEventListener("tap", obj)
+    obj.rect:addEventListener("touch", obj.rect)
   end
   self.UI = UI
   --self:toggle()
@@ -158,7 +164,7 @@ end
 function M:didHide(UI)
   if self.objs == nil then return end
   for k, obj in pairs(self.objs) do
-    obj:removeEventListener("tap", obj)
+    obj.rect:removeEventListener("touch", obj.rect)
   end
 end
 --
@@ -207,7 +213,7 @@ function M:show()
     return false
   end
 
-  --Runtime:addEventListener("key", self.onKeyEvent)
+  keyEventManager.register("actionButtons", self.onKeyEvent, 1)
 
 end
 
@@ -222,7 +228,7 @@ function M:hide()
     obj.rect.isVisible = obj.isVisible
   end
 
-  Runtime:removeEventListener("key", self.onKeyEvent)
+  keyEventManager.unregister("actionButtons")
 
 end
 

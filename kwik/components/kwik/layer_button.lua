@@ -2,16 +2,18 @@ local M = {}
 --
 local widget = require("widget")
 local app = require "Application"
+
+
 --
 function M:createButton(UI)
   local sceneGroup = UI.sceneGroup
   local layerName = self.properties.target
   local obj = sceneGroup[layerName]
   local props = self.properties
-  -- print(self.properties.target, props.type, props.eventType)
+  -- print(self.properties.target, props.eventType)
   if props.type ~= "group" and props.eventType == "touch"   then
       local function onReleaseHandler(event)
-        -- print("onReleaseHandler")
+         print("onReleaseHandler")
           if event.target.enabled == nil or event.target.enabled then
               event.target.type = "touch"
               if self.TV then
@@ -29,9 +31,15 @@ function M:createButton(UI)
       -- local path2 = system.pathForFile( UI.props.imgDir ..UI.page.."/"..props.over..".png", system.ResourceDirectory)
 
       local path1 =  UI.props.imgDir ..UI.page.."/"..self.layerProps.name.."."..self.layerProps.type
-      local path2 =  UI.props.imgDir ..UI.page.."/"..props.over..".png"
+      local path2
+      if type(props.over) == "string" and props.over ~="NIL" and props.over:len() > 0 then
+        path2 = UI.props.imgDir ..UI.page.."/"..props.over..".png"
+      end
 
-      if path1 and path2 then
+      -- print(path1)
+      -- print(path2)
+
+      if path1 then
         -- print("------- widget.newButton")
         local posX, posY = obj.x, obj.y
         local alpha = obj.alpha
@@ -42,8 +50,8 @@ function M:createButton(UI)
             id          = self.name,
             defaultFile = path1,
             overFile    = path2,
-            width       = self.layerProps.imageWidth,
-            height      = self.layerProps.imageHeight,
+            width       = self.layerProps.width/4,
+            height      = self.layerProps.height/4,
             onRelease   = onReleaseHandler,
             baseDir     =  system.ResourceDirectory, -- UI.props.systemDir
         }
@@ -67,7 +75,7 @@ function M:createButton(UI)
     --   setImage(obj, model) then
     --
 
-  if props.mask:len() > 0 then
+  if props.mask and props.mask:len() > 0 and props.mask~="NIL" then
       local path = system.pathForFile(  UI.props.imgDir ..UI.page.. "/"..props.mask..".png", system.ResourceDirectory)
       if path then
         -- print( UI.props.imgDir ..UI.page.. "/"..props.mask)
@@ -114,6 +122,7 @@ function M:addEventListener(UI)
 
     -- Tap
     if props.eventType  == "tap" and props.btaps and sceneGroup[layerName] then
+      -- print("addEventListener forbtaps", layerName, props.btaps)
         --
         local obj = sceneGroup[layerName]
         local eventName = actions.onTap

@@ -1,33 +1,30 @@
--- Code created by Kwik - Copyright: kwiksher.com {{year}}
--- Version: {{vers}}
--- Project: {{ProjName}}
---
-local _K            = require "controller.Application"
-local _M = {}
+local M = {}
 --		obj:showHide("objB", false)
-function _M:editImage(obj, mx, my, sw, sh, fh, fv, ro)
-   local _mx, _my  = _K.ultimatePosition(mx, my)
-   if mx then
-        obj.x = _mx
+local App = require("controller.Application")
+--
+function M:edit(obj, x, y, width, height, xScale, yScale, rotation)
+   local mX, mY  = App.getPosition(x, y)
+   if x then
+        obj.x = x/4
    end
-   if my then
-        obj.y = _my
+   if y then
+        obj.y = y/4
    end
-   if sw then
-        obj.xScale = sw
+   if width then
+        obj.width = width/4
    end
-   if sh then
-       obj.yScale = sh
+   if height then
+       obj.height = height/4
    end
-   if fh then
-       obj.xScale = obj.xScale * -1
+   if xScale then
+       obj.xScale = xScale
    end
-   if fv then
-       obj.yScale = obj.yScale * -1
+   if yScale then
+       obj.yScale = yScale
    end
-   if ro then
-       obj.rotation = ro
+   if rotation then
+       obj.rotation = rotation
    end
 end
 --
-return _M
+return M

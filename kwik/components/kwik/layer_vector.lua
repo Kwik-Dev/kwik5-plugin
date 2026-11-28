@@ -5,16 +5,15 @@ function M:create(UI)
   local layerName = self.properties.target
   local props = self.properties
   local layerProps = self.layerProps
+  local targetObj = sceneGroup[layerName]
   local obj
   local options = {}
+  options.x = targetObj.x + (props.paddingX or 0)
+  options.y = targetObj.y + (props.paddingY or 0)
   if layerProps.shapedWith then
-    options.x = layerProps.x + (props.paddingX or 0)
-    options.y = layerProps.y + (props.paddingY or 0)
     options.width = layerProps.width
     options.height = layerProps.height
   else
-    options.x = layerProps.mX + (props.paddingX or 0)
-    options.y = layerProps.mY + (props.paddingY or 0)
     options.width = layerProps.imageWidth
     options.height = layerProps.imageHeight
   end

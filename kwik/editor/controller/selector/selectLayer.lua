@@ -10,6 +10,7 @@ local propsTable = require(kwikGlobal.ROOT.."editor.parts.propsTable")
 
 local function getFileName(layerName, class)
   if class then
+
     return layerName.."_"..class
   else
     return layerName
@@ -32,6 +33,7 @@ local command = function (params)
   end
   local pathMod = "App."..UI.editor.currentBook..".components."..UI.page ..".layers."..params.path..getFileName(layerName, params.class)
 
+
   --
   -- selectLayer comes from contextButton.modify
   --
@@ -43,6 +45,8 @@ local command = function (params)
     pathMod = "App."..UI.editor.currentBook..".components."..UI.page ..".timers."..params.path..getFileName(layerName, params.class)
   elseif UI.editor.currentType == "joint" then
     pathMod = "App."..UI.editor.currentBook..".components."..UI.page ..".joints."..params.path..getFileName(layerName, params.class)
+  elseif UI.editor.selections and #UI.editor.selections > 1 then
+    pathMod =kwikGlobal.RESOUCES.."template.components.pageX.layer.defaults.properties"
   end
   ---
   local pathJson = "App/"..UI.editor.currentBook.."/models/"..UI.page .."/"..params.path..getFileName(layerName, className)..".json"
@@ -58,8 +62,8 @@ local command = function (params)
 
   UI.editor.currentTool = propsTable
 
-  UI.editor:setCurrnetSelection(params.layer, params.class)
-  print(UI.editor.currentLayer)
+  UI.editor:setCurrnetSelection(params.layer, params.class, nil, params.suffix)
+  --print(UI.editor.currentLayer)
 
   local rootGroup = UI.editor.rootGroup
   if params.show~=nil and rootGroup.propsTable then
@@ -79,6 +83,18 @@ local command = function (params)
       --UI.editor.propsStore:set(decoded)
     else
       print( "props is decoded!" )
+      -- this is layer propoerties, let's merge defaults.properties
+      if params.class == nil then
+          local path = kwikGlobal.RESOUCES.."template.components.pageX.layer.defaults.properties"
+          local decodeded_properties = require(path:gsub("/", "."))
+
+          for k, v in pairs(decodeded_properties.properties) do
+            print(k, v)
+            if decoded.layerProps[k] == nil then
+              decoded.layerProps[k] = v
+            end
+          end
+      end
       -- print(json.prettify(decoded))
       propsTable:didHide(UI)
       propsTable:destroy(UI)

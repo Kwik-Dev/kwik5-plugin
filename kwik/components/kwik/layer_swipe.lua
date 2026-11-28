@@ -1,5 +1,5 @@
 local M = {}
-local Gesture = require(kwikGlobal.ROOT.."extlib.dmc_gesture")
+local Gesture = require("dmc_gesture")
 local util   = require(kwikGlobal.ROOT.."lib.util")
 --
 M.swipeHandler = function(event)
@@ -43,12 +43,12 @@ end
 function M:activate(UI)
   local obj = self.obj
   local props = self.properties
-    local dbounds = {
-    swipeLength = util.toNumber(props.swipeLength),
+  local dbounds = {
+    swipeLength = (util.toNumber(props.swipeLength) or Gesture.DEFAULT_SWIPE_LENGTH) * kwikGlobal.scale,
     limitAngle =  util.toNumber(props.limitAngle),
     useStrictBounds = util.toBoolean(props.useStrictBounds)
   }
-  printKeys(dbounds)
+  -- printKeys(dbounds)
   Gesture.activate(obj, dbounds)
   obj:addEventListener(Gesture.SWIPE_EVENT, self.swipeHandler)
 end

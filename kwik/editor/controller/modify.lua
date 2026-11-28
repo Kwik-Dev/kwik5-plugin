@@ -8,8 +8,7 @@ local instance =
   function(params)
     local UI = params.UI
     local props = params.props
-    -- printKeys(props.target)
-    -- print(props.layer, props.class)
+    -- printKeys(params)
     -- for i, v in next, UI.editor.selections do
     --   print("", v.text)
     -- end
@@ -18,38 +17,70 @@ local instance =
       -- use selection to load the props and if saved, apply it to the selected layers
       -- how to tell multiple editor to save button' event?
       --
+      -- first check, obj's class are all the same or not. if not show them an alert
+      local class = nil
+      for i, obj in next, UI.editor.selections do
+        if i == 1 then
+          class = obj.class
+        end
+        if obj.class ~= class then
+          util.alert("You can not edit multiple objects with different classes.")
+          return
+        end
+      end
+
+        local path = util.getParent(props)
+        UI.scene.app:dispatchEvent {
+          name = "editor.selector.selectLayer",
+          UI = UI,
+          path = path,
+          isIndex = props.isIndex,
+          layer = props.layer
+        }
+
     else
       -- edit one layer
       -- local layer = UI.editor.selections[1]
       if props.class and props.class:len() > 0 then
-        if props.class == "timer" then
-          print(props.target.timer)
+        if props.class == "audio" then
+          -- print(props.audio)
+          UI.scene.app:dispatchEvent {
+            name = "editor.selector.selectAudio",
+            UI = UI,
+            class = props.class,
+            subclass = props.subclass,
+            isNew = false,
+            audio = props.audio
+            -- toogle = true -- <========
+          }
+        elseif props.class == "timer" then
+          -- print(props.timer)
           UI.scene.app:dispatchEvent {
             name = "editor.selector.selectTimer",
             UI = UI,
             class = props.class,
             isNew = false,
-            timer = props.target.timer
+            timer = props.timer
             -- toogle = true -- <========
           }
         elseif props.class == "variable" then
-          print(props.target.variable)
+          -- print(props.variable)
           UI.scene.app:dispatchEvent {
             name = "editor.selector.selectVariable",
             UI = UI,
             class = props.class,
             isNew = false,
-            timer = props.target.variable
+            variable = props.variable
             -- toogle = true -- <========
           }
         elseif props.class == "joint" then
-          print(props.target.joint)
+          -- print(props.joint)
           UI.scene.app:dispatchEvent {
             name = "editor.selector.selectJoint",
             UI = UI,
             class = props.class,
             isNew = false,
-            joint = props.target.joint
+            joint = props.joint
             -- toogle = true -- <========
           }
         else

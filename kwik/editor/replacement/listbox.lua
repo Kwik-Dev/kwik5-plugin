@@ -3,14 +3,15 @@ local parent,  root = newModule(current)
 
 local M = {
   x = display.contentCenterX - 480/2 + 10, --10, -- display.contentCenterX/2,
-  y = display.contentCenterY + 320/2+5,
   width = 480 -20,
-  height = 240/2 -40,
+  height = math.floor((240/2 - 40) * (display.pixelHeight / 960)),
   rowWidth = 60,
   rowHeight = 20
 }
+-- anchor to bottom of screen so it stays there regardless of skin/scale
+M.y = display.actualContentHeight - M.height - 50
 -- attach drag-item scrollview to widget library
-require(kwikGlobal.ROOT.."extlib.dragitemscrollview")
+require("dragitemscrollview")
 -- load widget library
 local widget = require("widget")
 local json = require("json")
@@ -21,7 +22,7 @@ local textProps = require(parent.."textProps")
 
 local headers = {}
 -- for sync
-headers.line = {"name", "start", "out", "dur", "file", "action"}
+headers.line = {"name", "start", "out", "dur", "file", "action", "newline"}
 -- for spritesheet
 headers.sequenceData = {"name", "start", "count", "frames", "loopCount", "loopDirection", "time", "pause"}
 
@@ -51,9 +52,12 @@ function M:getValue()
       if obj.name == "dur" and obj.text == "" then
         entry.dur = 0
       end
+      if obj.name == "newline" and obj.text == "" then
+        entry.newline = "false"
+      end
     end
   end
-  -- print(json.encode(ret))
+  print(json.encode(ret))
   return ret
 end
 
@@ -62,7 +66,7 @@ function M:setValue(fooValue, type)
   self.type = type or self.type
   self.value = fooValue or self.value
   -- print("####", self.type, #self.value)
-  print(json.prettify(self.value))
+  -- print(json.prettify(self.value))
   self:createTable()
 end
 
@@ -183,34 +187,36 @@ function M:createTable()
   local index = 0
   local function createRow(row)
     for i=1, #row do
-      local group = display.newGroup()
-      --
-      local type = type(row[i])
-      if type == 'table' then
-        row[i] =  json.encode(row[i])
+      if row[i] then
+        local group = display.newGroup()
+        --
+        local type = type(row[i])
+        if type == 'table' then
+          row[i] =  json.encode(row[i])
+        end
+        option.text    = tostring(row[i])
+        local obj      = newText(option)
+        obj.x, obj.y   = i*self.rowWidth -40, index*self.rowHeight + 4 + 4
+        obj.value      = row
+        obj.index      = index
+        obj.type       = self.type
+        obj.name       = headers[self.type][i]
+        --
+        local rect = display.newRect(obj.x, obj.y, obj.width, obj.height)
+        rect:setFillColor(1)
+        -- rect.anchorX = 0
+        obj.rect = rect
+        ---
+        group:insert(rect)
+        group:insert(obj)
+        self.scrollView:insert(group)
+        self.scrollView:attachListener(obj,
+          function(item, touchevent )
+            self:listener(item, touchevent)
+          end, 100, 20, 20)
+        --
+        self.objs[#self.objs+1] = obj
       end
-      option.text    = row[i]
-      local obj      = newText(option)
-      obj.x, obj.y   = i*self.rowWidth -40, index*self.rowHeight + 4 + 4
-      obj.value      = row
-      obj.index      = index
-      obj.type       = self.type
-      obj.name       = headers[self.type][i]
-      --
-      local rect = display.newRect(obj.x, obj.y, obj.width, obj.height)
-      rect:setFillColor(1)
-      -- rect.anchorX = 0
-      obj.rect = rect
-      ---
-      group:insert(rect)
-      group:insert(obj)
-      self.scrollView:insert(group)
-      self.scrollView:attachListener(obj,
-        function(item, touchevent )
-          self:listener(item, touchevent)
-        end, 100, 20, 20)
-      --
-      self.objs[#self.objs+1] = obj
     end
     index = index + 1
   end

@@ -1,9 +1,23 @@
 local current = ...
 local parent,  root, M = newModule(current)
 local popup  = require(parent.."popup")
-local tools = require ("extlib.com.gieson.Tools")
+local tools = require ("com.gieson.Tools")
 local json = require("json")
-local editorUtil = require(kwikGlobal.ROOT.."editor.util")
+local editorUtil     = require(kwikGlobal.ROOT.."editor.util")
+local libUtil        = require(kwikGlobal.ROOT.."lib.util")
+local keyEventManager = require(kwikGlobal.ROOT.."editor.keyEventManager")
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
+
+local function updateBoundsText(obj)
+  popup:text(string.format("xMin: %d xMax: %d \n yMin: %d yMax: %d",
+    tools:round(obj.contentBounds.xMin, 2),
+    tools:round(obj.contentBounds.xMax, 2),
+    tools:round(obj.contentBounds.yMin, 2),
+    tools:round(obj.contentBounds.yMax, 2)))
+end
 
 function M:setActiveEntry(obj)
   self.activeEntry = obj
@@ -15,7 +29,6 @@ function M:setActiveEntry(obj)
 end
 
 function M:drawRect()
-  print("@@@@@@@@@@")
   if self.onDraw then return end
   self.onDraw = true
   popup:create(self)
@@ -66,7 +79,7 @@ function M:drawRect()
 
         self.obj = rectangle
         Runtime:removeEventListener( "touch", touchListener )
-        Runtime:removeEventListener("key", onKeyEvent)
+        keyEventManager.unregister("rectTool")
         self.onDraw = false
       else
         -- popup:pos(x, y)
@@ -89,22 +102,7 @@ function M:drawRect()
   end
 
   onKeyEvent= function(event)
-    -- Print which key was pressed down/up
-    local message = "Key '" .. event.keyName .. "' was pressed " .. event.phase
-    -- print(M.name, message)
-    -- for k, v in pairs(event) do print(k, v) end
-    self.altDown = false
-    self.controlDown = false
-    self.shiftDown = false
-    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
-      print("shape", message)
-      self.altDown = true
-    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
-      self.controlDown = true
-    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
-      self.shiftDown = true
-    end
-    -- print("controlDown", self.controlDown)
+    libUtil.onKeyEvent(self, event)
   end
   ---
   if self.xMin + self.xMax + self.yMin + self.yMax ~= 0 then
@@ -116,8 +114,8 @@ function M:drawRect()
   else
     local margin = 50
     self.obj = display.newRect( display.contentCenterX, display.contentCenterY, 480-margin, 320-margin)
-    -- Runtime:addEventListener( "touch", touchListener )
-    -- Runtime:addEventListener("key", onKeyEvent)
+    Runtime:addEventListener( "touch", touchListener )
+    keyEventManager.register("rectTool", onKeyEvent, 1)
   end
   popup:pos(display.contentCenterX, display.contentCenterY-400/2)
   self.obj.alpha = 0.5
@@ -137,6 +135,7 @@ function M:move()
   self.moveOn = true
 
   local obj = self.obj
+  local originalX, originalY = obj.x, obj.y
   local layerProps = {
     blendMode = "normal",
     height    =  obj.height,
@@ -215,14 +214,18 @@ function M:move()
         if event.phase == "ended" or event.phase == "cancelled" then
           self:removeEventListener()
           self.moveOn = false
+          popup:confirmApply(
+            function()
+              updateBoundsText(obj)
+            end,
+            function()
+              obj.x, obj.y = originalX, originalY
+              updateBoundsText(obj)
+            end
+          )
         else
           if obj then
-            -- popup:pos(x, y)
-            popup:text(string.format("xMin: %d xMax: %d \n yMin: %d yMax: %d",
-              tools:round(obj.contentBounds.xMin, 2),
-              tools:round(obj.contentBounds.xMax, 2),
-              tools:round(obj.contentBounds.yMin, 2),
-              tools:round(obj.contentBounds.yMax, 2)))
+            updateBoundsText(obj)
           end
         end
       end
@@ -245,6 +248,7 @@ function M:scale()
   if self.scaleOn then return end
   self.scaleOn = true
   local obj = self.obj
+  local originalXScale, originalYScale = obj.xScale, obj.yScale
 
   -- local obj = display.newRect( 100, 100, 50, 50 )
   local startDragX, startDragY
@@ -268,17 +272,22 @@ function M:scale()
           event.target.yScale = startScaleY * scaleAmount
 
           -- popup:pos(x, y)
-          popup:text(string.format("xMin: %d xMax: %d \n yMin: %d yMax: %d",
-            tools:round(obj.contentBounds.xMin, 2),
-            tools:round(obj.contentBounds.xMax, 2),
-            tools:round(obj.contentBounds.yMin, 2),
-            tools:round(obj.contentBounds.yMax, 2)))
+          updateBoundsText(obj)
 
       elseif ( event.phase == "ended" or event.phase == "cancelled" ) then
           display.getCurrentStage():setFocus( nil )
           event.target.isFocus = false
           self:removeEventListener()
           self.scaleOn = false
+          popup:confirmApply(
+            function()
+              updateBoundsText(obj)
+            end,
+            function()
+              obj.xScale, obj.yScale = originalXScale, originalYScale
+              updateBoundsText(obj)
+            end
+          )
 
       end
       return true
@@ -287,6 +296,64 @@ function M:scale()
   obj:addEventListener( "touch", scaleShape )
   self.removeEventListener = function()
     obj:removeEventListener( "touch", scaleShape )
+  end
+end
+
+function M:rotate()
+  if self.rotateOn then return end
+  self.rotateOn = true
+  local obj = self.obj
+  local originalRotation = obj.rotation
+  local startDragX
+  local startRotation
+
+  local function rotateShape(event)
+    local target = event.target
+    if event.phase == "began" then
+      display.getCurrentStage():setFocus(target)
+      target.isFocus = true
+      startDragX = event.x
+      startRotation = target.rotation
+    elseif event.phase == "moved" then
+      local rotationDelta = event.x - startDragX
+      target.rotation = startRotation + rotationDelta
+      popup:text(string.format("rotation: %d\n xMin: %d xMax: %d \n yMin: %d yMax: %d",
+        tools:round(target.rotation, 2),
+        tools:round(target.contentBounds.xMin, 2),
+        tools:round(target.contentBounds.xMax, 2),
+        tools:round(target.contentBounds.yMin, 2),
+        tools:round(target.contentBounds.yMax, 2)))
+    elseif event.phase == "ended" or event.phase == "cancelled" then
+      display.getCurrentStage():setFocus(nil)
+      target.isFocus = false
+      self:removeEventListener()
+      self.rotateOn = false
+      popup:confirmApply(
+        function()
+          popup:text(string.format("rotation: %d\n xMin: %d xMax: %d \n yMin: %d yMax: %d",
+            tools:round(target.rotation, 2),
+            tools:round(target.contentBounds.xMin, 2),
+            tools:round(target.contentBounds.xMax, 2),
+            tools:round(target.contentBounds.yMin, 2),
+            tools:round(target.contentBounds.yMax, 2)))
+        end,
+        function()
+          target.rotation = originalRotation
+          popup:text(string.format("rotation: %d\n xMin: %d xMax: %d \n yMin: %d yMax: %d",
+            tools:round(target.rotation, 2),
+            tools:round(target.contentBounds.xMin, 2),
+            tools:round(target.contentBounds.xMax, 2),
+            tools:round(target.contentBounds.yMin, 2),
+            tools:round(target.contentBounds.yMax, 2)))
+        end
+      )
+    end
+    return true
+  end
+
+  obj:addEventListener("touch", rotateShape)
+  self.removeEventListener = function()
+    obj:removeEventListener("touch", rotateShape)
   end
 end
 

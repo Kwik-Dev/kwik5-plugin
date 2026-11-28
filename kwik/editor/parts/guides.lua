@@ -1,41 +1,61 @@
 local M = {}
 
-function M:create(UI)
+local scale = kwikGlobal.scale
+local guideColor = {0.2, 1, 0.2, 0.9}
+
+function M:createGuides(parentGroup)
   local group = display.newGroup()
 
-  -- Calculate center point and dimensions of the 360x480 area
-  local centerX = display.contentCenterX
-  local centerY = display.contentCenterY
-  local areaWidth = 480
-  local areaHeight = 320
+  local cx = display.contentCenterX
+  local cy = display.contentCenterY
 
+  -- Center cross
+  local screenCrossH = display.newLine(cx - 20, cy, cx + 20, cy)
+  local screenCrossV = display.newLine(cx, cy - 20, cx, cy + 20)
+  screenCrossH:setStrokeColor(unpack(guideColor))
+  screenCrossV:setStrokeColor(unpack(guideColor))
+  screenCrossH.strokeWidth = 2
+  screenCrossV.strokeWidth = 2
+  group:insert(screenCrossH)
+  group:insert(screenCrossV)
+
+  -- Boundary guide lines
+  local areaWidth = 480 * scale
+  local areaHeight = 320 * scale
   if system.orientation == "portrait" then
-    areaWidth = 320
-    areaHeight = 480
+    areaWidth = 320 * scale
+    areaHeight = 480 * scale
   end
-  -- Create horizontal guide lines
-  local topGuideLine = display.newLine(centerX- areaWidth / 2, centerY - areaHeight / 2, centerX + areaWidth / 2, centerY - areaHeight / 2)
+
+  local topGuideLine = display.newLine(cx - areaWidth / 2, cy - areaHeight / 2, cx + areaWidth / 2, cy - areaHeight / 2)
   topGuideLine.strokeWidth = 2
-  topGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
+  topGuideLine:setStrokeColor(unpack(guideColor))
 
-  local bottomGuideLine = display.newLine(centerX-areaWidth/2, centerY + areaHeight / 2, centerX + areaWidth / 2, centerY + areaHeight / 2)
+  local bottomGuideLine = display.newLine(cx - areaWidth / 2, cy + areaHeight / 2, cx + areaWidth / 2, cy + areaHeight / 2)
   bottomGuideLine.strokeWidth = 2
-  bottomGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
+  bottomGuideLine:setStrokeColor(unpack(guideColor))
 
-  -- Create vertical guide lines
-  local leftGuideLine = display.newLine(centerX - areaWidth / 2, centerY - areaHeight / 2, centerX - areaWidth / 2, centerY + areaHeight / 2)
+  local leftGuideLine = display.newLine(cx - areaWidth / 2, cy - areaHeight / 2, cx - areaWidth / 2, cy + areaHeight / 2)
   leftGuideLine.strokeWidth = 2
-  leftGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
+  leftGuideLine:setStrokeColor(unpack(guideColor))
 
-  local rightGuideLine = display.newLine(centerX + areaWidth / 2, centerY - areaHeight / 2, centerX + areaWidth / 2, centerY + areaHeight / 2)
+  local rightGuideLine = display.newLine(cx + areaWidth / 2, cy - areaHeight / 2, cx + areaWidth / 2, cy + areaHeight / 2)
   rightGuideLine.strokeWidth = 2
-  rightGuideLine:setStrokeColor( 1, 1, 0, 0.5 ) -- Yellow color
+  rightGuideLine:setStrokeColor(unpack(guideColor))
 
   group:insert(topGuideLine)
   group:insert(bottomGuideLine)
   group:insert(leftGuideLine)
   group:insert(rightGuideLine)
+
   self.group = group
+  parentGroup:insert(group)
+end
+
+function M:removeGuides()
+  if self.group == nil then return end
+  self.group:removeSelf()
+  self.group = nil
 end
 
 function M:hide()
@@ -47,7 +67,10 @@ function M:show()
 end
 
 function M:destroy()
-  self.group:removeSelf()
+  if self.group then
+    self.group:removeSelf()
+    self.group = nil
+  end
 end
 
 return M

@@ -6,7 +6,7 @@ local App = require("Application")
 local Props = {
   name = "group",
   commandClass = "group",
-  anchorName = "selectGroup",
+  eventName = "selectGroup",
   model = {
       {name="add",   label="->"},
       {name="remove",   label="<-"},
@@ -16,9 +16,15 @@ local Props = {
 
 local M = require(root.."parts.baseButtons").new(Props)
 
-function M:init(UI, x, y)
+function M:init(UI, leftX, rightX, y)
   self.objs = {}
-  self.x = x
+  if rightX == nil then
+    self.leftX = leftX
+    self.rightX = leftX
+  else
+    self.leftX = leftX
+    self.rightX = rightX
+  end
   self.y = y
   local app = App.get()
   for i = 1, #self.model do
@@ -32,14 +38,18 @@ end
 
 function M:create(UI)
   M:_create(UI)
-  self.model[1].obj.x = self.x -220
-  self.model[1].obj.y = self.y + 30
-  self.model[1].obj.rect.x = self.x + -220
-  self.model[1].obj.rect.y = self.y+ 30
-  self.model[2].obj.x = self.x + 220
-  self.model[2].obj.y = self.y + 30 -- self.model[1].obj.height
-  self.model[2].obj.rect.x = self.x + 220
-  self.model[2].obj.rect.y = self.y+ 30
+  local buttonYOffset = 14
+  local leftInset = 12
+  local rightInset = -12
+
+  self.model[1].obj.x = self.leftX + leftInset
+  self.model[1].obj.y = self.y + buttonYOffset
+  self.model[1].obj.rect.x = self.leftX + leftInset
+  self.model[1].obj.rect.y = self.y + buttonYOffset
+  self.model[2].obj.x = self.rightX + rightInset
+  self.model[2].obj.y = self.y + buttonYOffset -- self.model[1].obj.height
+  self.model[2].obj.rect.x = self.rightX + rightInset
+  self.model[2].obj.rect.y = self.y + buttonYOffset
   self.group:toFront()
   self:hide()
 end

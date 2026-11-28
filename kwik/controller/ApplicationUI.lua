@@ -8,11 +8,23 @@ local handlerComponentLocal = require(kwikGlobal.ROOT.."controller.componentLoca
 --
 local uiHandler = require("App.uiHandler")
 local bookstore = require("App.bookstore")
+local util = require(kwikGlobal.ROOT.."lib.util")
+
 
 function M.create(scene, model)
     local UI = {}
     UI.scene            = scene
     UI.sceneGroup       = display.newGroup()
+  local scale = kwikGlobal.scale or 1
+  UI.sceneGroup.xScale = scale
+  UI.sceneGroup.yScale = scale
+    UI.sceneGroup.x = display.contentCenterX * (1 - scale)
+    UI.sceneGroup.y = display.contentCenterY * (1 - scale)
+    -- print("[center:init] cw/ch", display.contentWidth, display.contentHeight,
+    --   "acw/ach", display.actualContentWidth, display.actualContentHeight,
+    --   "scale", scale,
+    --   "group x/y", UI.sceneGroup.x, UI.sceneGroup.y,
+    --   "group s", UI.sceneGroup.xScale, UI.sceneGroup.yScale)
     UI.commmonHandler = handlerCommon.new(UI)
     UI.sceneHandler = handlerScene.new(UI)
     UI.componentHandler = handlerComponent.new(UI)
@@ -262,7 +274,7 @@ function M.create(scene, model)
     function UI:init()
         -- print("ApplicationUI:init", self.lang, self)
         --for k, v in pairs( model.components) do print(k, v) end
-        print ("---------------")
+        -- print ("---------------")
         callComponentsLayersHandler(model.components.layers, self.sceneHandler, "_init")
         callComponentsHandler(model.components, self.componentLocalHandler, "_init")
         if self.scene.UI.props.common then

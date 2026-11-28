@@ -13,13 +13,13 @@ local command = function (params)
 
 
   if UI.book ~= bookName then
-    print("@@@@", UI.book, bookName)
+    -- print("@@@@", UI.book, bookName)
 
     UI.editor:didHide(UI)
     UI.editor:destroy(UI)
 
     local scenes = require("App."..bookName..".index")
-    Runtime:dispatchEvent{name="changeThisMug", appName=bookName, goPage=scenes[1], editor = true }
+    Runtime:dispatchEvent{name="changeThisMug", appName=bookName, gotoPage=scenes[1], editor = true }
     --- set pages ----
    --local currScene = composer.getSceneName( "current" )
    --print(currScene)

@@ -1,10 +1,39 @@
 local exports = {}
 
-local lustache = require(kwikGlobal.ROOT.."extlib.lustache")
+local lustache = require("lustache")
 local json     = require("json")
 
 local lfs = require( "lfs" )
-local isWindows = system.getInfo("platform") == "win32"
+
+local archInfo = system.getInfo("architectureInfo")
+local isWindows = archInfo == "x86" or archInfo == "x64" or
+                 archInfo == "IA64" or archInfo == "ARM"
+
+-- Common key-event handler shared by all editor tables that track
+-- altDown / controlDown / shiftDown on a target object (self or M).
+function exports.onKeyEvent(target, event)
+  target.altDown    = false
+  target.controlDown = false
+  target.shiftDown  = false
+  if isWindows then
+    if event.phase == "down" then
+      target.altDown = event.isCtrlDown and event.isShiftDown
+      if event.keyName == "leftControl" or event.keyName == "rightControl" then
+        target.controlDown = true
+      elseif event.keyName == "leftShift" or event.keyName == "rightShift" then
+        target.shiftDown = true
+      end
+    end
+  else
+    if (event.keyName == "leftAlt" or event.keyName == "rightAlt") and event.phase == "down" then
+      target.altDown = true
+    elseif (event.keyName == "leftControl" or event.keyName == "rightControl") and event.phase == "down" then
+      target.controlDown = true
+    elseif (event.keyName == "leftShift" or event.keyName == "rightShift") and event.phase == "down" then
+      target.shiftDown = true
+    end
+  end
+end
 
 function exports.pwd(path)
   return path:match("(.-)[^%.]+$")
@@ -42,16 +71,20 @@ end
 function exports.isFile(name)
 	if type(name)~="string" then return false end
 	if not exports.isDir(name) then
-			return os.rename(name,name) and true or false
-			-- note that the short evaluation is to
-			-- return false instead of a possible nil
+		-- io.open(r) works on read-only filesystems (iOS bundle, Android APK assets)
+		-- os.rename requires write permission and fails on device resource dirs
+		local f = io.open(name, "r")
+		if f then io.close(f); return true end
+		return false
 	end
 	return false
 end
 
 function exports.isFileOrDir(name)
 	if type(name)~="string" then return false end
-	return os.rename(name, name) and true or false
+	local f = io.open(name, "r")
+	if f then io.close(f); return true end
+	return exports.isDir(name)
 end
 
 function exports.isDir(name)
@@ -202,7 +235,7 @@ end
 
 function exports.swapLangPrefix(name, lang)
   local t = name:split("/")
-  print(name, t[1], t[2])
+  -- print(name, t[1], t[2])
   return "sync/"..lang.."/".. t[3]
 end
 
@@ -244,13 +277,13 @@ function exports.readSyncText(path, sentenceDirPath)
         action = "",
         newline = newline
       })
-      print("Parsed: " .. startTime .. " - " .. endTime .. " - " .. text)
+      -- print("Parsed: " .. startTime .. " - " .. endTime .. " - " .. text)
     else
       print("Invalid line format: '" .. line .. "'")
     end
   end
 
-  print("Total parsed entries: " .. #data)
+  -- print("Total parsed entries: " .. #data)
   for i, v in ipairs(data) do
     if system.pathForFile(sentenceDirPath.."/"..v.file, system.ResourceDirectory) == nil then
       print("checking each mp3 for each word. You may ignore Warning above for", sentenceDirPath.."/"..v.file)
@@ -269,13 +302,13 @@ local function newText(option)
   return obj
 end
 
-local appFont
-if ( "android" == system.getInfo( "platform" ) or "win32" == system.getInfo( "platform" ) ) then
-  appFont = native.systemFont
-else
-  -- appFont = "HelveticaNeue-Light"
-  appFont = "HelveticaNeue"
-end
+local appFont = native.systemFont
+-- if ( "android" == system.getInfo( "platform" ) or isWindows ) then
+--   appFont = native.systemFont
+-- else
+--   -- appFont = "HelveticaNeue-Light"
+--   appFont = "HelveticaNeue"
+-- end
 ---
 function exports.newTextFactory(_option) -- this is global
   local option = {
@@ -312,7 +345,7 @@ end
 
 function exports.newTextField(option)
   		-- Create native text field
-      textField = native.newTextField( option.x, option.y, option.width, option.height )
+      local textField = native.newTextField( option.x, option.y, option.width, option.height )
       textField.font = native.newFont( appFont,option.fontSize )
       --textField:resizeFontToFitHeight()
       --textField:setReturnKey( "done" )
@@ -321,7 +354,12 @@ function exports.newTextField(option)
         -- print("userInput")
       end )
       --native.setKeyboardFocus( textField )
-      textField.text = option.text
+      if type(option.text) == "string" then
+        textField.text = option.text
+      else
+        textField.text = ""
+        -- print(debug.traceback("textField.text is not a string"))
+      end
       if option.parent then
         option.parent:insert(textField)
       end
@@ -417,8 +455,156 @@ function exports.sortProps(tbl)
   table.sort(tbl,compare)
 end
 
+-- ---------------------------------------------------------------------------
+-- Editor / boundary helpers
+-- ---------------------------------------------------------------------------
 
+--- Compute design-space → screen-space offset when running inside the editor.
+local function editorOffset()
+  local offsetX, offsetY = 0, 0
+  if kwikGlobal and kwikGlobal.editor then
+    local editorScale = (kwikGlobal.scale or 1)
+    local designWidth  = 480 * editorScale
+    local designHeight = 320 * editorScale
+    if display.contentHeight > display.contentWidth then
+      designWidth  = 320 * editorScale
+      designHeight = 480 * editorScale
+    end
+    offsetX = display.contentCenterX - designWidth  * 0.5
+    offsetY = display.contentCenterY - designHeight * 0.5
+  end
+  return offsetX, offsetY
+end
 
---/Users/ymmtny/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/templates/components/layer_props.lua
---/Users/ymmtny/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/src/App/../templates/components/layer_props.lua: No such file or directory
+--- Convert a design-space (x, y) coordinate to screen-space.
+-- In the editor, design coords are scaled and offset; at runtime they are 1:1.
+-- @param x  design-space x
+-- @param y  design-space y
+-- @return   sx, sy in screen/content space
+function exports.designToScreen(x, y)
+  local editorScale = (kwikGlobal and kwikGlobal.scale or 1)
+  local offsetX, offsetY = editorOffset()
+  return x * editorScale + offsetX, y * editorScale + offsetY
+end
+
+--- Convert design-space coordinates to LOCAL coordinates within a sceneGroup.
+-- obj.x / obj.y inside a group are LOCAL, not content-space.  This function
+-- computes the local value that places the object at the correct on-screen
+-- position for the given design coordinate, regardless of editor scale.
+-- Design space: x in [0,480], y in [0,320] (or swapped for portrait).
+-- @param design_x   design x coordinate
+-- @param design_y   design y coordinate
+-- @param sceneGroup the parent display group of the object
+-- @return local_x, local_y  (values to assign to obj.x / obj.y)
+function exports.designToLocal(design_x, design_y, sceneGroup)
+  local editorScale = (kwikGlobal and kwikGlobal.scale or 1)
+  local isPortrait = display.contentHeight > display.contentWidth
+  local baseHalfW = isPortrait and 160 or 240  -- half of design width  (480/2)
+  local baseHalfH = isPortrait and 240 or 160  -- half of design height (320/2)
+  -- Step 1: design → content space (centered on contentCenter, scaled by editorScale)
+  local contentX = display.contentCenterX + (design_x - baseHalfW) * editorScale
+  local contentY = display.contentCenterY + (design_y - baseHalfH) * editorScale
+  -- Step 2: content → sceneGroup local space (invert group transform)
+  if sceneGroup then
+    local sxScale = sceneGroup.xScale
+    local syScale = sceneGroup.yScale
+    if not sxScale or sxScale == 0 then sxScale = 1 end
+    if not syScale or syScale == 0 then syScale = 1 end
+    return (contentX - sceneGroup.x) / sxScale,
+           (contentY - sceneGroup.y) / syScale
+  end
+  return contentX, contentY
+end
+
+--- Populate `options.xBounds` / `options.yBounds` from a design-space boundaries table.
+-- @param options      table to mutate
+-- @param boundaries   table with fields xMin, xMax, yMin, yMax (design-space)
+-- @return options
+function exports.applyBoundsOptions(options, boundaries)
+  local editorScale = (kwikGlobal and kwikGlobal.scale or 1)
+  local offsetX, offsetY = editorOffset()
+  if type(boundaries.xMin) == "number" then
+    options.xBounds = { boundaries.xMin * editorScale + offsetX, boundaries.xMax * editorScale + offsetX }
+  end
+  if type(boundaries.yMin) == "number" then
+    options.yBounds = { boundaries.yMin * editorScale + offsetY, boundaries.yMax * editorScale + offsetY }
+  end
+  return options
+end
+
+--- Convert a Solar2D contentBounds table (screen space) to design-space boundaries.
+-- @param b        table with xMin, xMax, yMin, yMax in content space
+-- @param padding  optional numeric padding (default 0)
+-- @return table with xMin, xMax, yMin, yMax in design space
+function exports.contentToDesignBounds(b, padding)
+  padding = padding or 0
+  local editorScale = (kwikGlobal and kwikGlobal.scale or 1)
+  local designWidth  = 480 * editorScale
+  local designHeight = 320 * editorScale
+  if display.contentHeight > display.contentWidth then
+    designWidth  = 320 * editorScale
+    designHeight = 480 * editorScale
+  end
+  local offsetX = display.contentCenterX - designWidth  * 0.5
+  local offsetY = display.contentCenterY - designHeight * 0.5
+  return {
+    xMin = (b.xMin - offsetX) / editorScale - padding,
+    xMax = (b.xMax - offsetX) / editorScale + padding,
+    yMin = (b.yMin - offsetY) / editorScale - padding,
+    yMax = (b.yMax - offsetY) / editorScale + padding,
+  }
+end
+
+--- Draw a red debug rectangle representing a design-space boundary in screen space.
+-- Only draws when kwikGlobal.editor is truthy and both axes are present.
+-- @param boundaries  table with fields xMin, xMax, yMin, yMax (design-space)
+-- @param parent      optional display group to insert into; when provided the rect
+--                    is drawn in the parent's LOCAL coordinate space (design coords)
+--                    so the parent's own transform handles placement.  When nil the
+--                    rect is drawn in a new root-level group using screen-space coords.
+-- @return displayGroup or nil
+function exports.drawDebugBoundsRect(boundaries, parent)
+  if not (kwikGlobal and kwikGlobal.editor
+      and type(boundaries.xMin) == "number" and type(boundaries.yMin) == "number") then
+    return nil
+  end
+  local xMin, xMax, yMin, yMax
+  if parent then
+    -- Convert design-space boundaries to the parent's local coordinate space.
+    local x1, y1 = exports.designToLocal(boundaries.xMin, boundaries.yMin, parent)
+    local x2, y2 = exports.designToLocal(boundaries.xMax, boundaries.yMax, parent)
+    xMin, xMax = x1, x2
+    yMin, yMax = y1, y2
+  else
+    -- Draw in root screen space: convert design coords using editorScale + offset.
+    local editorScale = (kwikGlobal.scale or 1)
+    local designWidth  = 480 * editorScale
+    local designHeight = 320 * editorScale
+    if display.contentHeight > display.contentWidth then
+      designWidth  = 320 * editorScale
+      designHeight = 480 * editorScale
+    end
+    local offsetX = display.contentCenterX - designWidth  * 0.5
+    local offsetY = display.contentCenterY - designHeight * 0.5
+    xMin = boundaries.xMin * editorScale + offsetX
+    xMax = boundaries.xMax * editorScale + offsetX
+    yMin = boundaries.yMin * editorScale + offsetY
+    yMax = boundaries.yMax * editorScale + offsetY
+  end
+  local debugGroup = display.newGroup()
+  if parent then parent:insert(debugGroup) end
+  local top    = display.newLine(xMin, yMin, xMax, yMin)
+  local bottom = display.newLine(xMin, yMax, xMax, yMax)
+  local left   = display.newLine(xMin, yMin, xMin, yMax)
+  local right  = display.newLine(xMax, yMin, xMax, yMax)
+  for _, line in ipairs({ top, bottom, left, right }) do
+    line:setStrokeColor(1, 0, 0, 0.8)
+    line.strokeWidth = 2
+    debugGroup:insert(line)
+  end
+  return debugGroup
+end
+
+--<PATH_TO_HOME>/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/templates/components/layer_props.lua
+--<PATH_TO_HOME>/Documents/GitHub/kwik5/sandbox/Ps/react-uxp-styles/Project/Solar2D/src/App/../templates/components/layer_props.lua: No such file or directory
 return exports
