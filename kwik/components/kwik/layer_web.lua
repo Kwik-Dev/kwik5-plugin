@@ -26,6 +26,13 @@ function M:create(UI)
     options.height = props.height
   end
 
+  -- `localToContent(0, 0)` above is the plate's TOP-LEFT, but native.newWebView
+  -- places by its CENTRE, so the view landed half a slot down-and-right of its
+  -- plate. native.newVideo takes the origin instead, which is why the movie
+  -- looked right in the same layout and this did not.
+  options.x = options.x + options.width * 0.5
+  options.y = options.y + options.height * 0.5
+
   printKeys(options)
   local obj = native.newWebView( options.x, options.y, options.width, options.height )
 
