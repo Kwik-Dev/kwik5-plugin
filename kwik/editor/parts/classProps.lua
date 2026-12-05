@@ -51,9 +51,20 @@ function M:setActiveProp(layer, class, suffix)
   end
   --
   if self.activeProp == "sheetInfo" then
+    -- classProps is shared by every class editor (animation, action, audio,
+    -- particles, ...), so self.objs may belong to a panel other than the one
+    -- on screen. A missing field is not an error: the click does not apply,
+    -- and it must not be reported as consumed (that would hide the layer
+    -- table while filling nothing).
+    local filenameObj = self:getObj("_filename")
+    if not filenameObj or not filenameObj.field then
+      return
+    end
     local modPath, sheetType
     for i, obj in next, self.objs do
-      if obj.text == "sheetInfo" then
+      if obj.field == nil then
+        -- not a text field in this panel
+      elseif obj.text == "sheetInfo" then
         local filename = layer:gsub(".png", ".lua")
         local path = system.pathForFile("App/" .. UI.book .. "/assets/" .. filename, system.ResourceDirectory)
         if path == nil then
@@ -79,18 +90,27 @@ function M:setActiveProp(layer, class, suffix)
       end
     end
     --
-    self:getObj("_filename").field.text = layer
-    self:getObj("sheetType").field.text = sheetType
+    filenameObj.field.text = layer
+    local sheetTypeObj = self:getObj("sheetType")
+    if sheetTypeObj and sheetTypeObj.field then
+      sheetTypeObj.field.text = sheetType
+    end
     --
     if modPath then
       -- print("####", modPath)
       local sheetInfo = require(modPath)
-      self:getObj("numFrames").field.text = #sheetInfo.frames
+      local numFramesObj = self:getObj("numFrames")
+      if numFramesObj and numFramesObj.field then
+        numFramesObj.field.text = #sheetInfo.frames
+      end
     end
     --
     self:showThumnail(layer)
   elseif self.class == "video" and name == "url" then
     local obj = self:getObj(name)
+    if not obj or not obj.field then
+      return
+    end
     obj.field.text = value
   else
     --
@@ -109,6 +129,11 @@ function M:setActiveProp(layer, class, suffix)
     if isValid(class) then
       ---
       local obj = self:getObj(name)
+      if not obj or not obj.field then
+        -- see the note above: a click that fills nothing must not consume the
+        -- event, otherwise the layer table hides and no panel opens
+        return
+      end
       obj.field.text = value
       if name == "_filename" and self.class == "sprite" then
         local w, h = self:showThumnail(layer)
@@ -132,6 +157,11 @@ function M:setActiveProp(layer, class, suffix)
 end
 
 function M:getObj(name)
+  -- self.objs is nil until this panel has been created, and stale when another
+  -- class editor (they all share this module) has rebuilt it since.
+  if not self.objs then
+    return nil
+  end
   for i, v in next, self.objs do
     -- print("", name, v.text)
     if v.text == name then

@@ -23,6 +23,10 @@ function M:setActiveProp(layer)
   --
   if self.activeProp == "referencePoint" then
     local obj = self:getObj(name)
+    if not obj or not obj.field then
+      -- no such field in this panel: do not claim the click
+      return
+    end
     obj.field.text = value
     self.value = value
     return true

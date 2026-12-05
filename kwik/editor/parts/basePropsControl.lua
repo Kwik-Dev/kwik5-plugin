@@ -93,8 +93,16 @@ end
 
 local function tapListenerNumFrames(event, classProps)
     if  classProps.class == "sprite" then
-      local w = classProps:getObj("sheetContentWidth").field.text
-      local h = classProps:getObj("sheetContentHeight").field.text
+      local wObj = classProps:getObj("sheetContentWidth")
+      local hObj = classProps:getObj("sheetContentHeight")
+      if not wObj or not wObj.field or not hObj or not hObj.field then
+        -- classProps is the shared editor.parts.classProps table, so it can be
+        -- bound to another class editor's widgets (page/group/action/...) while
+        -- this listener runs. Nothing to update, and no error.
+        return
+      end
+      local w = wObj.field.text
+      local h = hObj.field.text
       --local w, h = classProps:showThumnail(event.target.field.text)
       classProps:updateSheetInfo(w, h)
     end
