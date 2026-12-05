@@ -442,6 +442,22 @@ function M.commandHandlerClass(layerTable, target, event)
           UI.editor.selections[i] = v
         end
       end
+
+      -- Open the class editor for this class icon. Until now only Alt+click
+      -- (showClassProps) and the toolbar dispatched selectTool, so a plain
+      -- click selected the class and then did nothing at all - which reads as
+      -- "the animation / button panel does not open". Same event, same params
+      -- as showClassProps, minus the toogle.
+      if target.class then
+        UI.scene.app:dispatchEvent {
+          name = "editor.selector.selectTool",
+          UI = UI,
+          class = target.class,
+          suffix = target.suffix,
+          isNew = false,
+          layer = layer,
+        }
+      end
     end
   end
 
