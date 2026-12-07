@@ -1,5 +1,6 @@
 local M = require(kwikGlobal.ROOT.."components.kwik.layer_base").new()
 local util = require(kwikGlobal.ROOT.."lib.util")
+local media_staging = require(kwikGlobal.ROOT.."lib.media_staging")
 
 --
 function M:isSingleton(layerName)
@@ -42,9 +43,15 @@ function M:create(UI)
     print(" -----    you can eanble it by turnOffNativeVideo = false -----")
     return
   end
+  -- a bundled `.mp4` cannot be read on Android (there is no resource directory inside the APK), so
+  -- the file the rest of this function loads is resolved first: a `.txt` twin is staged once and the
+  -- staged copy is what gets checked and played (kwik5-plugin#41). On iOS, in the Simulator, and for
+  -- a download this returns the caller's own path unchanged.
+  local localUrl, localBase
   if props.isLocal then
+    localUrl, localBase = media_staging.resolve(UI.props.assetDir .. props.url, UI.props.systemDir)
     -- check video file exists or not
-    local videoPath = system.pathForFile(UI.props.assetDir .. props.url, UI.props.systemDir)
+    local videoPath = system.pathForFile(localUrl, localBase)
     if not util.isFile(videoPath) then
         print ("ERROR: video file not found :", UI.props.assetDir .. props.url)
         return
@@ -70,7 +77,7 @@ function M:create(UI)
   if obj and self:isSingleton(layerName) then
     if not obj.isLoaded then
       if self.isLocal then
-        obj:load(UI.props.assetDir .. props.url, UI.props.systemDir)
+        obj:load(localUrl or (UI.props.assetDir .. props.url), localBase or UI.props.systemDir)
       else
         obj:load(props.url, media.RemoteSource)
       end
@@ -82,7 +89,7 @@ function M:create(UI)
   else
       if props.isLocal then
         -- print("isLocal")
-        obj:load(UI.props.assetDir .. props.url, UI.props.systemDir)
+        obj:load(localUrl or (UI.props.assetDir .. props.url), localBase or UI.props.systemDir)
       else
         -- print("not isLocal")
         obj:load(props.url, media.RemoteSource)

@@ -1,4 +1,5 @@
 local M = require(kwikGlobal.ROOT.."components.kwik.layer_base").new()
+local media = require(kwikGlobal.ROOT.."lib.media_staging")
 --
 function M:create(UI)
   local sceneGroup = UI.sceneGroup
@@ -39,7 +40,16 @@ function M:create(UI)
     if props.isLocal then
       -- Loads web pages
       print("@@@@", props.url, UI.props.wwwDir )
-      obj:request( UI.props.wwwDir ..props.url,  UI.props.systemDir )
+      -- Android 30+ ships `WebView.setAllowFileAccess = false`, so a local page stops at
+      -- `net::ERR_ACCESS_DENIED` until the flag is on — and it has to be on BEFORE the request, which
+      -- is why it lives here rather than in the caller (kwik5-plugin#41). Desktop builds have no such
+      -- key, so they are skipped.
+      if system.getInfo("platformName") == "Android" then
+        pcall(function() obj:setNativeProperty("setAllowFileAccess", true) end)
+      end
+      -- a bundled `.html` cannot be read on Android: stage the `.txt` twin once and load that instead
+      local rel, base = media.resolve(UI.props.wwwDir .. props.url, UI.props.systemDir)
+      obj:request( rel, base )
     else
       -- Loads web pages
       obj:request( props.url )
