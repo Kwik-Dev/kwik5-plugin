@@ -1,8 +1,12 @@
 local M = {}
 local lfs = require("lfs")
 
--- Get the correct resource directory path
-local resourcePath = system.pathForFile("", system.ResourceDirectory)
+-- Get the correct resource directory path.
+--
+-- `pathForFile("")` is nil on Android: there is no literal resource directory there, the files live
+-- inside the APK. Both forms below therefore guard it, or the app dies before its first frame with
+-- "attempt to concatenate local 'resourcePath' (a nil value)" (kwik5-plugin#41).
+local resourcePath = system.pathForFile("", system.ResourceDirectory) or ""
 package.path = resourcePath .. "/lua_modules/?.lua;" .. resourcePath .. "/lua_modules/?/?.lua;"..package.path
 -- print("Resource path:", resourcePath)
 -- print("Package path:", package.path)
@@ -52,6 +56,14 @@ function M.setPlugin(mode)
   local current_path = system.pathForFile(src, system.ResourceDirectory)
   -- print(current_path)
   if current_path == nil or not lfs.chdir(current_path) then
+    -- A packed device build has no real `lua_modules/` directory to chdir into (Android keeps the
+    -- resources inside the APK) and no shell to run an installer with. Returning true is what lets
+    -- `main.lua` bootstrap at all: the archive loaders in this file resolve `kwiksher.kwik` from the
+    -- packed name. iOS device builds have loose files, so they take the branch below (kwik5-plugin#41).
+    if system.getInfo("environment") ~= "simulator" then
+      print("### packed build: no lua_modules/ directory to chdir into - resolving the plugin from the archive")
+      return true
+    end
     print("###")
     print("### Please use installer.sh(mac) or installer.bat(win) to set up kwik")
     print("###")
@@ -61,7 +73,7 @@ function M.setPlugin(mode)
       -- Check for installer files
 
       local path
-      path = system.pathForFile("", system.ResourceDirectory).."/../"
+      path = (system.pathForFile("", system.ResourceDirectory) or "") .. "/../"
       if isWindows then
         path = path:gsub('/', '\\')
       end
