@@ -41,6 +41,62 @@ local EDITOR_TABLES = {
   variableTable = function() return require(kwikGlobal.ROOT.."editor.variable.variableTable") end,
   timerTable = function() return require(kwikGlobal.ROOT.."editor.timer.timerTable") end,
   groupTable = function() return require(kwikGlobal.ROOT.."editor.group.groupTable") end,
+  -- D14 (kwik5-CLI docs/EDITOR.md §4.11): the action panel's two editing
+  -- surfaces. Both are plain modules, not harness fields: `require` returns the
+  -- single instance the panel uses (`action/index.lua:183` inits commandView,
+  -- `commandboxListener.attachListener` gives commandbox its row handlers).
+  commandbox  = function() return require(kwikGlobal.ROOT.."editor.action.commandbox") end,
+  commandView = function() return require(kwikGlobal.ROOT.."editor.action.commandView") end,
+}
+
+-- D14 tables are not matched by name the way a layer is, so `findRow` cannot
+-- serve them: commandView's rows *are* command classes (`obj.name`), and
+-- commandbox's rows are the entries of ONE class — the box's own `command` —
+-- picked by position. Each resolver returns a row or a diagnosis.
+local PICK_ROW = {
+  commandView = function(tableObj, payload)
+    local class = payload.class
+    if class == nil or class == "" then
+      return nil, "commandView needs a command class (payload.class)"
+    end
+    if payload.index ~= nil then
+      return nil, "commandView takes a command class, not an index"
+    end
+    local row = tableObj.commandMap and tableObj.commandMap[class]
+    if row == nil then
+      return nil, "command class not found in commandView: " .. tostring(class)
+    end
+    return row, nil
+  end,
+
+  commandbox = function(tableObj, payload)
+    local class = payload.class
+    if class == nil or class == "" then
+      return nil, "commandbox needs a command class (payload.class)"
+    end
+    if tableObj.command ~= class then
+      return nil, string.format("commandbox is showing %s, not %s",
+        tostring(tableObj.command), tostring(class))
+    end
+    local rows = tableObj.objs
+    if rows == nil or #rows == 0 then
+      -- setValue builds rows only `if model`, and the existing-row branch of
+      -- selectActionCommand passes nil (controller/selectActionCommand.lua:71),
+      -- so an empty box here is a miss, never a no-op (D14).
+      return nil, "commandbox has no entries for " .. tostring(class) ..
+        " in this mode; selecting an existing action leaves the box empty"
+    end
+    local index = tonumber(payload.index)
+    if index == nil then
+      return nil, "commandbox needs an index (payload.index) to pick an entry inside " .. tostring(class)
+    end
+    local row = rows[index]
+    if row == nil then
+      return nil, string.format("commandbox has %d entries for %s; index %d is a miss",
+        #rows, tostring(class), index)
+    end
+    return row, nil
+  end,
 }
 
 local function schedule(ms, fn)
@@ -509,7 +565,11 @@ local function performDispatch(payload, harness, warnings, ctx)
   if isEditor then
     tableObj = EDITOR_TABLES[key](harness)
     local rowErr
-    row, rowErr = findRow(tableObj, key, payload.layer, payload.class)
+    if PICK_ROW[key] then
+      row, rowErr = PICK_ROW[key](tableObj, payload)
+    else
+      row, rowErr = findRow(tableObj, key, payload.layer, payload.class)
+    end
     if row == nil then
       return {
         success = false,
