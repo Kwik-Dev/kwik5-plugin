@@ -769,7 +769,10 @@ local function performDispatch(payload, harness, warnings, ctx)
         warnings = warnings,
       }
     end
-    local dispatched = pcall(function()
+    -- Keep the pcall's message. Without it the response said `success: false` and nothing
+    -- else, which is what #54 reported: the dispatch really did raise, in the props panel's
+    -- own debug print, and no caller could see why.
+    local dispatched, dispatchErr = pcall(function()
       ui.scene.app:dispatchEvent {
         name = "editor.action.selectAction",
         action = action,
@@ -806,6 +809,7 @@ local function performDispatch(payload, harness, warnings, ctx)
       success = dispatched, channel = channel, table = key, layer = payload.layer,
       action = action, index = index, command = entry.command,
       route = "editor:actionCommand", warnings = warnings,
+      error = (not dispatched) and tostring(dispatchErr) or nil,
     }
   end
 
