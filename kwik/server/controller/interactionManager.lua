@@ -47,6 +47,12 @@ local EDITOR_TABLES = {
   -- `commandboxListener.attachListener` gives commandbox its row handlers).
   commandbox  = function() return require(kwikGlobal.ROOT.."editor.action.commandbox") end,
   commandView = function() return require(kwikGlobal.ROOT.."editor.action.commandView") end,
+  -- The action list itself. It is what the panel's Edit button acts on: a row
+  -- click sets `lastTarget` (actionTableListener:selectHandler), and the Edit
+  -- button's own handler dispatches `editor.action.selectAction{action =
+  -- lastTarget.action}` (actionTableListener:editHandler:66-76). Without both,
+  -- the action editor never opens and commandView/commandbox have no rows at all.
+  actionTable = function() return require(kwikGlobal.ROOT.."editor.action.actionTable") end,
 }
 
 -- D14 tables are not matched by name the way a layer is, so `findRow` cannot
@@ -62,7 +68,20 @@ local PICK_ROW = {
     if payload.index ~= nil then
       return nil, "commandView takes a command class, not an index"
     end
+    -- Rows are mui widgets whose key is `self.name .. "-" .. v.name` (a category
+    -- such as "action-Page"), while the text a reader sees is `v.name`. Match the
+    -- key first, then the visible text, so `--class Page` means what it looks
+    -- like and `--class action-Page` still works.
     local row = tableObj.commandMap and tableObj.commandMap[class]
+    if row == nil and tableObj.commandMap then
+      for _, candidate in pairs(tableObj.commandMap) do
+        if candidate.text == class
+          or (candidate.muiOptions and candidate.muiOptions.name == class) then
+          row = candidate
+          break
+        end
+      end
+    end
     if row == nil then
       return nil, "command class not found in commandView: " .. tostring(class)
     end
@@ -96,6 +115,39 @@ local PICK_ROW = {
         #rows, tostring(class), index)
     end
     return row, nil
+  end,
+
+  -- Rows are the page's actions: `obj.action = obj.text = <action name>`
+  -- (actionTable.lua:128-135). The table's own **Edit** button is addressed as
+  -- `class = "edit"`: it is what turns a selected row into an open action editor
+  -- (`editHandler`, actionTableListener.lua:66-76), and it lives on the table
+  -- (`self.editButton`), not in `objs`.
+  --
+  -- The two are one sequence, not two independent selections: the row click sets
+  -- `lastTarget`, the Edit click reads it. Edit before any row click is a silent
+  -- no-op in the panel, so it is reported here instead.
+  actionTable = function(tableObj, payload)
+    local class = payload.class
+    if class == nil or class == "" then
+      return nil, "actionTable needs an action name, or class = edit"
+    end
+    if class == "edit" then
+      local edit = tableObj.editButton
+      if edit == nil then
+        return nil, "actionTable has no Edit button yet"
+      end
+      if tableObj.lastTarget == nil then
+        return nil, "actionTable has no selected row; select one before Edit " ..
+          "(editHandler reads lastTarget, actionTableListener.lua:68)"
+      end
+      return edit, nil
+    end
+    for _, row in pairs(tableObj.objs or {}) do
+      if row.action == class or row.text == class then
+        return row, nil
+      end
+    end
+    return nil, "action not found in actionTable: " .. tostring(class)
   end,
 }
 
@@ -409,6 +461,15 @@ local function dispatchEditor(payload, row, tableObj, ctx, warnings)
     elseif usesTap then
       route = "editor:row.tap"
       fn = function() row:tap({phase = "ended"}) end
+    elseif type(row.callBack) == "function" then
+      -- mui widgets (`components/mui/icon.lua:77-79`) carry no `tap`: they store
+      -- the handler the caller passed as `callBack`, and their own internal
+      -- listener invokes it with an event whose `target` is the widget. Calling
+      -- it is still the widget's own handler, which is what §4.10 rule 3 asks
+      -- for — synthesising an `event` for a row that has no method is the thing
+      -- it forbids. assetTable rows are mui icons too, so they land here.
+      route = "editor:row.callBack"
+      fn = function() row.callBack({name = "tap", target = row, numTaps = 1, phase = "ended"}) end
     else
       return route, false, "row has neither a touch nor a tap method", inject
     end
