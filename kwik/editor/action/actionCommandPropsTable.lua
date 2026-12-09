@@ -94,11 +94,29 @@ function M:create(UI)
     local posY  = self.y
     -- print("", debug.traceback())
     --
-    for i=1, #props.properties do
-      if props.properties[i].name == "target" then
-        props.properties[i].name = "_target"
+    -- A stored model can carry BOTH spellings: `_target` is the catalogue's name (the
+    -- underscore is what sorts the row to the top) and `target` is the template's
+    -- placeholder, so generators that emit both end up here. Renaming both drew two rows
+    -- called `_target`, one of them empty. Collapse the pair, keeping the value that is
+    -- actually set; a lone `_target` or `target` behaves exactly as before.
+    local collapsed, kept = {}, nil
+    for i = 1, #props.properties do
+      local entry = props.properties[i]
+      if entry.name == "target" or entry.name == "_target" then
+        if kept == nil then
+          entry.name = "_target"
+          kept = entry
+          collapsed[#collapsed + 1] = entry
+        else
+          local keptEmpty = kept.value == nil or kept.value == ""
+          local thisEmpty = entry.value == nil or entry.value == ""
+          if keptEmpty and not thisEmpty then kept.value = entry.value end
+        end
+      else
+        collapsed[#collapsed + 1] = entry
       end
     end
+    props.properties = collapsed
     --
     util.sortProps(props.properties)
     ---
