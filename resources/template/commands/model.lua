@@ -82,7 +82,7 @@ M.menu = {
 
 M.commands = {
   action = {
-    play = {name = "", params = ""},
+    play = {_target = "", params = ""},
     playRandom = {filter = "", playOnce = true},
     playSequential = {filter = "", playOnce = true}
   },
@@ -96,10 +96,14 @@ M.commands = {
   },
   audio = {
     record = {
+      -- pageX/actionX.lua: AC.Audio:record(UI, {{duration}}, "{{filename}}",
+      -- {{alpha}}, {{autoPlay}}, {{volume}}, "{{listener}}")
       duration = 0,
-      mmFile = "",
-      malfa = "",
-      audiotype = ""
+      filename = "",
+      alpha = 1,
+      autoPlay = false,
+      volume = 1,
+      listener = "",
     },
     muteUnmute = {},
     play = {
@@ -234,8 +238,8 @@ M.commands = {
 
   loop = {
     _while = {condition=""},
-    _for_next = {condition=""},
-    _for_pairs = {condition=""},
+    _for_next = {i_exp="", v_exp="", t_exp=""},
+    _for_pairs = {k_exp="", v_exp="", t_exp=""},
     _repeat = {},
     _until = {condition=""}
   },
@@ -247,7 +251,13 @@ M.commands = {
 
   page = {
     autoPlay = {
-      time = 10,
+      -- pageX/actionX.lua: AC.Page:autoPlay({{effect}}, {{delay}}, {{duration}})
+      -- and pageAction.lua:6 `M:autoPlay(effect, delay, duration)` turns `duration`
+      -- into the runtime's own `options.time`. The old `time` here was read by
+      -- neither, so it is gone rather than left to look editable.
+      effect = "",
+      delay = 0,
+      duration = 10,
     },
     showHideNavigation = {},
     reload = {canvas = true},
@@ -271,7 +281,7 @@ M.commands = {
   },
 
   purchase = {
-    buy = {_target = ""},
+    buy = {product = ""},
     restore = {_target = ""}
   },
 
@@ -303,7 +313,7 @@ M.commands = {
       name = "",
       delay = "",
       loop = 0,
-      autoStart = true,
+      autoPlay = true,
       onComplete = "",
     },
     cancel = {
