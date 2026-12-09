@@ -68,7 +68,10 @@ local EDITOR_TABLES = {
   -- with an empty `objs`/`commandMap`, which answered "not found" for rows that
   -- were plainly visible on screen. `editor.views[i]` holds the instances the UI
   -- itself drives (`kwik/editor/index.lua:177`).
-  commandbox  = function(harness) return liveView(harness, "commandbox") end,
+  commandbox  = function(harness)
+    local store = harness and harness.UI and harness.UI.editor and harness.UI.editor.viewStore
+    return liveView(harness, "commandbox") or (store and store.commandbox) or nil
+  end,
   commandView = function(harness) return liveView(harness, "commandView") end,
   actionTable = function(harness) return liveView(harness, "actionTable") end,
 }
@@ -726,6 +729,16 @@ local function performDispatch(payload, harness, warnings, ctx)
   local obj
   if isEditor then
     tableObj = EDITOR_TABLES[key](harness)
+    if tableObj == nil then
+      -- A view the panel has not created yet is a diagnosis, not a nil to index:
+      -- without this the handler died with "attempt to index local 'tableObj'"
+      -- (interactionManager.lua:159) and the operator saw an empty response.
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = "table not loaded: " .. tostring(key) .. " (the panel has not created it yet)",
+        warnings = warnings,
+      }
+    end
     local rowErr
     if PICK_ROW[key] then
       row, rowErr = PICK_ROW[key](tableObj, payload, {UI = harness and harness.UI})
