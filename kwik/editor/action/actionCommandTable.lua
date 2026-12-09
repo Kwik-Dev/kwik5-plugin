@@ -32,7 +32,12 @@ function M:createTable (foo, fooValue)
   local group = display.newGroup()
   --
   -- self.left = UI.editor.viewStore.commandView.contentBounds.xMax
-  if UI.editor.rootGroup.actionTable then
+  -- `UI.editor.rootGroup` is nil whenever the editor's own create sequence has not
+  -- run (or was reset by a view switch, kwik/editor/index.lua:135, :518), while the
+  -- action table is still on screen and its Edit button still reachable. Indexing it
+  -- unguarded turned "open the action editor" into a crash instead of a layout
+  -- fallback, which is what the branch below already does.
+  if UI.editor.rootGroup and UI.editor.rootGroup.actionTable then
     self.left = UI.editor.rootGroup.actionTable.contentBounds.xMax
   else
     local actionTable = require(kwikGlobal.ROOT.."editor.action.actionTable")
