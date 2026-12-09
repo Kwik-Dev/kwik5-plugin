@@ -251,7 +251,7 @@ function ActionCommand:new()
         repeat
       {{/_repeat}}
 
-      {{#_untl}}
+      {{#_until}}
         until( {{condition}} )
       {{/_until}}
     {{/loop}}
