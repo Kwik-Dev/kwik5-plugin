@@ -18,7 +18,12 @@ local command = function (params)
   local commandClass = params.commandClass
   UI.editor.currentActionCommandIndex = params.index
 
-  local type = ""
+  -- Named `commandType`, not `type`: `local type = ""` shadowed Lua's `type()` for every
+  -- line below it, so an instrumented `type(entry.value)` in this function called a string
+  -- and raised "attempt to call local 'type' (a string value)" *before* the store was set --
+  -- which is how #54's first trace died and looked like a malformed properties list. Only
+  -- the field name in the published payload is `type`.
+  local commandType = ""
   local properties = {}
   local model = {}
   local index = params.index  or 1
@@ -42,7 +47,7 @@ local command = function (params)
   end
 
   if params.isNew then
-    type = commandClass
+    commandType = commandClass
     --
     if commandModel[commandClass] == nil then
       print("Error model not found by commandClass:", commandClass)
@@ -83,7 +88,7 @@ local command = function (params)
 
   commandbox:setPosition(properties, model)
 
-  UI.editor.actionCommandPropsStore:set{type = type, properties=properties, isNew = params.isNew}
+  UI.editor.actionCommandPropsStore:set{type = commandType, properties=properties, isNew = params.isNew}
 
   buttons:hide()
   commandbox:show()
