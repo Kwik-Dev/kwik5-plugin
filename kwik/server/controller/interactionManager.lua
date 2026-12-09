@@ -33,6 +33,27 @@ local SWIPE_DIRECTIONS = {
   right = true,
 }
 
+-- liveView(harness, name) -> the editor view instance the UI drives, or nil.
+--
+-- `require(ROOT .. "editor.action." .. name)` hands back a fresh module table,
+-- not the instance the editor is using, so its `objs`/`commandMap` are empty even
+-- while the panel shows rows. `kwik/editor/index.lua:177` keeps the real ones in
+-- `editor.views`.
+local function liveView(harness, name)
+  local editor = harness and harness.UI and harness.UI.editor
+  -- Last match wins: the panel rebuilds these views (`createTable` runs again when
+  -- the store fires), and the first entry in `editor.views` is then the stale one —
+  -- which answered "no rows" while the screen plainly showed rows.
+  local found
+  for _, view in ipairs((editor and editor.views) or {}) do
+    local viewName = tostring(view.name or "")
+    if viewName == name or viewName == ("action." .. name) then
+      found = view
+    end
+  end
+  return found
+end
+
 local EDITOR_TABLES = {
   layerTable = function(harness) return harness.layerTable end,
   bookTable = function(harness) return harness.bookTable end,
@@ -41,26 +62,49 @@ local EDITOR_TABLES = {
   variableTable = function() return require(kwikGlobal.ROOT.."editor.variable.variableTable") end,
   timerTable = function() return require(kwikGlobal.ROOT.."editor.timer.timerTable") end,
   groupTable = function() return require(kwikGlobal.ROOT.."editor.group.groupTable") end,
-  -- D14 (kwik5-CLI docs/EDITOR.md §4.11): the action panel's two editing
-  -- surfaces. Both are plain modules, not harness fields: `require` returns the
-  -- single instance the panel uses (`action/index.lua:183` inits commandView,
-  -- `commandboxListener.attachListener` gives commandbox its row handlers).
-  commandbox  = function() return require(kwikGlobal.ROOT.."editor.action.commandbox") end,
-  commandView = function() return require(kwikGlobal.ROOT.."editor.action.commandView") end,
-  -- The action list itself. It is what the panel's Edit button acts on: a row
-  -- click sets `lastTarget` (actionTableListener:selectHandler), and the Edit
-  -- button's own handler dispatches `editor.action.selectAction{action =
-  -- lastTarget.action}` (actionTableListener:editHandler:66-76). Without both,
-  -- the action editor never opens and commandView/commandbox have no rows at all.
-  actionTable = function() return require(kwikGlobal.ROOT.."editor.action.actionTable") end,
+  -- D14 (kwik5-CLI docs/EDITOR.md §4.11): the action panel's editing surfaces,
+  -- plus the action list the Edit button acts on. Resolved from the **live**
+  -- editor views, never from `require`: a module required here is a second copy
+  -- with an empty `objs`/`commandMap`, which answered "not found" for rows that
+  -- were plainly visible on screen. `editor.views[i]` holds the instances the UI
+  -- itself drives (`kwik/editor/index.lua:177`).
+  commandbox  = function(harness) return liveView(harness, "commandbox") end,
+  commandView = function(harness) return liveView(harness, "commandView") end,
+  actionTable = function(harness) return liveView(harness, "actionTable") end,
 }
 
 -- D14 tables are not matched by name the way a layer is, so `findRow` cannot
 -- serve them: commandView's rows *are* command classes (`obj.name`), and
 -- commandbox's rows are the entries of ONE class — the box's own `command` —
 -- picked by position. Each resolver returns a row or a diagnosis.
+-- The panel's editing surfaces only have rows once the action editor is open, and
+-- opening it is the job of the Edit button, whose handler dispatches
+-- `editor.action.selectAction{action = lastTarget.action}` (actionTableListener.lua:66-76).
+-- A CLI selection on commandView/commandbox therefore has to perform that same
+-- step first, or it is addressing an empty panel.
+--
+-- It dispatches the *event* the button dispatches, not the button widget: tapping
+-- the widget runs mui layout on a tree that is not always built (the button path
+-- failed in materialui/mui-button.lua:572 when driven this way), while the event
+-- is the same call the button makes and carries no widget state.
+local function openActionEditor(ctx, action)
+  if ctx == nil or ctx.UI == nil or action == nil or action == "" then
+    return false, "no action to open"
+  end
+  local app = ctx.UI.scene and ctx.UI.scene.app
+  if app == nil or type(app.dispatchEvent) ~= "function" then
+    return false, "no app to dispatch through"
+  end
+  app:dispatchEvent {
+    name = "editor.action.selectAction",
+    action = action,
+    UI = ctx.UI,
+  }
+  return true, nil
+end
+
 local PICK_ROW = {
-  commandView = function(tableObj, payload)
+  commandView = function(tableObj, payload, ctx)
     local class = payload.class
     if class == nil or class == "" then
       return nil, "commandView needs a command class (payload.class)"
@@ -68,14 +112,27 @@ local PICK_ROW = {
     if payload.index ~= nil then
       return nil, "commandView takes a command class, not an index"
     end
+    if not tableObj.commandMap or next(tableObj.commandMap) == nil then
+      local ok, why = openActionEditor(ctx, payload.action)
+      if not ok then
+        return nil, "commandView has no rows and cannot be opened: " .. tostring(why) ..
+          " (pass --action <name> so it can open that action)"
+      end
+    end
     -- Rows are mui widgets whose key is `self.name .. "-" .. v.name` (a category
     -- such as "action-Page"), while the text a reader sees is `v.name`. Match the
     -- key first, then the visible text, so `--class Page` means what it looks
     -- like and `--class action-Page` still works.
     local row = tableObj.commandMap and tableObj.commandMap[class]
     if row == nil and tableObj.commandMap then
-      for _, candidate in pairs(tableObj.commandMap) do
-        if candidate.text == class
+      -- The key is `<view name>-<v.name>`, e.g. "action.commandView-Page", and the
+      -- mui widget carries no `.text`, so the readable name is the part after the
+      -- last dash. `self.name` varies by install ("action" vs "action.commandView"),
+      -- which is why the prefix is not assumed.
+      for key, candidate in pairs(tableObj.commandMap) do
+        local suffix = tostring(key):match("%-(.+)$")
+        if suffix == class
+          or candidate.text == class
           or (candidate.muiOptions and candidate.muiOptions.name == class) then
           row = candidate
           break
@@ -83,7 +140,13 @@ local PICK_ROW = {
       end
     end
     if row == nil then
-      return nil, "command class not found in commandView: " .. tostring(class)
+      local n, sample = 0, {}
+      for name in pairs(tableObj.commandMap or {}) do
+        n = n + 1
+        if n <= 4 then sample[#sample + 1] = tostring(name) end
+      end
+      return nil, string.format("command class not found in commandView: %s (view %s, %d keys: %s)",
+        tostring(class), tostring(tableObj.name), n, table.concat(sample, ", "))
     end
     return row, nil
   end,
@@ -621,13 +684,51 @@ local function performDispatch(payload, harness, warnings, ctx)
     ctx.keepModifiers = false
   end
 
+  -- A human-equivalent click on the panel's **Edit** button, asked for by the
+  -- caller (`payload.edit = true`) instead of simulated by tapping the widget.
+  -- The button's handler is one line — it dispatches `editor.action.selectAction`
+  -- with `lastTarget.action` (actionTableListener.lua:66-76) — and tapping the
+  -- widget itself runs mui layout that is not always built (it failed in
+  -- materialui/mui-button.lua:572 when driven this way). Dispatching the event the
+  -- button dispatches is the same call without the widget state.
+  --
+  -- `payload.action` names the action to open; it is required, because `lastTarget`
+  -- is only set by a row click and a caller that never clicked has none.
+  if isEditor and payload.edit == true then
+    if payload.action == nil or payload.action == "" then
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = "edit needs the action to open (payload.action)", warnings = warnings,
+      }
+    end
+    local app = harness and harness.UI and harness.UI.scene and harness.UI.scene.app
+    if app == nil or type(app.dispatchEvent) ~= "function" then
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = "no app to dispatch the Edit event through", warnings = warnings,
+      }
+    end
+    local ok, err = pcall(function()
+      app:dispatchEvent {
+        name = "editor.action.selectAction",
+        action = payload.action,
+        UI = harness.UI,
+      }
+    end)
+    return {
+      success = ok, channel = channel, table = key, layer = payload.layer,
+      action = payload.action, route = "editor:action.open",
+      error = (not ok) and tostring(err) or nil, warnings = warnings,
+    }
+  end
+
   local tableObj, row
   local obj
   if isEditor then
     tableObj = EDITOR_TABLES[key](harness)
     local rowErr
     if PICK_ROW[key] then
-      row, rowErr = PICK_ROW[key](tableObj, payload)
+      row, rowErr = PICK_ROW[key](tableObj, payload, {UI = harness and harness.UI})
     else
       row, rowErr = findRow(tableObj, key, payload.layer, payload.class)
     end
