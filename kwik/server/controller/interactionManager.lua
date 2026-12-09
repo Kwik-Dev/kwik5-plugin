@@ -70,6 +70,7 @@ local EDITOR_TABLES = {
   -- itself drives (`kwik/editor/index.lua:177`).
   commandbox  = function(harness) return liveView(harness, "commandbox") end,
   commandView = function(harness) return liveView(harness, "commandView") end,
+  actionCommandTable = function(harness) return liveView(harness, "actionCommandTable") end,
   actionTable = function(harness) return liveView(harness, "actionTable") end,
 }
 
@@ -719,6 +720,92 @@ local function performDispatch(payload, harness, warnings, ctx)
       success = ok, channel = channel, table = key, layer = payload.layer,
       action = payload.action, route = "editor:action.open",
       error = (not ok) and tostring(err) or nil, warnings = warnings,
+    }
+  end
+
+  -- D13/#45: an actionCommand row is not a row you can match by name — it is the
+  -- Nth entry of the action's stored command list. Selecting it is the one thing
+  -- that publishes actionCommandPropsStore from the STORED model
+  -- (actionCommandTableListener.lua:44-48 dispatches selectActionCommand with
+  -- index + commandClass), which is what a human click on the row does. Driving it
+  -- here keeps that same two-step shape: decode the action the way selectAction
+  -- does, then dispatch the same event the row dispatches.
+  if isEditor and key == "actionCommandTable" then
+    local action = payload.action
+    local index = tonumber(payload.index)
+    local ui = harness and harness.UI
+    if action == nil or action == "" or index == nil then
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = "actionCommandTable needs the action and a 1-based index (payload.action, payload.index)",
+        warnings = warnings,
+      }
+    end
+    local App = require(kwikGlobal.ROOT .. "controller.Application").get()
+    local book, page = App.name, ui and ui.page
+    if book == nil or page == nil then
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = "no book or page to read the action from",
+        warnings = warnings,
+      }
+    end
+    local okReq, model = pcall(require, "App." .. book .. ".commands." .. page .. "." .. action)
+    if not okReq or type(model) ~= "table" or type(model.model) ~= "string" then
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = "action not found: " .. tostring(book) .. "/" .. tostring(page) .. "/" .. tostring(action),
+        warnings = warnings,
+      }
+    end
+    local decoded = require("json").decode(model.model)
+    local actions = decoded and decoded.actions or {}
+    local entry = actions[index]
+    if entry == nil then
+      return {
+        success = false, channel = channel, table = key, layer = payload.layer,
+        error = string.format("%s has %d actionCommand(s); index %d is a miss",
+          tostring(action), #actions, index),
+        warnings = warnings,
+      }
+    end
+    local dispatched = pcall(function()
+      ui.scene.app:dispatchEvent {
+        name = "editor.action.selectAction",
+        action = action,
+        UI = ui,
+      }
+      -- The row's own listener does two things before it dispatches: it marks the
+      -- row selected (`layerTableCommands.singleSelection`) and only then sends
+      -- selectActionCommand. Dispatching alone published the props table but left
+      -- the row unhighlighted, i.e. a panel that did not agree with its list.
+      local tableObj = liveView(harness, "actionCommandTable")
+      local row = tableObj and tableObj.objs and tableObj.objs[index]
+      if row == nil then
+        -- Reported, not swallowed: a silent pcall here made "row not on screen"
+        -- indistinguishable from "row highlighted".
+        warnings[#warnings + 1] = "actionCommandTable row " .. tostring(index) ..
+          " is not laid out yet; the props table was published but the row is not highlighted"
+      else
+        local selected = pcall(function()
+          require(kwikGlobal.ROOT .. "editor.parts.layerTableCommands")
+            .singleSelection(tableObj, row)
+        end)
+        if not selected then
+          warnings[#warnings + 1] = "row selection failed for index " .. tostring(index)
+        end
+      end
+      ui.scene.app:dispatchEvent {
+        name = "editor.action.selectActionCommand",
+        UI = ui,
+        index = index,
+        commandClass = (row and row.action) or entry,
+      }
+    end)
+    return {
+      success = dispatched, channel = channel, table = key, layer = payload.layer,
+      action = action, index = index, command = entry.command,
+      route = "editor:actionCommand", warnings = warnings,
     }
   end
 
