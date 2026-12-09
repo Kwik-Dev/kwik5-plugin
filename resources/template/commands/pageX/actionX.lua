@@ -111,8 +111,8 @@ function ActionCommand:new()
         {{#color}}
          -- canvasAction.lua:15 `M:brushColor(canvas, r, g, b, a)` takes four numbers,
          -- so the colour is a table in the model and is unpacked here. The patch
-         -- this replaces dropped the call entirely because the old template passed
-         -- `unpack(AC.color({{color}}))` - a helper that does not exist.
+         -- this replaces dropped the call entirely: the line it removed went
+         -- through a colour helper that does not exist anywhere in the tree.
          AC.Canvas:brushColor(obj, unpack({{color}}))
         {{/color}}
         {{#size}}
