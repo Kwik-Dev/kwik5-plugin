@@ -156,6 +156,28 @@ end
 --
 -- [{"command":"animation.play","params":{"target":""}}]
 --
+-- Every parameter in pageX/actionX.lua is interpolated as a bare argument
+-- (`{{autoPlay}}` -> `AC.Audio:record(..., , ...)`), and mustache renders a
+-- boolean as the text "true" or - for false, which it treats as falsy - as
+-- nothing at all. A catalogue default of `false` therefore came out as an empty
+-- argument and the file was not Lua. The catalogue keeps real booleans (the props
+-- panel draws a boolean row as a toggle, actionCommandPropsTable.lua:198), so the
+-- conversion belongs here, at the render boundary. Only command params: `_end`
+-- and `_else` below are section flags, and a section needs its value to stay
+-- truthy.
+local function asMustacheArg(params)
+  if type(params) ~= "table" then return params end
+  local out = {}
+  for k, v in pairs(params) do
+    if type(v) == "boolean" then
+      out[k] = tostring(v)
+    else
+      out[k] = v
+    end
+  end
+  return out
+end
+--
 function M:render(book, page, command, actions)
   local dst = "App/"..book.."/commands/"..page .."/"..command..".lua"
   --local dst = layer.."_"..class ..".lua"
@@ -176,7 +198,7 @@ function M:render(book, page, command, actions)
     if name == "_end" or name == "_else" then
       entry[out[1]][name] = true
     else
-      entry[out[1]][name]  = actions[i].params
+      entry[out[1]][name]  = asMustacheArg(actions[i].params)
     end
     model[i] = entry
   end
