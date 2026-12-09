@@ -108,11 +108,20 @@ M.commands = {
     muteUnmute = {},
     play = {
       _target = "",
-      channel = "",
-      delay = "",
-      loops = "",
-      fadein = "",
-      volume = "",
+      -- These five are bare placeholders in pageX/actionX.lua (:62), so an empty
+      -- string is not a default at all: it renders
+      -- `AC.Audio:play(UI, obj, , , , , "")`, which is not Lua. Values follow
+      -- audioAction.lua:53-59 (`_channel or props.channel`).
+      --   channel 0  - default Corona channel
+      --   delay   0  - ms, `timer.performWithDelay(delay, ...)`, so 0 = now
+      --   loops   0  - `audio.play{loops=}`, 0 = play once (-1 = forever)
+      --   fadein  0  - ms, 0 = no fade-in
+      --   volume  1  - 0..1, 1 = full volume
+      channel = 0,
+      delay = 0,
+      loops = 0,
+      fadein = 0,
+      volume = 1,
       listener = ""
       -- timerName = "", -- timer id
     },
@@ -130,19 +139,22 @@ M.commands = {
     },
     setVolume = {
       _target = "",
-      volume = "",
+      -- audio.setVolume(volume, channel): 1 is full volume
+      volume = 1,
     },
     setMasterVolume = {
-      volume = "",
+      volume = 1,
     },
     fade = {
       _target = "",
-      duration = "",
-      volume = ""
+      -- audio.fade{time=duration, volume=volume}: duration is ms, volume is the
+      -- level to fade *to*, so 0 fades this channel out over a second
+      duration = 1000,
+      volume = 0
     },
     fadeOut = {
       _target = "",
-      duration = "",
+      duration = 1000,
     },
   },
 
@@ -161,26 +173,32 @@ M.commands = {
   },
 
   condition = {
+    -- actionX.lua:135 renders `if {{A1_}} {{A2_Operand}} {{A3_}} {{AB_Condition}}
+    -- {{B1_}} {{B2_Operand}} {{B3_}} then`: the operands are source text, not
+    -- arguments, so "" produced `if  ==  then`. 0 == 0 parses, and the B group is a
+    -- second complete comparison joined by `and`, so the whole line reads
+    -- `if 0 == 0 and 0 == 0 then`.
     __if = {
-      A1_ = "",
+      A1_ = 0,
       A2_Operand = "==",
-      A3_ = "",
-      AB_Condition = "",
-      B1_ = "",
-      B2_Operand = "",
-      B3_ = ""
+      A3_ = 0,
+      AB_Condition = "and",
+      B1_ = 0,
+      B2_Operand = "==",
+      B3_ = 0
     },
     _elseif = {
-      A1_ = "",
+      A1_ = 0,
       A2_Operand = "==",
-      A3_ = "",
-      AB_Condition = "",
-      B1_ = "",
-      B2_Operand = "",
-      B3_ = ""
+      A3_ = 0,
+      AB_Condition = "and",
+      B1_ = 0,
+      B2_Operand = "==",
+      B3_ = 0
     },
-    __if_ = {expression=""},
-    _elseif_={expression=""},
+    -- `if {{expression}} then` - "false" parses and keeps the branch shut
+    __if_ = {expression="false"},
+    _elseif_={expression="false"},
     _else = {},
     _end = {}
   },
@@ -192,7 +210,10 @@ M.commands = {
   },
 
   externalcode = {
-    code = {line = ""}
+    -- inserted verbatim as a whole line (actionX.lua:179), so an empty value is an
+    -- empty line - valid, but a row with nothing in it. A comment is valid whatever
+    -- the surrounding block is, and reads as the placeholder it is.
+    code = {line = "-- code"}
   },
 
   filter = {
@@ -205,13 +226,18 @@ M.commands = {
   image = {
     edit = {
       _target = "",
-       x = "",
-       y = "",
-       width = "",
-       height = "",
-       xScale = "",
-       yScale = "",
-       rotation = ""
+      -- Bare placeholders in `AC.Image:edit(obj, x, y, width, height, xScale,
+      -- yScale, rotation)` (actionX.lua:213). imageAction.lua applies each one only
+      -- `if x then`, and 0 is truthy in Lua, so these are real values, not
+      -- "leave it alone": 0 for a size collapses the object, 1 for a scale is the
+      -- value that changes nothing.
+       x = 0,
+       y = 0,
+       width = 0,
+       height = 0,
+       xScale = 1,
+       yScale = 1,
+       rotation = 0
     }
   },
 
@@ -237,11 +263,15 @@ M.commands = {
   },
 
   loop = {
-    _while = {condition=""},
-    _for_next = {i_exp="", v_exp="", t_exp=""},
-    _for_pairs = {k_exp="", v_exp="", t_exp=""},
+    -- The loop commands insert source text, not arguments: a bare `{{condition}}`
+    -- or `{{i_exp}}` is code. The defaults below are the ones that parse and do the
+    -- least: the loop bodies never run (`while false`, `for ... in next, {}`) or
+    -- never spin (`until( true )`).
+    _while = {condition="false"},
+    _for_next = {i_exp="k", v_exp="v", t_exp="{}"},
+    _for_pairs = {k_exp="k", v_exp="v", t_exp="{}"},
     _repeat = {},
-    _until = {condition=""}
+    _until = {condition="true"}
   },
 
   multiplier = {
@@ -255,17 +285,23 @@ M.commands = {
       -- and pageAction.lua:6 `M:autoPlay(effect, delay, duration)` turns `duration`
       -- into the runtime's own `options.time`. The old `time` here was read by
       -- neither, so it is gone rather than left to look editable.
+      --   delay    5    - SECONDS (Application.lua:393 does `delay*1000`)
+      --   duration 1000 - MILLISECONDS (the transition's `time`), not 10
+      -- `effect` stays "" on purpose: pageAction.lua:7 treats that as "no effect",
+      -- and the template quotes it (`"{{effect}}"`) so "" reaches it as a string.
       effect = "",
-      delay = 0,
-      duration = 10,
+      delay = 5,
+      duration = 1000,
     },
     showHideNavigation = {},
     reload = {canvas = true},
     gotoPage = {
       pageName = "",
       effect = "",
+      -- seconds to wait before the transition, and its time in ms (0 was a
+      -- zero-length transition)
       delay = 0,
-      duration = 0,
+      duration = 1000,
     }
   },
 
@@ -276,7 +312,11 @@ M.commands = {
 
   physics = {
     applyForce = {_target = "", xForce = 0, yForce = 0},
-    setBodyType = {_target = "", type = ""},
+    -- pageX/actionX.lua:324 was `AC.Physics:setBodyType(obj, {{type}})` - unquoted, so
+    -- the only value that could work was a number, and physicsAction.lua:8 assigns it
+    -- to `obj.bodyType`, which is a string ("static" / "dynamic" / "kinematic").
+    -- The template quotes it now, so the default is a plain string.
+    setBodyType = {_target = "", type = "dynamic"},
     gravity = {_target = "", xg =0, yg = 0 }
   },
 
@@ -311,8 +351,11 @@ M.commands = {
   timer = {
     create = {
       name = "",
-      delay = "",
-      loop = 0,
+      -- timerAction.lua:6 `timer.performWithDelay(delay*1000, fn, loop)`: delay is
+      -- SECONDS, and `loop` is the iteration count - 0 or omitted means repeat
+      -- forever, so 1 is the one-shot default.
+      delay = 1,
+      loop = 1,
       autoPlay = true,
       onComplete = "",
     },
@@ -329,7 +372,11 @@ M.commands = {
 
   variable = {
     restartTrackVars = {},
-    editVar = {_target="", value="", valueType=""} -- string is "{{value}}" otherwise {{value}} is rendered
+    -- actionX.lua:407-413 picks the branch by valueType: "function" inserts the
+    -- value as code, "string" quotes it, anything else runs `tonumber({{value}})`
+    -- - which an empty value makes `tonumber()`, a syntax error. A number and the
+    -- explicit "number" type keep the third branch valid.
+    editVar = {_target="", value=0, valueType="number"}
   },
 
   video = {

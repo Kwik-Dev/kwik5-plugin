@@ -280,7 +280,9 @@ function ActionCommand:new()
 
     {{#page}}
       {{#autoPlay}}
-      AC.Page:autoPlay({{effect}}, {{delay}}, {{duration}})
+      -- `effect` is a transition name, so it is quoted here: unquoted, the only
+      -- value that rendered was a number, and pageAction.lua:7 compares it to "".
+      AC.Page:autoPlay("{{effect}}", {{delay}}, {{duration}})
       {{/autoPlay}}
       {{#showHideNavigation}}
       AC.Page:showHideNavigation({{target}});
@@ -321,7 +323,7 @@ function ActionCommand:new()
       {{#setBodyType}}
       -- Physics: bodyType
       obj = UI.sceneGroup["{{target}}"]
-      AC.Physics:setBodyType(obj, {{type}})
+      AC.Physics:setBodyType(obj, "{{type}}")
       {{/setBodyType}}
 
       {{#gravity}}
