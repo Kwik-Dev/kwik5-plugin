@@ -2,6 +2,7 @@ local name = ...
 local parent,root, M = newModule(name)
 
 local buttons  = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 local selectLayerFilter = require(kwikGlobal.ROOT.."editor.parts.selectLayerFilter")
 local json = require("json")
 
@@ -189,7 +190,7 @@ end
 -- local posX = display.contentCenterX*0.75
 local menuSet = table:mySet{"selectBook", "selectPage", "selectLayer", "selectAudio", "selectGroup", "selectTimer", "selectVariable", "selectAction"}
 function M.mouseHandler(event)
-  if event.isSecondaryButtonDown then
+  if editorUtil.isContextMenuClick(event) then
     -- print(event.target.command)
     if menuSet[event.target.command] then
        buttons:showContextMenu(event.x+20, event.y-10,

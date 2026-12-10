@@ -20,10 +20,8 @@ local command = function (params)
   local actions = {}
   if params.class == "action" then
     for i, v in next, updatedModel.commands do
-      print(i, v)
       local isDelete = false
       for ii, vv in next, selections do
-        print(ii, vv)
         if vv == v then
           isDelete = true
           local path =  "App/"..book.."/commands/"..page.."/"..v..".lua"

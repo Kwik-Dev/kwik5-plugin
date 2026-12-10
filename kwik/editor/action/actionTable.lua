@@ -5,6 +5,7 @@ local buttonContext            = require(parent.."buttonContext")
 --    local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local util                     = require(kwikGlobal.ROOT.."lib.util")
 local keyEventManager          = require(kwikGlobal.ROOT .. "editor.keyEventManager")
+local editorUtil               = require(kwikGlobal.ROOT.."editor.util")
 --
 -- local actionbox = require(root.."parts.actionbox")
 -- local buttons = require(parent.."buttons")
@@ -42,13 +43,12 @@ function M:init(UI)
 end
 --
 
+-- Right-click / two-finger tap / Cmd-click / Shift-click are all recognised by
+-- editor.util.isContextMenuClick, which documents why a bare
+-- `event.isSecondaryButtonDown` test never fires on a trackpad tap (macOS 26).
 function M.mouseHandler(event)
-  -- print(event.isSecondaryButtonDown,event.target.isSelected )
-  if event.isSecondaryButtonDown and event.target.isSelected then
-    buttonContext:showContextMenu(event.x + 20, event.y,  event.target, "action")
-    --self.target = event.target
-  else
-    -- print("@@@@not selected")
+  if editorUtil.isContextMenuClick(event) and event.target and event.target.action then
+    buttonContext:showContextMenu(event.x + 20, event.y, event.target, "action")
   end
   return true
 end

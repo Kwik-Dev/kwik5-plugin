@@ -13,7 +13,7 @@ local isLastSelection = "class"
 local isMultiSelection = false
 
 function M.mouseHandler(event)
-  if event.isSecondaryButtonDown and event.target.isSelected then
+  if util.isContextMenuClick(event) and event.target.isSelected then
     -- {class=event.target.text, selections={event.target},
     -- contextMenu = {"create", "rename", "delete"}, orientation = "horizontal"})
     -- buttons:showContextMenu(posX, posY)
