@@ -10,6 +10,7 @@ local M = setmetatable({name="groupTable"}, {__index=require(root.."parts.layerT
 
 local actionCommandPropsTable = require(kwikGlobal.ROOT.."editor.action.actionCommandPropsTable")
 local buttons                 = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 local classProps              = require(kwikGlobal.ROOT.."editor.parts.classProps")
 local classPropsPhysics         = require(kwikGlobal.ROOT.."editor.physics.classProps")
 
@@ -172,7 +173,7 @@ local isMultiSelection = false
 local buttons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 -- See group = true makes rename for handleing group
 function M.mouseHandler(event)
-  if event.isSecondaryButtonDown and event.target.isSelected then
+  if editorUtil.isContextMenuClick(event) and event.target.isSelected then
     -- printKeys(event.target)
     buttons:showContextMenu(posX, event.y, {layer = event.target.layer, group = true, class = event.target.class, isMultiSelection = isMultiSelection})
   else

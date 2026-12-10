@@ -108,18 +108,11 @@ local function executeScript(filename, model)
   local function runNow()
     local cmd, cmdFile = saveScript(filename, model)
     if isWindows then
-      -- print(cmd)
-      -- print(cmdFile)
       local command = 'call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
-      -- local command = 'start /min "" cmd /c /k call "'.. system.pathForFile(cmd, system.TemporaryDirectory) .. '"'
-      -- print(command)
       os.execute(command)
-      -- os.execute("copy " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDdirectory)..'"' )
-      -- os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) .. '" && ./' .. cmd)
     else
-      -- print("cd " .. system.pathForFile("", system.TemporaryDirectory) .. "; source " .. cmd)
-      -- os.execute("cp " .. cmdFile .. ' "' .. system.pathForFile("", system.TemporaryDirectory)..'"')
-      os.execute('cd "' .. system.pathForFile("", system.TemporaryDirectory) ..'"'.. "; source " .. cmd)
+      local command = 'cd "' .. system.pathForFile("", system.TemporaryDirectory) ..'"'.. "; source " .. cmd
+      os.execute(command)
     end
     return cmd
   end
@@ -1268,25 +1261,84 @@ function M.getScript()
 end
 
 ----
+-- Opening an editor from the Simulator.
+--
+-- `os.execute("code " .. path)` only works when the Simulator happens to inherit a
+-- shell PATH. Launched from Finder it gets launchd's default
+-- (/usr/bin:/bin:/usr/sbin:/sbin), where /usr/local/bin/code is not visible, so the
+-- shell answers "code: command not found" even though it works in Terminal.
+-- Resolve the CLI by absolute path instead, and fall back to launching the app
+-- through LaunchServices, which needs no PATH at all.
+local function shellQuote(value)
+  return '"' .. tostring(value):gsub('"', '\\"') .. '"'
+end
+
+local function isFile(path)
+  return path ~= nil and lfs.attributes(path, "mode") == "file"
+end
+
+local function codeCLIPath()
+  if M._codeCLI ~= nil then
+    return M._codeCLI or nil
+  end
+  local home = os.getenv("HOME") or ""
+  local candidates = {
+    "/usr/local/bin/code",
+    "/opt/homebrew/bin/code",
+    "/opt/local/bin/code",
+    home .. "/.local/bin/code",
+    "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
+    home .. "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
+    "/Applications/Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code",
+    "/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
+    home .. "/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
+  }
+  for i = 1, #candidates do
+    if isFile(candidates[i]) then
+      M._codeCLI = candidates[i]
+      return candidates[i]
+    end
+  end
+  M._codeCLI = false
+  print("WARNING: the editor CLI was not found in a known path; falling back to `open -a`")
+  return nil
+end
+
+-- Opens `path` in VS Code (or Cursor, if that is what is installed).
+function M.openInCode(path)
+  if path == nil then
+    return
+  end
+  local cli = codeCLIPath()
+  local cmd
+  if cli then
+    cmd = shellQuote(cli) .. " " .. shellQuote(path)
+  else
+    cmd = '/usr/bin/open -a "Visual Studio Code" ' .. shellQuote(path)
+  end
+  local ret = os.execute(cmd)
+  if ret ~= 0 and ret ~= true then
+    system.openURL("vscode://file" .. path)
+  end
+  return ret
+end
+--
 function M.openEditorByPath(_path)
   local path =
     system.pathForFile(_path, system.ResourceDirectory)
-  local cmd = "code " .. path
-  os.execute(cmd)
+  M.openInCode(path)
 end
 
 function M.openEditorForCommand(book, page, name)
   local path =
     system.pathForFile("App/" .. book .. "/commands/" .. page .. "/" .. name .. ".lua", system.ResourceDirectory)
-  local cmd = "code " .. path
-  os.execute(cmd)
+  M.openInCode(path)
 end
 
 function M.openEditorForAudio(book, page, name, subclass)
   local path =
     system.pathForFile("App/" .. book .. "/components/" .. page .. "/audios/"..subclass.."/" .. name .. ".lua", system.ResourceDirectory)
-  local cmd = "code " .. path
-  os.execute(cmd)
+  M.openInCode(path)
 end
 
 -- type == audios, groups, page, timers, variables
@@ -1296,8 +1348,7 @@ function M.openEditor(book, page, type, name)
     "App/" .. book .. "/components/" .. page .. "/" .. type .. "/" .. name .. ".lua",
     system.ResourceDirectory
   )
-  local cmd = "code " .. path
-  os.execute(cmd)
+  M.openInCode(path)
 end
 
 function M.openEditorForLayer(book, page, layer, class, type)
@@ -1332,8 +1383,7 @@ function M.openEditorForLayer(book, page, layer, class, type)
   --     print( "WARNING: Facebook app is not installed!" )
   -- end
   --
-  local cmd = "code " .. path
-  os.execute(cmd)
+  M.openInCode(path)
 end
 
 function M.openFinder(book, folder)

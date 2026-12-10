@@ -2,6 +2,7 @@ local name = ...
 local parent,  root = newModule(name)
 local nanostores = require("nanostores.index")
 local buttons    = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 
 local Props = {
   name = "bookTable",
@@ -28,7 +29,7 @@ function M:init(UI)
 end
 
 local function mouseHandler(event)
-  if event.isSecondaryButtonDown then
+  if editorUtil.isContextMenuClick(event) then
     print(event.target.book)
     buttons:showContextMenu(200, 10,
       {

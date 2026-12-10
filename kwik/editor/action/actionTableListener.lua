@@ -15,10 +15,24 @@ local libUtil    = require(kwikGlobal.ROOT.."lib.util")
 
 function M:onKeyEvent(event)
   libUtil.onKeyEvent(self, event)
+  -- Keyboard path to the same delete controller: right-click is not dependable on
+  -- every macOS/Solar2D combination, and a selected row can always be deleted.
+  if event.phase == "down" and (event.keyName == "delete" or event.keyName == "backspace") then
+    local target = self.lastTarget
+    if target and target.action then
+      self.UI.scene.app:dispatchEvent {
+        name = "editor.action.delete",
+        action = target.action,
+        class = "action",
+        UI = self.UI
+      }
+      return true
+    end
+  end
 end
 
 function M:mouseHandler(event)
-  if event.isSecondaryButtonDown and event.target.isSelected then
+  if editorUtil.isContextMenuClick(event) and event.target.isSelected then
     -- print("@@@@selected")
     local posX, posY = editorUtil.getActionContextMenuPosition(event.target, event)
     buttons:showContextMenu(posX, posY,  {class="action", selections=self.selections})

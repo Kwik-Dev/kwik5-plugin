@@ -8,11 +8,12 @@ local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableComm
 local contextButtons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local handlerMap  = require(kwikGlobal.ROOT.."editor.asset.model")
 local json = require("json")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 
 local posX = display.contentCenterX*0.75
 
 function M.mouseHandler(event)
-  if event.isSecondaryButtonDown and event.target.isSelected then
+  if editorUtil.isContextMenuClick(event) and event.target.isSelected then
     -- print("@@@@selected")
     contextButtons.openEditorObj.text = "open folder"
     contextButtons:showContextMenu(posX, event.y,  {class="asset", folder=M.class.."s", selections=M.selections})

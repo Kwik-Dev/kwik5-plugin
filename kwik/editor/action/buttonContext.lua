@@ -18,8 +18,12 @@ M.handler = {}
 function M:init(UI)
   self.UI = UI
   self:_init(UI, function(eventName, target, class) -- this is listner to parts.buttonContext
-    -- print(eventName, target.text, class, target.action)
     self:hide()
+    if self.handler[eventName] == nil then
+      print("ERROR: buttonContext(action) has no handler for", tostring(eventName),
+        "(model:", table.concat(model, ","), ")")
+      return
+    end
     self.handler[eventName](self.UI, target, UI.editor.selections, class)
 
   end)
@@ -110,9 +114,16 @@ end
 
 function M.handler.Invscode(UI, target, selections, class)
   if class == "action" then
-    -- print("", self.target.action)
+    local usable = {}
+    for i = 1, #(selections or {}) do
+      if selections[i] and selections[i].action then
+        usable[#usable + 1] = selections[i]
+      end
+    end
     local options = {selections = selections, type="action"}
-    if selections == nil or #selections ==0 then
+    if selections == nil or #selections ==0 or #usable == 0 then
+      -- A stale/foreign selection list (e.g. layer rows) would produce
+      -- "App/<book>/commands/<page>/nil.lua"; fall back to the clicked row.
       options.selections = {target}
     end
     --

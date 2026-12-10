@@ -78,7 +78,7 @@ function ActionCommand:new()
       {{/stop}}
       {{#resume}}
       obj = UI.audios["{{target}}"]
-      AC.Audio:rewind(obj)
+      AC.Audio:resume(obj)
       {{/resume}}
       {{#setVolume}}
       obj = UI.audios["{{target}}"]
@@ -99,9 +99,9 @@ function ActionCommand:new()
     {{/audio}}
 
     {{#button}}
-      obj = UI.sceneGroup["{{target}}"]
       {{#onOff}}
-       AC.Button:onOff(obj, {{enable}}, {{toggle}} ) -- enable, toggle
+       obj = UI.sceneGroup["{{target}}"]
+       AC.Button:enableDisableButton(obj, {{enable}}, {{toggle}} ) -- enable, toggle
       {{/onOff}}
     {{/button}}
 
@@ -109,10 +109,14 @@ function ActionCommand:new()
         {{#brush}}
         obj = UI.sceneGroup[UI.canvas]
         {{#color}}
-         AC.Canvas:brushColor(obj, unpack(AC.color( {{color}} )) )
+         -- canvasAction.lua:15 `M:brushColor(canvas, r, g, b, a)` takes four numbers,
+         -- so the colour is a table in the model and is unpacked here. The patch
+         -- this replaces dropped the call entirely: the line it removed went
+         -- through a colour helper that does not exist anywhere in the tree.
+         AC.Canvas:brushColor(obj, unpack({{color}}))
         {{/color}}
         {{#size}}
-        AC.Canvas:brushSize(obj, {{size}}  )
+        AC.Canvas:brushSize(obj, {{size}})
         {{/size}}
         {{/brush}}
         {{#redo}}
@@ -155,7 +159,7 @@ function ActionCommand:new()
     {{#countdown}}
       {{#reset}}
       -- Countdown: play
-      AC.Countdown:reset("{{target}}")
+      AC.Countdown:reset(UI, "{{target}}")
       {{/reset}}
       {{#play}}
       -- Countdown: play
@@ -165,7 +169,7 @@ function ActionCommand:new()
       {{#stop}}
       -- Countdown: play
       obj = UI.timers["{{target}}__counter"]
-      AC.Countdown:pause(obj)
+      AC.Countdown:stop(obj)
       {{/stop}}
     {{/countdown}}
 
@@ -198,7 +202,7 @@ function ActionCommand:new()
       {{#cancel}}
       -- Filter: cancel
       obj = UI.sceneGroup["{{target}}"]
-      AC.Filter:cancle(obj)
+      AC.Filter:cancel(obj)
       {{/cancel}}
     {{/filter}}
 
@@ -213,7 +217,7 @@ function ActionCommand:new()
     {{#language}}
       {{#set}}
       -- Language: name
-      AC.Language:set(UI, "{{lang}}", {{reload}})
+      AC.Language:setLanguage(UI, "{{lang}}", {{reload}})
       {{/set}}
 
     {{/language}}
@@ -236,11 +240,11 @@ function ActionCommand:new()
       {{/_while}}
 
       {{#_for_next}}
-      for {{i_exp}}, {{v_exp}}, in next, {{t_exp}} do
+      for {{i_exp}}, {{v_exp}} in next, {{t_exp}} do
       {{/_for_next}}
 
       {{#_for_pairs}}
-      for {{k_exp}}, {{v_exp}}, in pairs( {{t_exp}} ) do
+      for {{k_exp}}, {{v_exp}} in pairs( {{t_exp}} ) do
       {{/_for_pairs}}
 
       {{#_end}}
@@ -251,7 +255,7 @@ function ActionCommand:new()
         repeat
       {{/_repeat}}
 
-      {{#_untl}}
+      {{#_until}}
         until( {{condition}} )
       {{/_until}}
     {{/loop}}
@@ -267,9 +271,9 @@ function ActionCommand:new()
 
       {{#stop}}
       -- Multiplier: stop
-      obj = UI.timers["{{target}}__multiplier0""]
+      obj = UI.timers["{{target}}__multiplier0"]
       AC.Multiplier:stop(obj)
-      obj = UI.timers["{{target}}__multiplier1""]
+      obj = UI.timers["{{target}}__multiplier1"]
       AC.Multiplier:stop(obj)
       {{/stop}}
     {{/multiplier}}
@@ -289,6 +293,7 @@ function ActionCommand:new()
       {{/gotoPage}}
       {{#reload}}
       -- Page: reload
+      AC.Page:reloadPage({{canvas}})
       {{/reload}}
     {{/page}}
 
@@ -296,13 +301,13 @@ function ActionCommand:new()
       {{#play}}
       -- Particles: play
       obj = UI.sceneGroup["{{target}}"]
-      AC.Partciles:play(obj)
+      AC.Particle:playParticle(obj)
       {{/play}}
 
       {{#stop}}
       -- Particles: stop
       obj = UI.sceneGroup["{{target}}"]
-      AC.Partciles:stop(obj)
+      AC.Particle:stopParticle(obj)
       {{/stop}}
     {{/particles}}
 
@@ -313,14 +318,16 @@ function ActionCommand:new()
       AC.Physics:applyForce(obj, {{xForce}}, {{yForce}})
       {{/applyForce}}
 
-      {{#bodyType}}
+      {{#setBodyType}}
       -- Physics: bodyType
       obj = UI.sceneGroup["{{target}}"]
       AC.Physics:setBodyType(obj, {{type}})
-      {{/bodyType}}
+      {{/setBodyType}}
 
       {{#gravity}}
       -- Physics: gravity
+      obj = UI.sceneGroup["{{target}}"]
+      AC.Physics:gravity({{xg}}, {{yg}})
       {{/gravity}}
     {{/physics}}
 
@@ -393,9 +400,9 @@ function ActionCommand:new()
     {{/timer}}
 
     {{#variable}}
-      {{#restartTrackVar}}
+      {{#restartTrackVars}}
       AC.Var:restartTrackVars()
-      {{/restartTrackVar}}
+      {{/restartTrackVars}}
       {{#editVar}}
         if "{{valueType}}" == "function" then
           AC.Var:editVar(UI, "{{target}}", function(value) return {{value}} end)
@@ -423,7 +430,7 @@ function ActionCommand:new()
       {{#resume}}
       -- Video: resume
       obj = UI.videos["{{target}}"]
-      AC.Video:resume(obj)
+      AC.Video:play(obj) -- the class has no resume; play() resumes
       {{/resume}}
 
       {{#rewind}}
@@ -440,14 +447,14 @@ function ActionCommand:new()
 
       {{#muteUnmute}}
       -- Video: muteUnmute
-      AC.Video:muteUnMute(UI)
+      AC.Video:muteUnmute(UI)
       {{/muteUnmute}}
     {{/video}}
 
     {{#web}}
       {{#goto}}
       -- Web: goto
-      system.openURL({{url}})
+      system.openURL("{{url}}")
       {{/goto}}
     {{/web}}
   {{/actions}}
