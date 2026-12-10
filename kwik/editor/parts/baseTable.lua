@@ -6,6 +6,7 @@ local muiIcon    = require(kwikGlobal.ROOT.."components.mui.icon").new()
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local contextButtons = require(kwikGlobal.ROOT.."editor.parts.buttons")
 local util = require(kwikGlobal.ROOT.."lib.util")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 local keyEventManager = require("editor.keyEventManager")
 
 local classProps = require(kwikGlobal.ROOT.."editor.parts.classProps")
@@ -30,7 +31,7 @@ local option, newText = util.newTextFactory{
 local posX = display.contentCenterX*0.75
 
 function M.mouseHandler(event, class, selections)
-  if event.isSecondaryButtonDown then -- event.target.isSelected
+  if editorUtil.isContextMenuClick(event) then -- event.target.isSelected
     contextButtons:showContextMenu(event.x + 100, event.y,  {target = event.target, class=class, selections=selections})
   else
     -- print("@@@@not selected")

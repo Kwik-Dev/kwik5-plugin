@@ -5,6 +5,7 @@ local dragItemScrollView         = require("dragitemscrollview")
 local actionCommandTableListener = require(parent.."actionCommandTableListener")
 local buttonContext              = require(parent.."buttonCommandContext")
 local util                       = require(kwikGlobal.ROOT.."lib.util")
+local editorUtil                 = require(kwikGlobal.ROOT.."editor.util")
 local widget                     = require("widget")
 local keyEventManager            = require(kwikGlobal.ROOT .. "editor.keyEventManager")
 
@@ -122,7 +123,7 @@ end
 
 function M.mouseHandler(event)
   -- print(event.isSecondaryButtonDown,event.target.isSelected )
-  if event.isSecondaryButtonDown and event.target.isSelected then
+  if editorUtil.isContextMenuClick(event) and event.target.isSelected then
     -- print("@@@@selected")
     buttonContext:showContextMenu(event.x + 20, event.y,  event.target, "actionCommand")
     --self.target = event.target

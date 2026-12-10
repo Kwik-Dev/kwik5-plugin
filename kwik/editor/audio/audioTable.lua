@@ -19,6 +19,7 @@ local classProps              = require(kwikGlobal.ROOT.."editor.parts.classProp
 
 local layerTableCommands = require(kwikGlobal.ROOT.."editor.parts.layerTableCommands")
 local contextButtons = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 
 local posX = display.contentCenterX*0.75
 
@@ -28,7 +29,7 @@ function M:setPosition()
 end
 
 function M.mouseHandler(event)
-  if event.isSecondaryButtonDown and event.target.isSelected then
+  if editorUtil.isContextMenuClick(event) and event.target.isSelected then
     print("@@@@", event.target.audio)
     --printKeys(event.target)
         contextButtons:showContextMenu(event.x + 100, event.y,  {

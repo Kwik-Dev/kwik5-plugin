@@ -1218,6 +1218,87 @@ function M.writeLua(path, contents)
 end
 
 --
+-- Context-menu clicks (right-click / two-finger tap / Cmd-click / Shift-click)
+--
+-- Solar2D on macOS takes the mouse button flags from +[NSEvent pressedMouseButtons]
+-- (GLView.mm, dispatchMouseEvent:event:). That mask is 0 for a trackpad *tap*, so a
+-- "Tap to Click" two-finger tap arrives as a press with every button flag false,
+-- while a physical press or a real mouse does set it. Verified on macOS 26.7.3 with
+-- Solar2D 2026.3739: two-finger tap -> all flags false, two-finger press -> true.
+--
+-- A context-menu click is therefore any of:
+--   * the real secondary button, on the "down" edge only (a held button also emits
+--     "drag" events, which must not re-open the menu),
+--   * Command-click or Shift-click,
+--   * a trackpad two-finger tap: a press with no button flags at all and no touch.
+--     A primary click always emits touch events between its down and up, because
+--     GLView dispatches the mouse event first and the touch second.
+--
+-- Call this from a "mouse" listener for every event; it answers true on the event
+-- that should open the menu.
+local contextMenuState = {pending = nil, lastTouch = 0, installed = false}
+
+local function contextMenuTouch(event)
+  contextMenuState.lastTouch = system.getTimer()
+  if contextMenuState.pending then
+    contextMenuState.pending.touched = true
+  end
+end
+
+local function releaseTapProbe(pending)
+  if pending and pending.listener and pending.target then
+    pending.target:removeEventListener("touch", pending.listener)
+  end
+end
+
+M.isContextMenuClick = function(event)
+  if type(event) ~= "table" then
+    return false
+  end
+  if not contextMenuState.installed then
+    contextMenuState.installed = true
+    Runtime:addEventListener("touch", contextMenuTouch)
+  end
+
+  if event.type == "down" then
+    if event.isSecondaryButtonDown then
+      return true
+    end
+    if event.isCommandDown or event.isShiftDown then
+      return true
+    end
+    if not event.isPrimaryButtonDown and not event.isMiddleButtonDown and event.target then
+      -- Candidate trackpad tap: decided when the matching mouse-up arrives.
+      releaseTapProbe(contextMenuState.pending)
+      local pending = {
+        target = event.target,
+        time = system.getTimer(),
+        x = event.x,
+        y = event.y,
+      }
+      pending.listener = function()
+        pending.touched = true
+      end
+      pending.target:addEventListener("touch", pending.listener)
+      contextMenuState.pending = pending
+    end
+    return false
+  end
+
+  if event.type == "up" and contextMenuState.pending then
+    local pending = contextMenuState.pending
+    contextMenuState.pending = nil
+    releaseTapProbe(pending)
+    local elapsed = system.getTimer() - pending.time
+    local touched = pending.touched or (contextMenuState.lastTouch >= pending.time)
+    local isSecondaryTap = (not touched) and pending.target == event.target and elapsed < 800
+    return isSecondaryTap
+  end
+
+  return false
+end
+
+--
 -- merge
 local exports = require(kwikGlobal.ROOT.."lib.util")
 return setmetatable(M, {__index = exports})

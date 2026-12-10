@@ -2,6 +2,7 @@ local name = ...
 local parent,  root = newModule(name)
 local widget = require( "widget" )
 local buttons    = require(kwikGlobal.ROOT.."editor.parts.buttons")
+local editorUtil = require(kwikGlobal.ROOT.."editor.util")
 
 local Props = {
   name = "page",
@@ -65,7 +66,7 @@ function M:btHandler(target)
 end
 
 local function mouseHandler(event)
-  if event.isSecondaryButtonDown then
+  if editorUtil.isContextMenuClick(event) then
     -- print(event.target.page, event.target.x, event.target.y, event.x, event.y)
     buttons:showContextMenu(event.x + 30, event.y+10,
       {page=event.target.text, selections={event.target},
