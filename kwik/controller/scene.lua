@@ -1,6 +1,12 @@
 local M = {}
 local UI = require(kwikGlobal.ROOT.."controller.ApplicationUI")
 
+-- The props the last scene was built with. A reload does
+-- `composer.removeScene(x); composer.gotoScene(x)`, which re-runs M.new and scene:create
+-- with no params, while ApplicationContext:init (the only caller of setProps) does not
+-- run again — so the rebuilt scene has no way to recover `props` on its own.
+local sharedProps
+
 local composer = require("composer")
 composer.recycleOnSceneChange = false
 -- TBI should be the recycleOnSceneChange?
@@ -24,6 +30,8 @@ M.new = function(sceneName, model)
     scene.customCommands = nil
     --
     function scene:setProps (Props)
+        sharedProps = Props
+        self.props = Props
         self.UI.props = Props
         self.UI.numberOfPages = #Props.scenes
         -- UI.currentBook       = Porps.appName
@@ -42,7 +50,23 @@ M.new = function(sceneName, model)
           self.getCommands = event.params.sceneProps.getCommands
           self.app = event.params.sceneProps.app
         else
-          print("Warning: scene:create - event.params or event.params.sceneProps is nil")
+          -- A bare `composer.gotoScene(name)` carries no params: that is what
+          -- custom/commands/page_reload.lua (page.reload) and languageAction do, and the
+          -- rebuilt scene then had `UI.props == {}`, so every layer handler failed on a
+          -- nil `props.appName`. Fall back to the props this scene was built with.
+          local fallback = self.props or sharedProps or (self.app and self.app.props) or {}
+          self.UI.props = fallback
+          self.UI.numberOfPages = #(fallback.scenes or {})
+          -- `scene.app` is assigned by ApplicationContext:init, which does not run for a
+          -- rebuilt scene. Every component that reads `UI.scene.app` (thumbnailNavigation,
+          -- page_navigation) needs it back.
+          if self.app == nil then
+            local ok, App = pcall(require, kwikGlobal.ROOT .. "controller.Application")
+            if ok and App and App.get then
+              self.app = App.get()
+            end
+          end
+          print("Warning: scene:create - rebuilt without params, using this scene's props")
         end
       end
       --

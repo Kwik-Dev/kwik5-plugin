@@ -182,7 +182,7 @@ function ActionCommand:new()
 		{{/page.autoPlay}}
 
 		{{#page.showHideNavigation}}
-			_AC.Page:showHideNavigation({{target}});
+			_AC.Page:showHideNavigation("{{mode}}");
 		{{/page.showHideNavigation}}
 
 		{{#page.reloadPage}}

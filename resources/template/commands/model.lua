@@ -259,7 +259,11 @@ M.commands = {
       delay = 0,
       duration = 10,
     },
-    showHideNavigation = {},
+    -- pageAction.lua `M:showHideNavigation(mode)`: "" toggles, "show" and "hide" are
+    -- absolute. The template quotes it, so "" reaches the action as a string rather
+    -- than as nothing (`showHideNavigation()` used to be rendered with a `target`
+    -- placeholder that the catalogue never declared).
+    showHideNavigation = {mode = ""},
     reload = {canvas = true},
     gotoPage = {
       pageName = "",
