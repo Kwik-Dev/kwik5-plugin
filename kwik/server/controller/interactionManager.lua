@@ -54,6 +54,17 @@ local function liveView(harness, name)
   return found
 end
 
+-- selectorOf(harness, name) -> the live selector bar instance, or nil.
+--
+-- `editor/index.lua:268-286` publishes the three bars as `harness.selectors`, so
+-- this reads the instance the UI drives. The name is the field on that module,
+-- which is why the page bar is `projectPageSelector` and the table it is reached
+-- by is `pageSelector`.
+local function selectorOf(harness, name)
+  local selectors = harness and harness.selectors
+  return selectors and selectors[name] or nil
+end
+
 local EDITOR_TABLES = {
   layerTable = function(harness) return harness.layerTable end,
   bookTable = function(harness) return harness.bookTable end,
@@ -75,6 +86,17 @@ local EDITOR_TABLES = {
   commandView = function(harness) return liveView(harness, "commandView") end,
   actionCommandTable = function(harness) return liveView(harness, "actionCommandTable") end,
   actionTable = function(harness) return liveView(harness, "actionTable") end,
+  -- D15 (kwik5-CLI docs/EDITOR.md §4.12): the three selector bars. A row here is
+  -- a **tab**, not an item, and selecting it is what opens the table beside it —
+  -- the assets bar's Audio/Video tabs are how `assetTable` gets rows at all
+  -- (SPEC §9.0: "empty unless assets are read for the page").
+  --
+  -- Resolved from `harness.selectors`, the instance `editor/index.lua:268-286`
+  -- puts there, never from `require`: a module required here is a second copy
+  -- with empty `objs`, which is the same trap `liveView` documents above.
+  assetsSelector    = function(harness) return selectorOf(harness, "assetsSelector") end,
+  componentSelector = function(harness) return selectorOf(harness, "componentSelector") end,
+  pageSelector      = function(harness) return selectorOf(harness, "projectPageSelector") end,
 }
 
 -- D14 tables are not matched by name the way a layer is, so `findRow` cannot
@@ -107,13 +129,86 @@ local function openActionEditor(ctx, action)
   return true, nil
 end
 
+-- pickTab(tableObj, payload, ctx, what) -> a row that selects one tab, or a diagnosis.
+--
+-- `payload.layer` is the tab, by the label a reader sees (`Audio`), by the store
+-- it opens (`audios`) or by the command it dispatches (`selectAudioAsset`) — the
+-- three names a selector row carries. The row this returns is not the widget: it
+-- is the stimulus the widget would send, which is what §4.10 rule 3 asks for and
+-- what makes a tab selectable while its panel is still closed.
+local function pickTab(tableObj, payload, ctx, what)
+  local want = payload.layer
+  if want == nil or want == "" then
+    return nil, what .. " needs a tab to select (its label, store or command)"
+  end
+  local rows = tableObj.objs
+  if rows == nil or #rows == 0 then
+    return nil, what .. " has no tabs (the panel has not created it yet)"
+  end
+
+  local match
+  for i = 1, #rows do
+    local row = rows[i]
+    if row.text == want or row.store == want or row.command == want then
+      match = row
+      break
+    end
+  end
+  if match == nil then
+    local seen = {}
+    for i = 1, #rows do
+      local text = rows[i].text
+      if text ~= nil and text ~= "" then
+        seen[#seen + 1] = tostring(text)
+      end
+    end
+    return nil, string.format("tab not found in %s: %s (tabs: %s)", what,
+      tostring(want), table.concat(seen, ", "))
+  end
+
+  return {
+    text = match.text,
+    store = match.store,
+    command = match.command,
+    -- dispatchEditor resolves `tap` (`interactionManager.lua:~530`); this is the
+    -- pair of calls the widget's own handler makes, minus the highlight colour
+    -- the panel repaints when the store fires.
+    tap = function()
+      if type(tableObj.show) == "function" then
+        tableObj:show()
+      end
+      if match.store ~= nil and type(tableObj.onClick) == "function" then
+        tableObj:onClick(true, match.store)
+        return
+      end
+      local app = ctx and ctx.UI and ctx.UI.scene and ctx.UI.scene.app
+      if app == nil or type(app.dispatchEvent) ~= "function" then
+        error("no app to dispatch through")
+      end
+      app:dispatchEvent {
+        name = "editor.selector." .. tostring(match.command),
+        UI = ctx.UI,
+        show = true,
+      }
+    end,
+  }, nil
+end
+
 local PICK_ROW = {
+  -- A selector's rows are its tab widgets (`selectorBase.lua` `self.objs`), each
+  -- carrying `text` (the label a reader sees), `store` (the nanostore the tab
+  -- opens) and `command` (the event it dispatches). `row:tap` cannot serve them:
+  -- that handler is attached by `selector:show()` only, so a panel nobody has
+  -- opened would answer "row has neither a touch nor a tap method" for a tab the
+  -- reader can see. This performs the two calls that handler makes.
+  assetsSelector    = function(t, p, c) return pickTab(t, p, c, "assetsSelector") end,
+  componentSelector = function(t, p, c) return pickTab(t, p, c, "componentSelector") end,
+  pageSelector      = function(t, p, c) return pickTab(t, p, c, "pageSelector") end,
   commandView = function(tableObj, payload, ctx)
     local class = payload.class
     if class == nil or class == "" then
       return nil, "commandView needs a command class (payload.class)"
-    end
-    if payload.index ~= nil then
+    end    if payload.index ~= nil then
       return nil, "commandView takes a command class, not an index"
     end
     if not tableObj.commandMap or next(tableObj.commandMap) == nil then
