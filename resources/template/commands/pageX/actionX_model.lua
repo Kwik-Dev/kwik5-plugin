@@ -112,7 +112,7 @@ model = {
     {
         page = {
             autoPlay = {autoPlaySec = "", goNext = true},
-            showHideNavigation = {target = ""},
+            showHideNavigation = {mode = ""},
             reloadPage         = {cavas = ""},
             gotoPage  = {pageName = "", effect = "", delay="", duration = ""},
 

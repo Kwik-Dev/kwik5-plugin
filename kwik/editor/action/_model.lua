@@ -231,7 +231,7 @@ M.commands = {
     autoPlay = {
       time = 10,
     },
-    showHideNavigation = {},
+    showHideNavigation = {mode = ""},
     reload = {canvas = true},
     gotoPage = {
       page = "next",
