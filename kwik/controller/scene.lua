@@ -1,5 +1,8 @@
 local M = {}
 local UI = require(kwikGlobal.ROOT.."controller.ApplicationUI")
+-- Page lock / unlock (In-App Purchase). The guard reads `model.unlock` off the page module and
+-- rewinds a page whose product is not in the store inventory; see components/kwik/page_unlock.lua.
+local pageUnlock = require(kwikGlobal.ROOT.."components.kwik.page_unlock")
 
 local composer = require("composer")
 composer.recycleOnSceneChange = false
@@ -74,6 +77,10 @@ M.new = function(sceneName, model)
             self.UI:willShow(event.params)
         elseif event.phase == "did" then
             self.UI:didShow(event.params)
+            -- After the page is on screen, not before: kwik4 let a locked page appear for a
+            -- moment and then rewound it, which also makes an unlocked page look normal rather
+            -- than blank. Runs on every show, and the guard is a no-op without model.unlock.
+            pageUnlock.guard(self)
             self.app:dispatchEvent({name = "onRobotlegsViewDidShow", target = self, UI=self.UI})
         end
     end
