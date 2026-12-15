@@ -53,7 +53,13 @@ function M:getValue()
   for i=1, #self.model.properties do
     if self.objs[i] == nil then break end
     -- print(self.model[i], self.objs[i].text, self.objs[i].field.text )
-    self.model.properties[i].value = baseProps._getValue(self.model.properties[i].name, self.objs[i].field.text, self.model.properties[i].value)
+    local entry = self.model.properties[i]
+    -- Keep the previous value when the field does not type back: `_getValue` returns
+    -- `tonumber("")` = nil for a blanked number, and assigning that nil here deletes
+    -- the parameter (actionCommand/save.lua writes any non-number as the literal 'nil').
+    -- baseProps:getValue already guards this the same way (`v.value = value or v.value`).
+    local value = baseProps._getValue(entry.name, self.objs[i].field.text, entry.value)
+    entry.value = value or entry.value
   end
   if commandbox.selectedObj then -- create
     return self.model, commandbox.selectedObj.text
@@ -193,9 +199,22 @@ function M:create(UI)
         obj:addEventListener("tap", function(event) basePropsControl.handler.boolean(event) end)
       end
       option.x = posX + option.width
+      -- The value column is a native text field, and util.newTextField only assigns
+      -- `option.text` when it is a string (lib/util.lua:357) - anything else becomes
+      -- "". A number is the common case here (the stored `channel`, `delay`, `volume`,
+      -- ...), and `_yamlValue` passes scalars through unchanged, so the value arrived
+      -- intact and was dropped one call later: every numeric row drew its name and an
+      -- empty box. Give the field text, not the raw value; getValue types "0" back to
+      -- the number 0 because the stored value is a number. Tables still go through
+      -- _yamlValue, which renders them as YAML (color, boundaries, ...).
       local value = entry.value
-      if type(value) == "boolean" then value = tostring(value) end
-      option.text = basePropsControl._yamlValue(entry.name, value)
+      if value == nil then
+        value = ""
+      elseif type(value) == "number" or type(value) == "boolean" then
+        value = tostring(value)
+      end
+      local text = basePropsControl._yamlValue(entry.name, value)
+      option.text = type(text) == "string" and text or ""
       obj.field = newTextField(option)
       ---
 
