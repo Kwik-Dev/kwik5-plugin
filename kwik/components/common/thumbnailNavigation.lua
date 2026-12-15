@@ -1,5 +1,7 @@
 local M = {}
-local navigation = require(kwikGlobal.ROOT.."custom.page_navigation")
+-- Same component `pageAction.lua` calls. It lived at `kwiksher.kwik.custom.page_navigation`,
+-- which never existed in any plugin release: the navigation panel is a project component.
+local navigation = require("custom.components.page_navigation")
 local shapes     = require("shapes")
 
 local navigationProps = { bookFree = {
@@ -56,7 +58,7 @@ function M:didShow(UI)
 end
 --
 function M:didHide(UI)
-  if self.obj and self.tiangle then
+  if self.obj and self.triangle then
     self.triangle:removeEventListener("tap", self.triangle)
   end
 end

@@ -378,25 +378,36 @@ function M.new(Props)
       composer.gotoScene("App."..self.props.appName.."."..viewName, options)
   end
   --
+  -- The next scene is recomputed on every tick: the old version worked it out once and
+  -- then re-showed that same page forever, so "auto play" stopped after one page turn.
   function app:autoPlay(delay, _options)
-    local scene
-    for i, v in next, app.props.scenes do
-      if v == self.scene.UI.page then
+    local function nextScene()
+      local current = self.scene and self.scene.UI and self.scene.UI.page
+      for i, v in next, app.props.scenes do
+        if v == current then
           if i == #app.props.scenes then
-          scene = app.props.scenes[1]
-          else
-          scene = app.props.scenes[i+1]
+            return app.props.scenes[1]
           end
-          break
+          return app.props.scenes[i + 1]
+        end
       end
     end
-    app.autoPlayTimer = timer.performWithDelay(delay*1000, function()
-      app:showView(scene, _options)
+    if app.autoPlayTimer then
+      app:autoPlayCancel()
+    end
+    app.autoPlayTimer = timer.performWithDelay(delay * 1000, function()
+      local scene = nextScene()
+      if scene then
+        app:showView(scene, _options)
+      end
     end, -1)
   end
   --
   function app:autoPlayCancel()
-    timer.cancel(app.autoPlayTimer)
+    if app.autoPlayTimer then
+      timer.cancel(app.autoPlayTimer)
+      app.autoPlayTimer = nil
+    end
   end
 
   --

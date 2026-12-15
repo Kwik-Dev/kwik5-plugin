@@ -33,8 +33,13 @@ end
 --
 function M:create(UI)
   local layerProps = self.layerProps
-  layerProps.x, layerProps.y = app.getPosition(layerProps.x, layerProps.y)
-  local  obj = display.newText(layerProps)
+  -- Do not write the converted position back into layerProps: this module is cached in
+  -- package.loaded, so a page reload (page.reload) would convert the already-converted
+  -- coordinates a second time and move the text off the page.
+  local props = {}
+  for k, v in pairs(layerProps) do props[k] = v end
+  props.x, props.y = app.getPosition(layerProps.x, layerProps.y)
+  local  obj = display.newText(props)
 
   obj.name = layerProps.name
   if layerProps.color then

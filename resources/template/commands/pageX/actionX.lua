@@ -283,7 +283,8 @@ function ActionCommand:new()
       AC.Page:autoPlay({{effect}}, {{delay}}, {{duration}})
       {{/autoPlay}}
       {{#showHideNavigation}}
-      AC.Page:showHideNavigation({{target}});
+      -- mode: "" toggles, "show"/"hide" are absolute (pageAction.lua:showHideNavigation)
+      AC.Page:showHideNavigation("{{mode}}");
       {{/showHideNavigation}}
       {{#reloadPage}}
       AC.Page:reloadPage({{canvas}});
