@@ -13,6 +13,131 @@ local spinner = require(kwikGlobal.ROOT.."components.bookstore.view.spinner").ne
 
 local model = nil
 local URL = nil
+-- [<book><version>] = last HTTP status the manifest fetch for that book got, if it failed.
+local manifestErrors = {}
+--
+-- Per-book source and credentials (issue #61).
+--
+-- A book may live at its own bookshop (`book.url`) and may need credentials to read it
+-- (`book.headers`, or `book.auth(book)` when the token has to be minted per fetch). Nothing
+-- below may build a URL or a request by hand: one base, one header table, so the ungated
+-- `model.URL` case and the gated one take exactly the same path.
+--
+local AUTH_RETRIES = 1
+
+-- book name -> model entry. Callers pass strings at every step (queue items, file names), and
+-- only the model knows how that book is served.
+local function bookFor(nameOrBook)
+  if type(nameOrBook) == "table" then
+    return nameOrBook
+  end
+  if model and model.books then
+    return model.books[nameOrBook]
+  end
+  return nil
+end
+
+-- `<book.url or model.URL>`. The manifest, the page zips and the online thumbnail all sit at
+-- the same base, so an override moves all three or none of them.
+local function bookBase(nameOrBook)
+  local book = bookFor(nameOrBook)
+  return (book and book.url) or URL
+end
+
+-- Headers for one fetch. `auth` runs first because it is the one that can mint a short-lived
+-- token; `headers` is the static fallback and loses key by key, because a static value cannot
+-- expire and so cannot be the fresher one. Returns nil for a plain GET.
+local function bookHeaders(nameOrBook)
+  local book = bookFor(nameOrBook)
+  if not book then
+    return nil
+  end
+  local headers
+  if type(book.headers) == "table" then
+    headers = {}
+    for k, v in pairs(book.headers) do
+      headers[k] = v
+    end
+  end
+  if type(book.auth) == "function" then
+    local ok, provided = pcall(book.auth, book)
+    if not ok then
+      print("bookstore: book.auth failed for " .. tostring(book.name) .. ":", provided)
+    elseif type(provided) == "table" then
+      headers = headers or {}
+      for k, v in pairs(provided) do
+        headers[k] = v
+      end
+    elseif provided ~= nil then
+      print("bookstore: book.auth must return a table of headers or nil, got " .. type(provided))
+    end
+  end
+  return headers
+end
+
+-- The one line a dialog can show for a book that could not be fetched.
+local function failureMessage(nameOrBook, status)
+  local base = (model and model.downloadErrorMessage) or "Check network alive to download the content"
+  local book = bookFor(nameOrBook)
+  local name = (book and book.name) or tostring(nameOrBook)
+  if status == 401 or status == 403 then
+    return base .. " (" .. name .. ": authorization failed, HTTP " .. status .. ")"
+  elseif status and status ~= 0 then
+    return base .. " (" .. name .. ": HTTP " .. status .. ")"
+  end
+  return base
+end
+
+-- One GET, with the credentials composed at call time so that a retry gets a fresh auth().
+-- options: book, filename, baseDir, params, onEnded(event), onFailed(event, status)
+local function request(url, options)
+  local attempt = 0
+  local function fire()
+    attempt = attempt + 1
+    local params = {}
+    for k, v in pairs(options.params or {}) do
+      params[k] = v
+    end
+    local headers = bookHeaders(options.book)
+    if headers and next(headers) then
+      params.headers = headers
+    end
+    network.download(
+      url,
+      "GET",
+      function(event)
+        if event.isError then
+          print("bookstore: network error:", url)
+          options.onFailed(event, nil)
+          return
+        end
+        if event.phase ~= "ended" then
+          return
+        end
+        local status = event.status or 0
+        if math.floor(status / 100) <= 3 then
+          options.onEnded(event)
+          return
+        end
+        -- 403 is how a server says "that token has expired": call auth() again and retry once,
+        -- because an expired token is the common case, not an error. 401 means nothing usable
+        -- was sent at all — the same request would be refused the same way, so no retry.
+        -- Both end up as a failure this book reports; neither is allowed to look like success.
+        local book = bookFor(options.book)
+        if status == 403 and attempt <= AUTH_RETRIES and type(book) == "table" and type(book.auth) == "function" then
+          print("bookstore: HTTP 403 from " .. url .. " - retrying once with a fresh auth()")
+          fire()
+        else
+          options.onFailed(event, status)
+        end
+      end,
+      params,
+      options.filename,
+      options.baseDir
+    )
+  end
+  fire()
+end
 
 function isDir(name)
   if type(name) ~= "string" then
@@ -61,42 +186,36 @@ local function fetchAssetJson(aQueue)
   if item then
     local deferred = Deferred()
     local selectedBook = item.name
-    local version = item.version
-    print("fetchAssetJson", selectedBook, version)
+    local version = item.version or ""
+    local key = selectedBook .. version
     --
-    local url = URL .. selectedBook .. version .. "/" .. filename
+    local url = bookBase(selectedBook) .. selectedBook .. version .. "/" .. filename
+    print("fetchAssetJson", selectedBook, version)
     print("---------------------")
     print(url)
     print("---------------------")
-    local params = {}
-    params.progress = true
-    network.download(
-      url .. "?a=" .. os.time(),
-      "GET",
-      function(event)
-        if (event.isError) then
-          print("Network error - assets.json failed")
-          deferred:reject()
-        elseif (event.phase == "ended") then
-          if (math.floor(event.status / 100) > 3) then
-            --NOTE: 404 errors (file not found) is actually a successful return,
-            --though you did not get a file, so trap for that
-            print("Network error - assets.json failed", event.status)
-            deferred:reject()
-          else
-            local options = {
-              jsonFile = event.response.filename,
-              jsonBaseDir = event.response.baseDirectory
-            }
-            local downloadables, assets = M.saveDownloadablesAsJson(options, selectedBook, version)
-            deferred:resolve()
-          end
-        end
+    request(url .. "?a=" .. os.time(), {
+      book = selectedBook,
+      filename = key .. ".json",
+      baseDir = system.TemporaryDirectory,
+      params = { progress = true },
+      onEnded = function(event)
+        local options = {
+          jsonFile = event.response.filename,
+          jsonBaseDir = event.response.baseDirectory
+        }
+        M.saveDownloadablesAsJson(options, selectedBook, version)
+        manifestErrors[key] = nil
+        deferred:resolve()
       end,
-      params,
-      selectedBook .. version .. ".json",
-      system.TemporaryDirectory
-    )
+      onFailed = function(event, status)
+        -- Remembered per book: a manifest we could not fetch must fail that book at download
+        -- time, not read as "nothing to download" (which would record it as saved, empty).
+        manifestErrors[key] = status or 0
+        print("error in fetchAssets", selectedBook, version, status)
+        deferred:reject(status)
+      end
+    })
     return deferred:promise()
   else
     return nil
@@ -130,32 +249,43 @@ local function fetchAssets()
       end
     end
   end
-  local promise = fetchAssetJson(aQueue)
-  if promise == nil then
-    print("fetchAssets is finished")
-  else
-    promise:done(
-      function()
-        fetchAssetJson(aQueue)
-      end
-    )
-    promise:fail(
-      function(error)
-        print("error in fetchAssets")
-      end
-    )
-    promise:always(
-      function()
-      end
-    )
+  -- One book's failure must not stop the queue: a mixed set (a public book and a gated one)
+  -- has to keep going, or a 403 on bookOne would leave bookFree without a manifest at all.
+  local function pump()
+    local promise = fetchAssetJson(aQueue)
+    if promise == nil then
+      print("fetchAssets is finished")
+    else
+      promise:always(pump)
+    end
   end
+  pump()
 end
 
 function M.startDownload(selectedBook, version)
   local deferred = Deferred()
-  local downloadables = M.getDownloadables(selectedBook, version)
-  print("------ startDownload -------")
   local _version = version or ""
+  print("------ startDownload -------")
+  -- A manifest that failed to load means the book is unreachable, not up to date: resolving
+  -- here would call setFlagDownloaded() and record an empty book as saved. Fail instead, and
+  -- report it a tick later — the failure belongs to NetworkMap.Downloading, which the
+  -- transition that called us has not pushed yet.
+  local manifestStatus = manifestErrors[selectedBook .. _version]
+  if manifestStatus then
+    local message = failureMessage(selectedBook, manifestStatus)
+    print("bookstore: cannot download", selectedBook, _version, "-", message)
+    timer.performWithDelay(
+      10,
+      function()
+        if onDownloadError then
+          onDownloadError(selectedBook, message)
+        end
+        deferred:reject(message)
+      end
+    )
+    return deferred:promise()
+  end
+  local downloadables = M.getDownloadables(selectedBook, version)
   --local assetsRemote = json.decode(jsonFile("downloadable_"..selectedBook.._version..".json", system.TemporaryDirectory))
   print("downloadable_" .. selectedBook .. _version .. ".json", #downloadables)
   if #downloadables > 0 then
@@ -202,6 +332,12 @@ function updatedAssetsTable(item, bookName, version)
   end
 
   assetsTableLocal[bookName .. _version][asset][page].date = item.date
+  -- The record mirrors the server manifest, whose entries are { date, size } — that is the
+  -- shape saveDownloadablesAsJson/getDownloadables read back. Writing only `date` left it half
+  -- written, which is what the samples patch at runtime: bookstoreStatus.reconcile fills the
+  -- missing sizes in from tmp/<book>.json. With `size` written here, that workaround has
+  -- nothing left to repair.
+  assetsTableLocal[bookName .. _version][asset][page].size = item.size
   ---
   local path = system.pathForFile(bookName .. _version .. "_assets.json", system.ApplicationSupportDirectory)
   local file = io.open(path, "w+")
@@ -287,8 +423,11 @@ M.processDownload = function(downloadables, deferred, selectedBook, version)
     )
     promise:fail(
       function(error)
-        onDownloadError(selectedBook, version)
-        deferred:reject()
+        -- `error` is the HTTP status of the failed fetch when we have one (a 403 that survived
+        -- the retry, a 401), so the dialog can say what actually happened instead of only
+        -- "check the network".
+        onDownloadError(selectedBook, failureMessage(selectedBook, error))
+        deferred:reject(error)
         spinner:remove()
         print("Download Finished", error)
       end
@@ -385,32 +524,20 @@ end
 
 local function downloadZip(url, filename, bookProj, version, item, deferred)
   print("downloadZip", url, filename)
-  local params = {}
-  params.progress = true
-  network.download(
-    url .. "?a=" .. os.time(),
-    "GET",
-    function(event)
-      if (event.isError) then
-        print("Network error - pageX.json failed")
-        deferred:reject()
-        spinner:remove()
-      elseif (event.phase == "ended") then
-        if (math.floor(event.status / 100) > 3) then
-          --NOTE: 404 errors (file not found) is actually a successful return,
-          --though you did not get a file, so trap for that
-          print("Network error - assets.json failed", event.status)
-          deferred:reject()
-          spinner:remove()
-        else
-          uncompressZip(filename, event.response.baseDirectory, bookProj, version, item, deferred)
-        end
-      end
+  request(url .. "?a=" .. os.time(), {
+    book = bookProj,
+    filename = filename,
+    baseDir = system.TemporaryDirectory,
+    params = { progress = true },
+    onEnded = function(event)
+      uncompressZip(filename, event.response.baseDirectory, bookProj, version, item, deferred)
     end,
-    params,
-    filename,
-    system.TemporaryDirectory
-  )
+    onFailed = function(event, status)
+      print("bookstore: page zip failed", url, status)
+      deferred:reject(status)
+      spinner:remove()
+    end
+  })
 end
 
 M.downloadAsset = function(aQueue, selectedBook, version)
@@ -419,7 +546,7 @@ M.downloadAsset = function(aQueue, selectedBook, version)
   if item then
     local deferred = Deferred()
 
-    local url = URL .. selectedBook .. _version .. "/" .. item.asset .. "/" .. item.page .. ".zip"
+    local url = bookBase(selectedBook) .. selectedBook .. _version .. "/" .. item.asset .. "/" .. item.page .. ".zip"
     downloadZip(
       url,
       selectedBook .. _version .. "_" .. item.asset .. "_" .. item.page .. ".zip",
@@ -489,46 +616,45 @@ M.setButtonImage = function(_obj, name, version)
   local imgName = model.backgroundImg or obj.imagePath:sub(1, obj.imagePath:len() - 4) .. display.imageSuffix .. ".png"
   local _time = os.time()
   params.progress = true
-  print("download image", obj.name, URL .. name .. version .. "/" .. imgName)
-
+  -- The thumbnail is one of the three fetches a gated book makes, so it goes through the same
+  -- base and the same credentials. A failure here stays cosmetic: the fallback below reuses a
+  -- cached png, it never turns into a dialog.
+  local url = bookBase(name) .. name .. version .. "/" .. imgName .. "?time=" .. _time
+  print("download image", obj.name, url)
   --
   local function buttonImageListener(event)
-    if (event.isError) then
-      print("Network error - download failed: ", event.response)
-      local path = system.pathForFile(obj.name .. ".png", system.TemporaryDirectory)
-      local fhd = io.open(path)
-      -- Determine if file exists
-      if fhd then
-        obj.fill = {
-          type = "image",
-          filename = obj.name .. ".png",
-          baseDir = system.TemporaryDirectory
-        }
-        fhd:close()
-      else
-        print("File does not exist!")
-      end
-    elseif (event.phase == "began") then
-      print("Progress Phase  began")
-    elseif (event.phase == "ended") then
+    local path = system.pathForFile(obj.name .. ".png", system.TemporaryDirectory)
+    local fhd = io.open(path)
+    -- Determine if file exists
+    if fhd then
+      obj.fill = {
+        type = "image",
+        filename = obj.name .. ".png",
+        baseDir = system.TemporaryDirectory
+      }
+      fhd:close()
+    else
+      print("File does not exist!")
+    end
+  end
+  request(url, {
+    book = name,
+    filename = obj.name .. ".png",
+    baseDir = system.TemporaryDirectory,
+    params = params,
+    onEnded = function(event)
       print("Displaying response image file with " .. obj.name .. ".png")
       obj.fill = {
         type = "image",
         filename = obj.name .. ".png",
         baseDir = system.TemporaryDirectory
       }
+    end,
+    onFailed = function(event, status)
+      print("Network error - download failed: ", status or event.response)
+      buttonImageListener(event)
     end
-  end
-  print("download image", obj.name, URL .. name .. version .. "/" .. imgName)
-  --
-  network.download(
-    URL .. name .. version .. "/" .. imgName .. "?time=" .. _time,
-    "GET",
-    buttonImageListener,
-    params,
-    obj.name .. ".png",
-    system.TemporaryDirectory
-  )
+  })
 end
 
 function M.isDownloadQueue()
@@ -553,6 +679,7 @@ M.init = function(_model, onSuccess, onError)
   onDownloadError = onError
   model = _model
   URL = _model.URL
+  manifestErrors = {}
   print("--------fetchAssets---------")
   fetchAssets()
 end

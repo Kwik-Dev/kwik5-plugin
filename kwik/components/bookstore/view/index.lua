@@ -47,9 +47,11 @@ end
   --
   function M.onDownloadError(selectedBook, message)
       -- CMD.downloadGroup[selectedBook].text.text="download error"
+      -- `message` is what the manager could say about *this* book ("... bookOne: authorization
+      -- failed, HTTP 403"). Fall back to the localised line when it has nothing better.
       native.showAlert(
           "Failed",
-          self.model.downloadErrorMessage,
+          message or self.model.downloadErrorMessage,
           {"Okay"},
           function()
               M.fsm:back()
