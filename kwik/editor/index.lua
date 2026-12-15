@@ -260,6 +260,70 @@ function M:create(UI)
   end
 end
 --
+--
+-- Controller (docs/EDITOR.md §2/D10): one in-process api instance over the
+-- five objects the panel, runTest and the HTTP server share. It is built once
+-- per editor instance in didShow and released in destroy -- not per page
+-- switch -- so a stale controller is never reused across a book reload. A
+-- build failure must not take didShow down: self.api stays nil.
+--
+-- `editor.api` (the field, read off the singleton module) is the accessor; there
+-- is deliberately no `M:api()` method, which that same field would shadow.
+--
+function M:buildApi(UI)
+  if self.api ~= nil then
+    return self.api
+  end
+  local ok, instance = pcall(
+    function()
+      local api = require(kwikGlobal.ROOT.."editor.controller.api")
+      return api.attach {
+        selectors = selectors,
+        UI = UI,
+        bookTable = bookTable,
+        pageTable = pageTable,
+        layerTable = layerTable
+      }
+    end
+  )
+  if not ok then
+    local reason = instance
+    if type(instance) == "table" then
+      reason = instance.message or instance.hint or instance
+    end
+    print("editor.index: the editor controller could not be built: " .. tostring(reason))
+    return nil
+  end
+  self.api = instance
+  kwikGlobal.editorApi = instance
+  -- keep the server's handle live across a reload: harness:init runs once
+  -- (server/index.lua latches isRunning), while the editor is rebuilt per view
+  local okh, harness = pcall(require, kwikGlobal.ROOT .. "server.harness")
+  if okh and harness and harness.UI ~= nil then
+    harness.api = instance
+  end
+  return instance
+end
+
+function M:releaseApi()
+  local instance = self.api
+  self.api = nil
+  if instance == nil then
+    return
+  end
+  if kwikGlobal.editorApi == instance then
+    kwikGlobal.editorApi = nil
+  end
+  local okh, harness = pcall(require, kwikGlobal.ROOT .. "server.harness")
+  if okh and harness and harness.api == instance then
+    harness.api = nil
+  end
+  local ok, err = pcall(instance.close, instance)
+  if not ok then
+    print("editor.index: the editor controller did not close cleanly: " .. tostring(err))
+  end
+end
+
 function M:runTest(UI)
   timer.performWithDelay(
     500,
@@ -270,7 +334,8 @@ function M:runTest(UI)
         bookTable = bookTable,
         pageTable = pageTable,
         layerTable = layerTable,
-        actionTable = actionTable
+        actionTable = actionTable,
+        api = self.api
       }
       if UI.testCallback then
         UI.testCallback()
@@ -287,7 +352,8 @@ function M:runServer(UI)
     UI = UI,
     bookTable = bookTable,
     pageTable = pageTable,
-    layerTable = layerTable
+    layerTable = layerTable,
+    api = self.api
   }
 end
 
@@ -364,13 +430,8 @@ function M:gotoLastSelection(_props)
     end
   end
 
-  local helper = require("test.helper")
   local bookTable = require(kwikGlobal.ROOT.."editor.parts.bookTable")
   local pageTable = require(kwikGlobal.ROOT.."editor.parts.pageTable")
-  local layerTable = require(kwikGlobal.ROOT.."editor.parts.layerTable")
-  local Shapes = require(kwikGlobal.ROOT.."editor.controller.index").Shapes
-
-  helper.init({bookTable = bookTable, pageTable = pageTable, layerTable = layerTable})
   --
   selectors.projectPageSelector:show()
   selectors.projectPageSelector:onClick(true)
@@ -385,13 +446,26 @@ function M:gotoLastSelection(_props)
     return
   end
   --
-  local obj = helper.selectBook(props.book)
-  if obj then
-    bookTable.commandHandler(obj, {phase = "ended"}, true)
-    timer.performWithDelay(
-      1000,
-      function()
-        pageTable.commandHandler({page = props.page}, {}, true)
+  -- the controller selects the book; when gotoLastSelection runs from didShow
+  -- the api is not built yet (buildApi runs after it), so the fallback repeats
+  -- exactly what api:selectBook does (controller/api.lua selectBook). Guarded so a
+  -- saved book that is no longer in bookTable prints and continues (as before)
+  -- instead of raising out of didShow.
+  if self.api then
+    local ok, err = pcall(self.api.selectBook, self.api, props.book)
+    if not ok then
+      print("gotoLastBook selection failed: " .. tostring(err))
+    end
+  else
+    local ok, err = pcall(bookTable.commandHandler, { book = props.book }, nil, true)
+    if not ok then
+      print("gotoLastBook selection failed: " .. tostring(err))
+    end
+  end
+  timer.performWithDelay(
+    1000,
+    function()
+      pageTable.commandHandler({page = props.page}, {}, true)
         --[[
       if props.selections and props.selections[1] then
         selectors.componentSelector.iconHander()
@@ -422,9 +496,6 @@ function M:gotoLastSelection(_props)
       --]]
       end
     )
-  else
-    print("gotoLastBook obj is null")
-  end
   return false
 end
 
@@ -473,6 +544,8 @@ function M:didShow(UI)
     kwikGlobal.gotoLastBook = nil
   end
 
+  self:buildApi(UI)
+
   if kwikGlobal.unitTest then
     self:runTest(UI)
   end
@@ -505,6 +578,10 @@ end
 function M:destroy(UI)
   --UI.editor = self
   --  print("destroy")
+  -- the module is destroyed and re-required on a book/page reload
+  -- (controller/Application.lua onRobotlegsViewDidShow); the controller must not
+  -- outlive it (docs/EDITOR.md §4.6)
+  self:releaseApi()
   if self.views then
     for i = 1, #self.views do
       -- print(self.views[i].name)

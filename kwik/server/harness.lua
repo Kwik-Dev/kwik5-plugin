@@ -15,6 +15,8 @@ function M:init(path, params)
   self.bookTable = params.bookTable
   self.pageTable = params.pageTable
   self.layerTable = params.layerTable
+  -- the in-process editor controller, when the editor built one (editor/index.lua)
+  self.api = params.api
 
 end
 
