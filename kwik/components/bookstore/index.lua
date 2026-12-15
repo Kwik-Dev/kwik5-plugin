@@ -36,6 +36,14 @@ model.books = {
     isDownloadable = true, -- true
     image        = "App/bookOne/assets/images/page1/bg.png",
     productNames = {apple = "bookOne", google = "bookOne", amazon = "bookOne"},
+    -- Gating (issue #61), all three optional and all three nil here, so this book is fetched
+    -- from model.URL with no headers like every other book in this example:
+    --
+    -- url     = "https://media.example.com/bookshop/",   -- this book's own bookshop
+    -- headers = { Authorization = "Bearer <token>" },    -- static, never send this in a shipped app
+    -- auth    = function(book)                          -- per fetch: called again after a 403
+    --   return { Authorization = "Bearer " .. mint(book) }
+    -- end,
   }
 }
 --
