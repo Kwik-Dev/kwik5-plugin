@@ -931,7 +931,12 @@ function M.renderIndex(book, page, model)
       groups = model.components.groups,
       variables = model.components.variables,
       joints = model.components.joints,
-      page = model.components.page
+      page = model.components.page,
+      -- In-App Purchase page lock (kwik4's "In-App Unlock" page property). Optional: a page
+      -- without it renders no `unlock` field and the guard in components/kwik/page_unlock.lua
+      -- is a no-op. createIndexModel copies the page module's top-level `unlock`, so the value
+      -- round-trips through models/<page>/index.json.
+      unlock = model.unlock
     },
     partial
   )

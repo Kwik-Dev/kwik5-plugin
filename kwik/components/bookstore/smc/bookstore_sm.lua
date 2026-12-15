@@ -410,8 +410,11 @@ NetworkMap.Default = StoreManagerState:new('NetworkMap.Default', -1)
 NetworkMap.Downloading = NetworkMap.Default:new('NetworkMap.Downloading', 8)
 
 function NetworkMap.Downloading:Entry (fsm)
-    local ctxt = fsm.owner
-    ctxt:startDownload()
+    -- Deliberately empty. The download is started by the transition that pushed this state
+    -- (DialogMap.BookPurchased:startDownload -> ctxt:startDownload(id, version)), which runs
+    -- before the push. Calling it again here had no `id` to pass, so every download printed
+    -- "Error smc:startDownload id is null" plus a traceback for a download that had already
+    -- started.
 end
 
 function NetworkMap.Downloading:onFailure (fsm)

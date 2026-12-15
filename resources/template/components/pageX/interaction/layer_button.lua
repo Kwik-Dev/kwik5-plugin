@@ -12,7 +12,15 @@ local M = {
     over = "{{over}}",
     btaps = {{btaps}},
     mask = "{{mask}}",
-   {{/properties}}
+    -- In-App Purchase (kwik4's "Buy" button). These two are inside `properties`, not beside it:
+    -- the interaction panel lists `properties`, so that is the only placement a reader can edit
+    -- (and `layer_button` reads them from there, with the module level as the old spelling).
+    -- `buyProductHide` is a section so a project that does not sell this button renders no line
+    -- at all — a false rendered as nothing would leave `buyProductHide = ,`. `product` is always
+    -- emitted as a string: "" is what "this button sells nothing" means.
+    {{#buyProductHide}}buyProductHide = true,{{/buyProductHide}}
+    product = "{{product}}",
+    {{/properties}}
   },
   actions={
   {{#actions}}
@@ -20,8 +28,6 @@ local M = {
   {{/actions}}
   },
 
-    -- buyProductHide = {{buyProductHide}}
-    -- product       = {{inApp}}
     -- TV = {{TV}}
   layerProps = layerProps
 }

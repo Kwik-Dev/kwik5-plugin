@@ -44,7 +44,12 @@ M.menu = {
         commandClass = "canvas"
       },
       {name = "Screenshot", icon = "", commandClass = "screenshot"},
-      -- {name = "Purchase", icon = "", commandClass = "purchase"}
+      -- Buy Product / Restore Product. Uncommented for kwik5-plugin#47-adjacent work:
+      -- the class and the renderer always existed (`purchase.buy` / `purchase.restore` in
+      -- commands/pageX/actionX.lua), but the editor never offered it because this line was
+      -- commented out. The project-side glue it requires is `components/store/{model,IAP}.lua`
+      -- (shipped by kwik5-project-template; see the manual page "In-App Purchase").
+      {name = "Purchase", icon = "", commandClass = "purchase"}
     }
   },
   {

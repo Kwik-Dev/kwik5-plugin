@@ -24,6 +24,12 @@ local model = {
     page = { {{#page}}"{{.}}", {{/page}} }
   },
   commands = { {{#events}}  "{{.}}", {{/events}} },
+  {{#unlock}}
+  -- In-App Purchase: this page is sold as `product`, and a reader who does not own it is sent
+  -- back to `redirect` (empty = the page is hidden instead). components/kwik/page_unlock.lua
+  -- enforces it after the page is on screen.
+  unlock = { product = "{{product}}", redirect = "{{redirect}}"{{#delay}}, delay = {{delay}}{{/delay}} },
+  {{/unlock}}
   onInit = function(scene)  end
 }
 

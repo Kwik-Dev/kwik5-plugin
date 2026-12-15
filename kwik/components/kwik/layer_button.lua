@@ -3,6 +3,36 @@ local M = {}
 local widget = require("widget")
 local app = require "Application"
 
+-- The store is project glue (`components/store/*.lua`, the files kwik4's tutorial told you to
+-- edit), not plugin code. Resolve it on use: a project that hides a Buy button but never ships
+-- the store got "module 'components.store.IAP' not found" out of layer creation.
+local function store()
+  local ok, mod = pcall(require, "components.store.IAP")
+  if not ok or type(mod) ~= "table" then
+    print("[kwik] button: buyProductHide is set but components/store/IAP.lua is missing; "
+      .. "the button will not be hidden after purchase")
+    return nil
+  end
+  return mod
+end
+
+-- unlocked(IAP, product) -> boolean. The inventory key has been spelled both ways in kwik4
+-- projects (`<product>` from the catalogue, `unlock_<product>` from the page guard); accept
+-- either so a project does not have to rename its catalogue to hide the button.
+local function unlocked(IAP, product)
+  if product == nil or product == "" then
+    return false
+  end
+  if type(IAP.isUnlocked) == "function" then
+    return IAP.isUnlocked(IAP, product) and true or false
+  end
+  if type(IAP.getInventoryValue) ~= "function" then
+    return false
+  end
+  return (IAP.getInventoryValue(IAP, "unlock_" .. product) or IAP.getInventoryValue(IAP, product))
+    and true or false
+end
+
 
 --
 function M:createButton(UI)
@@ -87,22 +117,18 @@ function M:createButton(UI)
   local sceneGroup = UI.sceneGroup
   local layers = UI.layers
 
-  if self.buyProductHide then
-    local storeModel = require(kwikGlobal.ROOT.."components.store.model")
-    local IAP = require(kwikGlobal.ROOT.."components.store.IAP")
-    local view = require(kwikGlobal.ROOT.."components.store.view").new()
-
-      -- Page properties
-      view:init(sceneGroup, layers)
-      IAP:init(
-          storeModel.catalogue,
-          view.restoreAlert,
-          view.purchaseAlert,
-          function(e)
-              print("IAP cancelled")
-          end,
-          storeModel.debug
-      )
+  -- The interaction panel lists `properties`, so the generated module carries the two In-App
+  -- Purchase fields there; older modules carry them at module level. Accept both.
+  local buyHide = props.buyProductHide
+  if buyHide == nil then buyHide = self.buyProductHide end
+  if buyHide then
+    local IAP = store()
+    if IAP and type(IAP.init) == "function" then
+      -- init() reads components/store/model.lua itself (catalogue, alerts, debug). The old
+      -- call passed five positional arguments into a six-parameter signature, so `name` was
+      -- the catalogue and `catalogue` was the restore-alert function.
+      IAP:init()
+    end
   end
 
   return obj
@@ -148,13 +174,24 @@ function M:addEventListener(UI)
         obj:addEventListener("tap",obj)
     end
     --
-    if props.buyProductHide then
-      local IAP = require(kwikGlobal.ROOT.."components.store.IAP")
-        --Hide button if purchase was already made
-        if IAP.getInventoryValue("unlock_" .. props.product) then
-            --This page was purchased, do not show the BUY button
+    -- The two In-App Purchase properties live on the generated button *module*
+    -- (`buyProductHide = true, product = "page03"`) because that is where the template emits
+    -- them; `createButton` above already reads them off `self`. This block used to read them off
+    -- `self.properties`, where they never are, so the button that had just been bought stayed on
+    -- screen. Accept either spelling.
+    local buyProductHide = self.buyProductHide
+    if buyProductHide == nil then buyProductHide = props.buyProductHide end
+    local product = self.product
+    if product == nil then product = props.product end
+    if buyProductHide then
+      local IAP = store()
+      --Hide button if purchase was already made
+      if IAP and unlocked(IAP, product) then
+          --This page was purchased, do not show the BUY button
+          if sceneGroup[layerName] then
             sceneGroup[layerName].alpha = 0
-        end
+          end
+      end
     end
 end
 --

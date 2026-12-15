@@ -13,6 +13,9 @@ M.DIALOG_PAGES  = {en = "App.bookTOC.components.dialog", jp= ""}
 --
 M.name = "catalog01"
 --
+-- Each book may also set, per book (issue #61): `url` (its own bookshop, overriding M.URL),
+-- `headers` (static request headers) and `auth = function(book) ... end` (called per fetch, so
+-- a token can expire; wins over headers). All three are nil here, which is the plain case.
 M.books = {
   {{#list}}
   {{product}} = {

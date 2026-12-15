@@ -936,6 +936,9 @@ Resolved module paths, and what each table's rows expose:
 | `groupTable` | `editor.group.groupTable` | 0 on `button` | not inspected | non-zero on `page/group` |
 | `classProps` | `editor.parts.classProps` | 15 | n/a | property rows, not selectable targets |
 | `actionTable`, `commandbox` | `editor.action.*` | -1 (not loaded) | n/a | only populated once the action editor is open |
+| `assetsSelector` | `editor.parts.selectors` (`harness.selectors`) | 5 | `onClick` | one row per tab: Audio, Particles, Sprite, SyncText, Video |
+| `componentSelector` | `editor.parts.selectors` | 6 | `onClick` | Layer, Audio, Group, Timer, Var, Joint |
+| `pageSelector` | `editor.parts.selectors` (`projectPageSelector`) | 5 | `onClick` | book, page, `main.lua` |
 
 `-1` means `objs` is `nil`: the table exists but was never rendered. A request
 against it must fail with "table not loaded", not "layer not found".
@@ -1081,7 +1084,7 @@ Sections 8 and 9 together mean the request needs a `table` key, since
 
 | Field | Required | Meaning |
 |---|---|---|
-| `table` | no | editor table key: `layerTable` (default), `bookTable`, `pageTable`, `assetTable`, `variableTable`, `timerTable`, `groupTable`. Ignored for scene-object channels |
+| `table` | no | editor table key: `layerTable` (default), `bookTable`, `pageTable`, `assetTable`, `variableTable`, `timerTable`, `groupTable`, plus the selector bars `assetsSelector`, `componentSelector`, `pageSelector` (9.10). Ignored for scene-object channels |
 | `layer` | yes | the row to match: a layer name for `layerTable`, a book name, a page name, etc. For nested layers, the slash path or segments |
 | `channel` | yes | as in section 1.1, plus editor `tap` (9.6) |
 
@@ -1090,6 +1093,44 @@ Sections 8 and 9 together mean the request needs a `table` key, since
 tables with rows of the same name are a real ambiguity, so it has to be sayable
 — but it can default to `layerTable`, which is the common case and the only one
 `SPEC_interaction_test.md` uses for selection.
+
+### 9.10 Selector tabs (D15)
+
+The three selector bars switch which table a panel shows, and their rows are
+**tabs**, not items. They are addressed like any editor table:
+
+```json
+{"channel": "select", "table": "assetsSelector", "layer": "Audio"}
+```
+
+`layer` is the tab, and it answers to three names, tried in order:
+
+| name | example | where it comes from |
+|---|---|---|
+| the label | `Audio` | `row.text` — what a reader sees on the button |
+| the store | `audios` | `row.store` — the nanostore the tab opens |
+| the command | `selectVideoAsset` | `row.command` — the event the tab dispatches |
+
+A miss names the bar and lists its tabs (`tab not found in assetsSelector:
+Layer (tabs: Audio, Particles, Sprite, SyncText, Video)`), so a wrong spelling
+is a diagnosis.
+
+**Why the endpoint synthesises the call.** `row:tap` is assigned in
+`selectorBase.lua`'s `show()` and removed in `hide()`, so a bar nobody has
+opened carries no row method and `dispatchEditor` would answer *"row has
+neither a touch nor a tap method"* for a tab plainly on screen. `pickTab`
+therefore returns a row whose `tap` performs the two calls the widget's own
+handler performs: `selector:show()` then `selector:onClick(true, store)`, or —
+for a tab with no store — `editor.selector.<command>` with `show = true`.
+
+**Why it matters for `assetTable`.** §9.0 records `assetTable` as *"0 on
+`button`; empty unless assets are read for the page"*, and `assetsSelector`'s
+`onClick` is the only thing that reads them (`controller:read`, then
+`assetStore:set`). Selecting a tab is what fills the table, which is why a cold
+page previously had no way to address an asset row at all.
+
+Nothing is persisted by a tab select: `changed` stays `false`, because a
+selection prepares editor state and Save writes it (D3).
 
 ### 9.9 Test requests to add alongside T1-T11
 
