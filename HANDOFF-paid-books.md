@@ -1,10 +1,15 @@
 # HANDOFF — gating paid books (plugin issue #61)
 
-Status: **implemented in the plugin sources, not yet released.** §2–§4 are done in
-`kwik/components/bookstore/` (`feat/bookstore-per-book-url-headers`) and the manual's Bookstore
-section documents the fields. Still outstanding: a Simulator run against a gated bookshop (the
-`/tmp/kwik-bookstore-harness` stubs prove the URL/header/retry policy, not that Solar2D puts
-`params.headers` on the wire), the release tag, and `kwik install` in each sample.
+Status: **implemented and released in `20261215-0517`.** §2–§4 are done in
+`kwik/components/bookstore/` — one helper composes `book.url or model.URL`, one merges
+`book.headers` with `book.auth(book)`, a `403` is retried exactly once after `auth()` runs again and a
+`401` is not retried at all — and the manual's Bookstore section documents the fields.
+
+Observed, not just argued: in the Simulator against a deployed gated origin (a Cloudflare Worker over
+a private R2 bucket) a public and a gated book downloaded in one pass, the `Authorization` header
+arrived on the manifest, the thumbnail and a paid page zip, an expired token produced exactly one
+retry and a missing header produced `401` with no retry. `kwik install --tag 20261215-0517` installs
+it here; the samples' `docs/BOOKSTORE.md` records the symlinked-dev-loop caveat.
 
 Otherwise this file is the context a new session needs to work on
 [Kwik-Dev/kwik5-plugin#61](https://github.com/Kwik-Dev/kwik5-plugin/issues/61) — per-book `url` /
