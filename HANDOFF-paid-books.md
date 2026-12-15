@@ -1,6 +1,12 @@
 # HANDOFF — gating paid books (plugin issue #61)
 
-Status: **not started.** This file is the context a new session needs to implement
+Status: **implemented in the plugin sources, not yet released.** §2–§4 are done in
+`kwik/components/bookstore/` (`feat/bookstore-per-book-url-headers`) and the manual's Bookstore
+section documents the fields. Still outstanding: a Simulator run against a gated bookshop (the
+`/tmp/kwik-bookstore-harness` stubs prove the URL/header/retry policy, not that Solar2D puts
+`params.headers` on the wire), the release tag, and `kwik install` in each sample.
+
+Otherwise this file is the context a new session needs to work on
 [Kwik-Dev/kwik5-plugin#61](https://github.com/Kwik-Dev/kwik5-plugin/issues/61) — per-book `url` /
 `headers` / `auth` for the bookstore's asset fetches — without re-deriving what the previous session
 learned the hard way. Read the issue first: it is the contract. This file is the map.
