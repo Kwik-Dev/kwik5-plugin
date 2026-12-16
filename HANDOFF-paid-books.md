@@ -169,6 +169,16 @@ gated deployment changes.
 
 ---
 
+## 7b. Model C: the transaction (done)
+
+`IAP.lua` now forwards iap_badger's transaction on `command:purchaseCompleted` (and as
+`IAP.lastTransaction`), for purchases and restores alike — A1 in
+`kwik5-document/content/advanced/bookstore/paid_iap.md`. Nothing changes when nothing listens;
+`kwik/test/bookstore_iap_test.lua` pins that down (`lua kwik/test/bookstore_iap_test.lua`), and
+`kwik/components/bookstore/PAID_BOOKS.md` is the plugin-side note. The entitlement service the
+manual describes does not ship with the plugin; the sample's `cloudflare/entitlement/` is the
+reference.
+
 ## 8. Scope guards
 
 - **Do not add a packer** to this repository or to a project. `kwik bookserver pack` (CLI #53) owns

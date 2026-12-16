@@ -45,10 +45,27 @@ end
 -- Making purchases
 --
 ---------------------------------
---Called when the relevant app store has completed the purchase
-local function purchaseListener( product )
+--Called when the relevant app store has completed the purchase.
+--
+-- iap_badger calls a purchase listener as `listener(productName, transaction)`
+-- (lua_modules/iap_badger.lua:1244), where `transaction` is its copy of the store's transaction
+-- (:1021): productIdentifier, receipt, signature, identifier, date, originalReceipt,
+-- originalIdentifier, originalDate, userId, state. The plugin used to take only the first
+-- argument, so a project that wants a server to verify the purchase had nothing to send (A1 in
+-- docs/bookstore/paid_iap). It is forwarded verbatim now, both on the event and as
+-- `IAP.lastTransaction` for code that cannot add an event listener.
+--
+-- Nothing changes if nothing listens: the inventory, the alert and the download flow are exactly
+-- what they were, and `transaction` is nil if a store (or an old iap_badger) passes only one.
+local function purchaseListener( product, transaction )
     spinner:remove()
-    Runtime:dispatchEvent({name = "command:purchaseCompleted", product = product, actionType = "purchase"})
+    M.lastTransaction = transaction
+    Runtime:dispatchEvent({
+        name = "command:purchaseCompleted",
+        product = product,
+        transaction = transaction,
+        actionType = "purchase",
+    })
     iap.saveInventory()
     if M.purchaseAlert then
     M.purchaseAlert(product)
@@ -87,7 +104,17 @@ local function restoreListener(productName, event)
     end
     --restore action
     if (productName) then
-        Runtime:dispatchEvent({name = "command:purchaseCompleted", product = productName, actionType = "restore"})
+        -- iap_badger's restore callback receives the same transaction table as the purchase one
+        -- (state == "restored", lua_modules/iap_badger.lua:1257); anything else it passes here is
+        -- the restore-progress event, which carries no receipt and is not forwarded as one.
+        local transaction = (type(event) == "table" and event.productIdentifier) and event or nil
+        M.lastTransaction = transaction
+        Runtime:dispatchEvent({
+            name = "command:purchaseCompleted",
+            product = productName,
+            transaction = transaction,
+            actionType = "restore",
+        })
     end
     --Save any inventory changes
     iap.saveInventory()
