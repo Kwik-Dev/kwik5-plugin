@@ -439,57 +439,91 @@ M.processDownload = function(downloadables, deferred, selectedBook, version)
   end
 end
 
-local function moveAsset(bookProject, version, item)
-  print("moveAsset")
-  local path = system.pathForFile("", system.ApplicationSupportDirectory)
-  local success = lfs.chdir(path) --returns true on success
-  if (success) then
-    if not isFileOrDir(bookProject .. version) then
-      lfs.mkdir(bookProject .. version)
-    else
-      --os.remove(system.pathForFile(bookServerFolder .."/"..bookProject, system.ResourceDirectory ))
-      --lfs.mkdir( bookProject)
-    end
-    path = system.pathForFile(bookProject .. version, system.ApplicationSupportDirectory)
-    lfs.chdir(path)
-    print("", item.asset, item.page)
-    if not isFileOrDir(item.asset) then
-      lfs.mkdir(item.asset)
-    end
-    path = system.pathForFile(bookProject .. version .. "/" .. item.asset, system.ApplicationSupportDirectory)
+-- Absolute-path helpers. `moveAsset` used to `lfs.chdir` into the book folder and then ask for
+-- relative names, so `lfs.dir` looked in `<book>/<page>` (which the archive never creates) and
+-- every `os.rename` targeted a directory nobody had made: the files stayed at the archive's
+-- extraction root and `<book>/` kept only `copyright.txt`. These do not touch the process CWD.
+local function joinPath(base, ...)
+  local out = tostring(base):gsub("[/\\]+$", "")
+  for i = 1, select("#", ...) do
+    out = out .. "/" .. tostring((select(i, ...))):gsub("^[/\\]+", ""):gsub("[/\\]+$", "")
   end
+  return out
+end
 
-  -- assets sub dir
-  print("", item.asset, bookProject .. version .. "/" .. item.asset)
-  print(
-    system.pathForFile(item.asset, system.ApplicationSupportDirectory),
-    system.pathForFile(bookProject .. version .. "/" .. item.asset, system.ApplicationSupportDirectory)
-  )
-  --[[
-        os.rename(system.pathForFile(const[item.asset], system.ApplicationSupportDirectory),
-            system.pathForFile(bookProject.."/"..const[item.asset], system.ApplicationSupportDirectory))
-    ]]
-  local function _move(src, dst)
-    local assetFolder = system.pathForFile(src, system.ApplicationSupportDirectory)
-    for file in lfs.dir(assetFolder) do
-      -- "file" is the current file or directory name
-      print("Found file: " .. file)
-      if isDir(file) then
-        if file:len() > 3 then
-          _move(file, dst .. "/" .. file)
-        end
+local function isDirectory(path)
+  return path ~= nil and lfs.attributes(path, "mode") == "directory"
+end
+
+local function removeTree(path)
+  if not isDirectory(path) then
+    return os.remove(path)
+  end
+  for entry in lfs.dir(path) do
+    if entry ~= "." and entry ~= ".." then
+      removeTree(joinPath(path, entry))
+    end
+  end
+  return lfs.rmdir(path)
+end
+
+local function copyTree(src, dst)
+  if not isDirectory(dst) then
+    lfs.mkdir(dst)
+  end
+  for entry in lfs.dir(src) do
+    if entry ~= "." and entry ~= ".." then
+      local from, to = joinPath(src, entry), joinPath(dst, entry)
+      if isDirectory(from) then
+        copyTree(from, to)
       else
-        local _src = system.pathForFile(src .. "/" .. file, system.ApplicationSupportDirectory)
-        local _dst = system.pathForFile(dst .. "/" .. src .. "/" .. file, system.ApplicationSupportDirectory)
-        local result, error = os.rename(_src, _dst)
-        if error and error:find("File exists") then
-          os.remove(_dst)
-          result, error = os.rename(_src, _dst)
+        local input = io.open(from, "rb")
+        if input then
+          local data = input:read("*a")
+          input:close()
+          local output = io.open(to, "wb")
+          if output then
+            output:write(data)
+            output:close()
+          else
+            print("moveAsset: cannot write " .. tostring(to))
+          end
+        else
+          print("moveAsset: cannot read " .. tostring(from))
         end
       end
     end
   end
-  _move(item.page, bookProject .. version)
+end
+
+-- The archive is rooted at `<page>/` and `zip.uncompress` drops it at the Application Support
+-- root, so the whole folder is what moves: `Application Support/<book><version>/<page>/` is the
+-- layout the readers expect (`hasDownloaded` looks for `<book>/copyright.txt`, the pages sit
+-- beside it). `os.rename` of the directory is one call; it is allowed to fail over to a copy
+-- because Windows refuses renames across volumes.
+local function moveAsset(bookProject, version, item)
+  local bookDirName = bookProject .. (version or "")
+  local appSupport = system.pathForFile("", system.ApplicationSupportDirectory)
+  local srcDir = joinPath(appSupport, item.page)
+  local bookDir = joinPath(appSupport, bookDirName)
+  local dstDir = joinPath(bookDir, item.page)
+  print("moveAsset", item.page, "->", bookDirName .. "/" .. item.page)
+
+  if not isDirectory(srcDir) then
+    print("moveAsset: nothing unpacked for " .. tostring(item.page) .. " at " .. srcDir)
+    return
+  end
+  if not isDirectory(bookDir) then
+    lfs.mkdir(bookDir)
+  end
+  if isDirectory(dstDir) then
+    removeTree(dstDir) -- a re-download replaces the page wholesale
+  end
+  if not os.rename(srcDir, dstDir) then
+    copyTree(srcDir, dstDir)
+    removeTree(srcDir)
+  end
+  print("moveAsset: " .. tostring(item.page) .. " now at " .. dstDir)
 end
 
 local function uncompressZip(filename, baseDir, bookProj, version, item, deferred)
